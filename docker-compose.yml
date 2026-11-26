@@ -1,0 +1,58 @@
+# Data services only. React, FastAPI and workers run natively (see scripts/dev.py).
+# All ports bind to 127.0.0.1. Port numbers come from .env.
+name: hyperspeed
+
+services:
+  redis:
+    image: redis:8.12-alpine
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec"]
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  # Separate Redis for automated tests. Tests may stop or wipe ONLY this one.
+  redis-test:
+    image: redis:8.12-alpine
+    profiles: ["test"]
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec"]
+    ports:
+      - "127.0.0.1:${TEST_REDIS_PORT:-6390}:6379"
+    volumes:
+      - redis-test-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  # Used only when local PostgreSQL is unsuitable (POSTGRES_MODE=docker in .env).
+  postgres:
+    image: postgres:19.0-alpine
+    profiles: ["postgres"]
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-hyperspeed}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-hyperspeed}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - pg-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+volumes:
+  redis-data:
+  redis-test-data:
+  pg-data:

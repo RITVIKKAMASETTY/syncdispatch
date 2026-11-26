@@ -1,0 +1,419 @@
+"""Pydantic request and response models (source of the generated TypeScript types)."""
+from __future__ import annotations
+
+from typing import Literal
+
+from pydantic import BaseModel, Field
+
+
+class ErrorBody(BaseModel):
+    code: str
+    message: str
+    details: dict = {}
+
+
+class ErrorResponse(BaseModel):
+    error: ErrorBody
+
+
+# ---------------- auth ----------------
+class LoginRequest(BaseModel):
+    role: Literal["customer", "store", "rider", "ops"]
+    subject_id: str = Field(min_length=1, max_length=16)
+
+
+class LoginResponse(BaseModel):
+    token: str
+    role: str
+    subject_id: str
+    display_name: str
+    expires_at: str
+    dev_controls: bool
+    demo_notice: str
+
+
+class Subject(BaseModel):
+    id: str
+    name: str
+    detail: str = ""
+
+
+class DemoSubjects(BaseModel):
+    customers: list[Subject]
+    stores: list[Subject]
+    riders: list[Subject]
+    notice: str
+
+
+# ---------------- catalog ----------------
+class ProductOut(BaseModel):
+    sku: str
+    name: str
+    category: str
+    unit: str
+    price_paise: int
+    stores_in_stock: int
+    max_available: int
+
+
+class CatalogOut(BaseModel):
+    items: list[ProductOut]
+    total: int
+    categories: list[str]
+
+
+class LocationOut(BaseModel):
+    id: str
+    name: str
+    area: str
+    lat: float
+    lng: float
+
+
+# ---------------- checkout / orders ----------------
+class CartLineIn(BaseModel):
+    sku: str
+    qty: int = Field(ge=1, le=20)
+    substitute_sku: str | None = None
+
+
+class CheckoutIn(BaseModel):
+    location_id: str
+    items: list[CartLineIn] = Field(min_length=1, max_length=30)
+    missing_item_mode: Literal["SUBSTITUTE", "SEND_REST", "CANCEL", "ASK_ME"]
+    missing_item_backup: Literal["SEND_REST", "CANCEL"] | None = None
+
+
+class OrderItemOut(BaseModel):
+    id: str
+    sku: str
+    name: str
+    qty: int
+    price_paise: int
+    substitute_sku: str | None
+    substitute_name: str | None
+    picked: bool
+
+
+class TimelineEntry(BaseModel):
+    key: str
+    label: str
+    at: str | None
+    state: Literal["done", "current", "pending", "skipped", "cancelled"]
+
+
+class OrderAssignmentOut(BaseModel):
+    id: str
+    status: str
+    version: int
+    rider_id: str
+    rider_name: str
+    offered_at: str | None
+    expires_at: str | None
+    accepted_at: str | None
+
+
+class OrderOut(BaseModel):
+    id: str
+    version: int
+    status: str
+    customer_id: str
+    store_id: str
+    store_name: str
+    delivery_label: str
+    delivery_lat: float
+    delivery_lng: float
+    total_paise: int
+    items: list[OrderItemOut]
+    missing_item_mode: str
+    missing_item_backup: str | None
+    eta_at: str | None
+    eta_label: str
+    first_eta_at: str | None
+    first_eta_label: str
+    route_label: str
+    created_at: str
+    delivered_at: str | None
+    cancelled_at: str | None
+    cancel_reason: str | None
+    waiting_since: str | None
+    waiting_reason: str | None
+    late: bool
+    picking_status: str | None
+    assignment: OrderAssignmentOut | None
+    cancellable: bool
+    timeline: list[TimelineEntry]
+
+
+class OrderList(BaseModel):
+    orders: list[OrderOut]
+
+
+class CancelIn(BaseModel):
+    reason: str = Field(default="customer_request", max_length=120)
+
+
+# ---------------- store ----------------
+class StoreRef(BaseModel):
+    id: str
+    name: str
+    version: int
+
+
+class StoreQueue(BaseModel):
+    store: StoreRef
+    orders: list[OrderOut]
+
+
+class InventoryLine(BaseModel):
+    sku: str
+    name: str
+    category: str
+    on_hand: int
+    reserved: int
+    available: int
+    version: int
+
+
+class InventoryOut(BaseModel):
+    items: list[InventoryLine]
+    total: int
+    sum_on_hand: int
+    sum_reserved: int
+
+
+class PickIn(BaseModel):
+    picked: bool
+
+
+# ---------------- rider ----------------
+class TaskStore(BaseModel):
+    id: str
+    name: str
+    lat: float
+    lng: float
+
+
+class TaskItem(BaseModel):
+    name: str
+    qty: int
+
+
+class TaskPlan(BaseModel):
+    distance_km: float
+    to_store_min: float
+    to_customer_min: float
+    label: str
+
+
+class TaskOut(BaseModel):
+    assignment_id: str
+    status: str
+    version: int
+    order_id: str
+    order_status: str
+    order_version: int
+    store: TaskStore
+    delivery_label: str
+    delivery_lat: float
+    delivery_lng: float
+    items: list[TaskItem]
+    offered_at: str | None
+    expires_at: str | None
+    plan: TaskPlan
+    can_collect: bool
+    collect_blocked_reason: str | None
+    end_reason: str | None
+
+
+class RiderRef(BaseModel):
+    id: str
+    name: str
+    status: str
+    version: int
+    idle_since: str | None
+    lat: float
+    lng: float
+
+
+class WorkOut(BaseModel):
+    work_s: float
+    shift_s: float
+    max_work_s: float
+    max_shift_s: float
+    required_break_s: float
+    break_elapsed_s: float
+    break_required: bool
+    needs_break: bool
+    shift_exhausted: bool
+    note: str
+
+
+class RiderAlert(BaseModel):
+    id: int
+    kind: str
+    severity: str
+    message: str
+    created_at: str | None
+
+
+class RiderMe(BaseModel):
+    rider: RiderRef
+    work: WorkOut
+    offer: TaskOut | None
+    active: TaskOut | None
+    recent: list[TaskOut]
+    alerts: list[RiderAlert]
+
+
+class AcceptOut(BaseModel):
+    accepted: bool
+    reasons: list[str]
+    me: RiderMe
+
+
+# ---------------- ops ----------------
+class Metrics(BaseModel):
+    active: int
+    delivered: int
+    cancelled: int
+    avg_delivery_s: float | None
+    delivered_by_first_eta: int
+    delivered_with_first_eta: int
+    delivered_by_first_eta_pct: float | None
+    delivered_by_first_eta_note: str
+
+
+class StoreLoad(BaseModel):
+    store_id: str
+    name: str
+    new: int
+    picking: int
+    packed: int
+    out: int
+
+
+class OpsRider(BaseModel):
+    id: str
+    name: str
+    status: str
+    version: int
+    idle_since: str | None
+    work_s: float
+    shift_s: float
+    needs_break: bool
+    assignment_status: str | None
+    order_id: str | None
+
+
+class OpsOverview(BaseModel):
+    generated_at: str
+    metrics: Metrics
+    orders: list[OrderOut]
+    waiting: list[OrderOut]
+    late: list[OrderOut]
+    store_load: list[StoreLoad]
+    riders: list[OpsRider]
+    rider_counts: dict[str, int]
+
+
+class ProcessOut(BaseModel):
+    process_id: str
+    name: str
+    pid: int
+    started_at: str
+    last_beat_at: str
+    age_s: float
+    healthy: bool
+    info: dict
+
+
+class GroupOut(BaseModel):
+    name: str
+    pending: int
+    lag: int | None
+    consumers: int
+
+
+class StreamOut(BaseModel):
+    stream: str
+    length: int
+    groups: list[GroupOut]
+
+
+class AlertOut(BaseModel):
+    id: int
+    kind: str
+    severity: str
+    message: str
+    entity_type: str | None
+    entity_id: str | None
+    rider_id: str | None
+    created_at: str | None
+
+
+class BreakerOut(BaseModel):
+    process: str
+    state: str
+    calls_in_window: int
+    failures_in_window: int
+    failure_rate: float
+    fallbacks: int
+    unavailable: int
+
+
+class DevControlsOut(BaseModel):
+    enabled: bool
+    routing_fault: str
+
+
+class OpsHealth(BaseModel):
+    generated_at: str
+    db_ok: bool
+    redis_ok: bool
+    processes: list[ProcessOut]
+    streams: list[StreamOut]
+    dlq: list[StreamOut]
+    dead_letters: int
+    outbox_unpublished: int
+    breakers: list[BreakerOut]
+    alerts: list[AlertOut]
+    dev_controls: DevControlsOut
+
+
+class MapPoint(BaseModel):
+    id: str
+    name: str = ""
+    lat: float
+    lng: float
+    status: str = ""
+    store_id: str = ""
+
+
+class MapBounds(BaseModel):
+    min_lat: float
+    max_lat: float
+    min_lng: float
+    max_lng: float
+
+
+class OpsMap(BaseModel):
+    note: str
+    bounds: MapBounds | None
+    stores: list[MapPoint]
+    riders: list[MapPoint]
+    customers: list[MapPoint]
+    orders: list[MapPoint]
+
+
+class RoutingFaultIn(BaseModel):
+    mode: Literal["none", "fail", "slow"]
+
+
+class OkOut(BaseModel):
+    ok: bool = True
+
+
+class HealthOut(BaseModel):
+    status: str
+    checks: dict[str, str] = {}

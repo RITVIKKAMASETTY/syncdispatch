@@ -1,0 +1,310 @@
+import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { api, newKey } from "../../shared/api/client";
+import type { OpsHealth, OpsMap, OpsOverview, Order } from "../../shared/api/types";
+import { LoginGate } from "../../shared/components/LoginGate";
+import { SchematicMap } from "../../shared/components/SchematicMap";
+import { Shell } from "../../shared/components/Shell";
+import * as I from "../../shared/components/icons";
+import { useToast } from "../../shared/components/toast";
+import { Button, Card, Chip, Empty, ErrorState, Kpi, Loading } from "../../shared/components/ui";
+import { useLive } from "../../shared/live/useLive";
+import {
+  DASH, ago, assignmentLabel, clock, duration, orderLabel, orderTone, riderLabel, riderTone, shortId, waitLabel,
+} from "../../shared/util/format";
+
+export default function OpsApp() {
+  return (
+    <LoginGate role="ops">
+      <OpsHome />
+    </LoginGate>
+  );
+}
+
+const OV = ["ops", "overview"];
+const MAP = ["ops", "map"];
+const HEALTH = ["ops", "health"];
+
+function OpsHome() {
+  const [tab, setTab] = useState<"live" | "health" | "map">("live");
+  const live = useLive({
+    role: "ops",
+    enabled: true,
+    snapshotKeys: [OV],
+    versionsFrom: (get) =>
+      ((get(OV) as OpsOverview | undefined)?.orders ?? []).map((o) => ({ entity_type: "order", entity_id: o.id, version: o.version })),
+    invalidate: (ev) => (ev.entity_type === "alert" ? [HEALTH] : [OV, MAP]),
+  });
+  const ov = useQuery({ queryKey: OV, queryFn: () => api.get<OpsOverview>("/ops/overview", "ops"), refetchInterval: 10_000 });
+  const health = useQuery({ queryKey: HEALTH, queryFn: () => api.get<OpsHealth>("/ops/health", "ops"), refetchInterval: 3_000 });
+
+  const openAlerts = health.data?.alerts.length ?? 0;
+  return (
+    <div className="ops-body" style={{ minHeight: "100%" }}>
+      <Shell role="ops" live={live.status}>
+        <div className="row between wrap" style={{ marginBottom: 12 }}>
+          <h1>Operations</h1>
+          <span className="small muted">{ov.data ? `Updated ${clock(ov.data.generated_at)}` : ""}</span>
+        </div>
+        {ov.isPending && <Loading rows={2} label="Loading operations" />}
+        {ov.isError && <ErrorState error={ov.error} onRetry={() => ov.refetch()} />}
+        {ov.data && <Kpis ov={ov.data} />}
+        <div className="tabs" style={{ marginTop: 16 }}>
+          <button className={tab === "live" ? "on" : ""} onClick={() => setTab("live")}><I.Activity size={16} /> Live orders</button>
+          <button className={tab === "health" ? "on" : ""} onClick={() => setTab("health")} data-testid="tab-health">
+            <I.Gauge size={16} /> Service health {openAlerts > 0 && <span className="badge-count">{openAlerts}</span>}
+          </button>
+          <button className={tab === "map" ? "on" : ""} onClick={() => setTab("map")}><I.Map size={16} /> Location view</button>
+        </div>
+        {tab === "live" && ov.data && <LiveTab ov={ov.data} />}
+        {tab === "health" && <HealthTab q={health} />}
+        {tab === "map" && <MapTab />}
+      </Shell>
+    </div>
+  );
+}
+
+function Kpis({ ov }: { ov: OpsOverview }) {
+  const m = ov.metrics;
+  return (
+    <div className="kpis" data-testid="kpis">
+      <Kpi label="Active orders" value={<span data-testid="kpi-active">{m.active}</span>} />
+      <Kpi label="Delivered" value={<span data-testid="kpi-delivered">{m.delivered}</span>} />
+      <Kpi label="Cancelled" value={m.cancelled} />
+      <Kpi label="Avg delivery time" value={m.avg_delivery_s === null ? DASH : duration(m.avg_delivery_s)} note="order placed → delivered" />
+      <Kpi
+        label="Delivered by first ETA"
+        value={m.delivered_by_first_eta_pct === null ? DASH : `${m.delivered_by_first_eta_pct}%`}
+        note={<span title={m.delivered_by_first_eta_note}>{m.delivered_by_first_eta} of {m.delivered_with_first_eta} · temporary measure, not the final SLA</span>}
+      />
+    </div>
+  );
+}
+
+function OrderRow({ o }: { o: Order }) {
+  const qc = useQueryClient();
+  const toast = useToast();
+  const [key] = useState(newKey);
+  const cancel = useMutation({
+    mutationFn: () => api.cmd<Order>(`/ops/orders/${o.id}/cancel`, "ops", { reason: "ops_cancel" }, key),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: OV }); toast("Order cancelled", "ok"); },
+    onError: (e) => toast((e as Error).message, "bad"),
+  });
+  const a = o.assignment;
+  return (
+    <tr className={o.late ? "hl" : ""} data-testid={`ops-order-${o.id}`} data-status={o.status}>
+      <td className="mono strong">{shortId(o.id)}</td>
+      <td><Chip tone={orderTone(o.status)}>{orderLabel(o.status)}</Chip></td>
+      <td className="small">{o.store_id}</td>
+      <td className="small">{a ? <span>{a.rider_name.replace(" (demo rider)", "")}<span className="muted"> · {assignmentLabel(a.status)}</span></span>
+        : o.waiting_since ? <Chip tone="warn">{waitLabel(o.waiting_reason)}</Chip> : <span className="muted">{DASH}</span>}</td>
+      <td className="small nowrap">{o.eta_at ? `${clock(o.eta_at)} · ${o.eta_label}` : o.status === "DELIVERED" || o.status === "CANCELLED" ? DASH : "ETA unavailable"}</td>
+      <td className="small nowrap">{clock(o.first_eta_at)} {o.late && <Chip tone="bad">late</Chip>}</td>
+      <td className="small muted nowrap">{ago(o.created_at)}</td>
+      <td className="right">{o.cancellable && <Button size="sm" variant="danger" loading={cancel.isPending} onClick={() => cancel.mutate()}>Cancel</Button>}</td>
+    </tr>
+  );
+}
+
+function LiveTab({ ov }: { ov: OpsOverview }) {
+  const [filter, setFilter] = useState<"open" | "all">("open");
+  const orders = filter === "open" ? ov.orders.filter((o) => !["DELIVERED", "CANCELLED"].includes(o.status)) : ov.orders;
+  const rc = ov.rider_counts;
+  const totalR = Object.values(rc).reduce((a, b) => a + b, 0) || 1;
+  return (
+    <div className="ops-grid">
+      <div className="stack">
+        <Card title="Orders" icon={<I.Activity size={18} />} actions={
+          <div className="seg"><button className={filter === "open" ? "on" : ""} onClick={() => setFilter("open")}>Open</button>
+            <button className={filter === "all" ? "on" : ""} onClick={() => setFilter("all")}>Last 30 min</button></div>}>
+          {orders.length === 0 ? <Empty title="No orders right now" icon={<I.Bag size={24} />}>New orders appear here live.</Empty> : (
+            <div className="table-wrap">
+              <table className="t" data-testid="ops-orders">
+                <thead><tr><th>Order</th><th>Status</th><th>Store</th><th>Rider</th><th>ETA</th><th>First ETA</th><th>Age</th><th /></tr></thead>
+                <tbody>{orders.map((o) => <OrderRow key={o.id} o={o} />)}</tbody>
+              </table>
+            </div>
+          )}
+        </Card>
+        <div className="row top wrap" style={{ gap: 14, alignItems: "stretch" }}>
+          <Card title={`Waiting for a rider (${ov.waiting.length})`} className="grow" icon={<I.Clock size={18} />}>
+            {ov.waiting.length === 0 ? <p className="small muted">No orders waiting.</p> : ov.waiting.map((o) => (
+              <div key={o.id} className="row between small" style={{ padding: "6px 0", borderBottom: "1px solid var(--line-2)" }}>
+                <span className="mono">{shortId(o.id)}</span><span>{waitLabel(o.waiting_reason)}</span><span className="muted">{ago(o.waiting_since)}</span>
+              </div>
+            ))}
+          </Card>
+          <Card title={`Later than first ETA (${ov.late.length})`} className="grow" icon={<I.Alert size={18} />}>
+            {ov.late.length === 0 ? <p className="small muted">Nothing late.</p> : ov.late.map((o) => (
+              <div key={o.id} className="row between small" style={{ padding: "6px 0", borderBottom: "1px solid var(--line-2)" }}>
+                <span className="mono">{shortId(o.id)}</span><span>{orderLabel(o.status)}</span><span className="muted">first ETA {clock(o.first_eta_at)}</span>
+              </div>
+            ))}
+          </Card>
+        </div>
+      </div>
+      <div className="stack">
+        <Card title="Store load" icon={<I.Store size={18} />}>
+          <div className="stack-sm">
+            {ov.store_load.map((s) => {
+              const tot = s.new + s.picking + s.packed + s.out;
+              const max = Math.max(1, ...ov.store_load.map((x) => x.new + x.picking + x.packed + x.out));
+              return (
+                <div key={s.store_id} className="bar-row" title={s.name}>
+                  <span className="strong">{s.store_id} <span className="tiny muted">{s.name.split(" ").slice(-1)[0]}</span></span>
+                  <div className="stackbar" style={{ width: `${(tot / max) * 100}%`, minWidth: tot ? 12 : 0 }}>
+                    <div style={{ flex: s.new, background: "#2876d8" }} /><div style={{ flex: s.picking, background: "#5b4cf0" }} />
+                    <div style={{ flex: s.packed, background: "#c77700" }} /><div style={{ flex: s.out, background: "#12a26a" }} />
+                  </div>
+                  <span className="right strong">{tot}</span>
+                </div>
+              );
+            })}
+            <div className="legend"><span><i style={{ background: "#2876d8" }} />New</span><span><i style={{ background: "#5b4cf0" }} />Picking</span>
+              <span><i style={{ background: "#c77700" }} />Packed</span><span><i style={{ background: "#12a26a" }} />Out</span></div>
+          </div>
+        </Card>
+        <Card title="Riders" icon={<I.Bike size={18} />}>
+          <div className="stackbar" style={{ height: 14, marginBottom: 8 }}>
+            <div style={{ width: `${(rc.IDLE / totalR) * 100}%`, background: "#12a26a" }} /><div style={{ width: `${(rc.BUSY / totalR) * 100}%`, background: "#5b4cf0" }} />
+            <div style={{ width: `${(rc.ON_BREAK / totalR) * 100}%`, background: "#c77700" }} />
+          </div>
+          <div className="legend" style={{ marginBottom: 10 }}>
+            <span><i style={{ background: "#12a26a" }} />Available {rc.IDLE}</span><span><i style={{ background: "#5b4cf0" }} />Busy {rc.BUSY}</span>
+            <span><i style={{ background: "#c77700" }} />Break {rc.ON_BREAK}</span><span><i style={{ background: "#dfe1ea" }} />Off duty {rc.OFF_DUTY}</span>
+          </div>
+          <div className="table-wrap" style={{ maxHeight: 360, overflowY: "auto" }}>
+            <table className="t">
+              <thead><tr><th>Rider</th><th>Status</th><th className="num">Work</th><th className="num">Shift</th></tr></thead>
+              <tbody>
+                {ov.riders.filter((r) => r.status !== "OFF_DUTY").map((r) => (
+                  <tr key={r.id}>
+                    <td className="small"><b>{r.id}</b> {r.name.replace(" (demo rider)", "")}</td>
+                    <td><Chip tone={riderTone(r.status)}>{riderLabel(r.status)}</Chip>{r.needs_break && <Chip tone="warn">needs break</Chip>}</td>
+                    <td className="num small">{duration(r.work_s)}</td>
+                    <td className="num small">{duration(r.shift_s)}</td>
+                  </tr>
+                ))}
+                {ov.riders.every((r) => r.status === "OFF_DUTY") && <tr><td colSpan={4} className="small muted">All riders are off duty.</td></tr>}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+function HealthTab({ q }: { q: ReturnType<typeof useQuery<OpsHealth>> }) {
+  const qc = useQueryClient();
+  const toast = useToast();
+  const fault = useMutation({
+    mutationFn: (mode: string) => api.cmd("/ops/dev/routing-fault", "ops", { mode }),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: HEALTH }); toast("Routing fault mode updated", "ok"); },
+    onError: (e) => toast((e as Error).message, "bad"),
+  });
+  const resolve = useMutation({
+    mutationFn: (id: number) => api.cmd(`/ops/alerts/${id}/resolve`, "ops", {}),
+    onSuccess: () => qc.invalidateQueries({ queryKey: HEALTH }),
+  });
+  if (q.isPending) return <Loading rows={3} label="Checking services" />;
+  if (q.isError) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
+  const h = q.data;
+  const names = ["api", "outbox-relay", "store-worker", "dispatch-worker", "scheduler"];
+  return (
+    <div className="ops-grid">
+      <div className="stack">
+        <Card title="Processes" icon={<I.Activity size={18} />} actions={<span className="row small">
+          <Chip tone={h.db_ok ? "ok" : "bad"} dot>PostgreSQL</Chip><Chip tone={h.redis_ok ? "ok" : "bad"} dot>Redis</Chip></span>}>
+          {names.map((n) => {
+            const ps = h.processes.filter((p) => p.name === n);
+            const up = ps.filter((p) => p.healthy);
+            return (
+              <div key={n} className="proc" data-testid={`proc-${n}`}>
+                <span className={`dot ${up.length ? "" : "bad"}`} />
+                <span><b>{n}</b> <span className="muted small">{up.length ? `${up.length} running` : "no heartbeat"}</span></span>
+                <span className="small muted">{ps[0] ? `beat ${ps[0].age_s}s ago` : DASH}</span>
+              </div>
+            );
+          })}
+          <p className="tiny muted" style={{ marginTop: 8 }}>Heartbeats every 5 s; unhealthy after 20 s without one.</p>
+        </Card>
+        <Card title="Streams" icon={<I.Refresh size={18} />} actions={<span className="small muted">outbox waiting: <b>{h.outbox_unpublished}</b></span>}>
+          <div className="table-wrap">
+            <table className="t">
+              <thead><tr><th>Stream</th><th className="num">Length</th><th>Group</th><th className="num">Pending</th><th className="num">Backlog</th><th className="num">DLQ</th></tr></thead>
+              <tbody>
+                {h.streams.map((s) => {
+                  const dlq = h.dlq.find((d) => d.stream === `${s.stream}.dlq`)?.length ?? 0;
+                  const groups = s.groups.length ? s.groups : [{ name: "live readers only", pending: 0, lag: null, consumers: 0 }];
+                  return groups.map((g, i) => (
+                    <tr key={s.stream + g.name}>
+                      {i === 0 && <td rowSpan={groups.length} className="mono small">{s.stream}</td>}
+                      {i === 0 && <td rowSpan={groups.length} className="num">{s.length}</td>}
+                      <td className="small">{g.name}</td>
+                      <td className="num">{g.pending}</td>
+                      <td className="num">{g.lag ?? DASH}</td>
+                      {i === 0 && <td rowSpan={groups.length} className="num">{dlq ? <Chip tone="bad">{dlq}</Chip> : 0}</td>}
+                    </tr>
+                  ));
+                })}
+              </tbody>
+            </table>
+          </div>
+          <p className="tiny muted" style={{ marginTop: 8 }}>Dead letters saved in PostgreSQL: {h.dead_letters}.</p>
+        </Card>
+      </div>
+      <div className="stack">
+        <Card title="Routing circuit breakers" icon={<I.Shield size={18} />}>
+          {h.breakers.length === 0 ? <p className="small muted">No process has reported a breaker yet.</p> : h.breakers.map((b) => (
+            <div key={b.process} className="proc" data-testid="breaker">
+              <span className={`dot ${b.state === "CLOSED" ? "" : "bad"}`} style={b.state === "HALF_OPEN" ? { background: "var(--warn)" } : undefined} />
+              <span className="small"><b>{b.process.split("@")[0]}</b> <span className="muted">{b.failures_in_window}/{b.calls_in_window} failed · {b.fallbacks} cached · {b.unavailable} unavailable</span></span>
+              <Chip tone={b.state === "CLOSED" ? "ok" : b.state === "OPEN" ? "bad" : "warn"}>{b.state.replace("_", "-")}</Chip>
+            </div>
+          ))}
+          {h.dev_controls.enabled && (
+            <>
+              <hr className="divider" />
+              <div className="section-title">Development control · routing</div>
+              <div className="row wrap" style={{ marginTop: 8 }}>
+                <div className="seg">
+                  {(["none", "fail", "slow"] as const).map((m) => (
+                    <button key={m} className={h.dev_controls.routing_fault === m ? "on" : ""} onClick={() => fault.mutate(m)} data-testid={`fault-${m}`}>
+                      {m === "none" ? "Normal" : m === "fail" ? "Force failure" : "Force slow"}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <p className="tiny muted" style={{ marginTop: 6 }}>Applied inside every process that makes routing calls (API and dispatch worker) within about a second.</p>
+            </>
+          )}
+        </Card>
+        <Card title={`Alerts (${h.alerts.length})`} icon={<I.Alert size={18} />}>
+          {h.alerts.length === 0 ? <p className="small muted">No open alerts.</p> : (
+            <div className="stack-sm">
+              {h.alerts.map((a) => (
+                <div key={a.id} className="alert-item">
+                  <span className={`sev ${a.severity}`} />
+                  <div><div className="small">{a.message}</div><div className="tiny muted">{a.kind} · {ago(a.created_at)}</div></div>
+                  <Button size="sm" onClick={() => resolve.mutate(a.id)}>Resolve</Button>
+                </div>
+              ))}
+            </div>
+          )}
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+function MapTab() {
+  const m = useQuery({ queryKey: MAP, queryFn: () => api.get<OpsMap>("/ops/map", "ops"), refetchInterval: 15_000 });
+  return (
+    <Card title="Schematic location view" icon={<I.Map size={18} />} actions={<span className="small muted">Not a road map. Real maps come later.</span>}>
+      {m.isPending && <Loading label="Loading locations" />}
+      {m.isError && <ErrorState error={m.error} onRetry={() => m.refetch()} />}
+      {m.data && <SchematicMap data={m.data} />}
+    </Card>
+  );
+}

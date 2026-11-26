@@ -1,0 +1,4646 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "HyperSpeed API",
+  "description": "Quick-commerce simulation, Step 1. Synthetic data only. Demo login is NOT production authentication.",
+  "version": "1.0.0-step1"
+ },
+ "paths": {
+  "/health/live": {
+   "get": {
+    "tags": [
+     "health"
+    ],
+    "summary": "Health Live",
+    "operationId": "health_live_health_live_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HealthOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/health/ready": {
+   "get": {
+    "tags": [
+     "health"
+    ],
+    "summary": "Health Ready",
+    "operationId": "health_ready_health_ready_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HealthOut"
+        }
+       }
+      }
+     },
+     "503": {
+      "description": "Service Unavailable",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HealthOut"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/auth/demo-subjects": {
+   "get": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Demo Subjects",
+    "operationId": "demo_subjects_api_v1_auth_demo_subjects_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/DemoSubjects"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/auth/demo-login": {
+   "post": {
+    "tags": [
+     "auth"
+    ],
+    "summary": "Demo Login",
+    "operationId": "demo_login_api_v1_auth_demo_login_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/LoginRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LoginResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/customer/catalog": {
+   "get": {
+    "tags": [
+     "customer"
+    ],
+    "summary": "Get Catalog",
+    "operationId": "get_catalog_api_v1_customer_catalog_get",
+    "parameters": [
+     {
+      "name": "q",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 60
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Q"
+      }
+     },
+     {
+      "name": "category",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Category"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 200,
+       "minimum": 1,
+       "default": 60,
+       "title": "Limit"
+      }
+     },
+     {
+      "name": "offset",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 0,
+       "default": 0,
+       "title": "Offset"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/CatalogOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/customer/locations": {
+   "get": {
+    "tags": [
+     "customer"
+    ],
+    "summary": "Get Locations",
+    "operationId": "get_locations_api_v1_customer_locations_get",
+    "parameters": [
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/LocationOut"
+         },
+         "title": "Response Get Locations Api V1 Customer Locations Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/customer/orders": {
+   "get": {
+    "tags": [
+     "customer"
+    ],
+    "summary": "List Orders",
+    "operationId": "list_orders_api_v1_customer_orders_get",
+    "parameters": [
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OrderList"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "customer"
+    ],
+    "summary": "Place Order",
+    "operationId": "place_order_api_v1_customer_orders_post",
+    "parameters": [
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Idempotency-Key"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CheckoutIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OrderOut"
+        }
+       }
+      }
+     },
+     "400": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Bad Request"
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Not Found"
+     },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Conflict"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Unprocessable Content"
+     }
+    }
+   }
+  },
+  "/api/v1/customer/orders/{order_id}": {
+   "get": {
+    "tags": [
+     "customer"
+    ],
+    "summary": "Get Order",
+    "operationId": "get_order_api_v1_customer_orders__order_id__get",
+    "parameters": [
+     {
+      "name": "order_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Order Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OrderOut"
+        }
+       }
+      }
+     },
+     "400": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Bad Request"
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Not Found"
+     },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Conflict"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Unprocessable Content"
+     }
+    }
+   }
+  },
+  "/api/v1/customer/orders/{order_id}/cancel": {
+   "post": {
+    "tags": [
+     "customer"
+    ],
+    "summary": "Cancel",
+    "operationId": "cancel_api_v1_customer_orders__order_id__cancel_post",
+    "parameters": [
+     {
+      "name": "order_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Order Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Idempotency-Key"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/CancelIn"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Body"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OrderOut"
+        }
+       }
+      }
+     },
+     "400": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Bad Request"
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Not Found"
+     },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Conflict"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Unprocessable Content"
+     }
+    }
+   }
+  },
+  "/api/v1/store/queue": {
+   "get": {
+    "tags": [
+     "store"
+    ],
+    "summary": "Queue",
+    "operationId": "queue_api_v1_store_queue_get",
+    "parameters": [
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/StoreQueue"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/store/inventory": {
+   "get": {
+    "tags": [
+     "store"
+    ],
+    "summary": "Inventory",
+    "operationId": "inventory_api_v1_store_inventory_get",
+    "parameters": [
+     {
+      "name": "q",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string",
+         "maxLength": 60
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Q"
+      }
+     },
+     {
+      "name": "low",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "boolean",
+       "default": false,
+       "title": "Low"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 200,
+       "minimum": 1,
+       "default": 50,
+       "title": "Limit"
+      }
+     },
+     {
+      "name": "offset",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 0,
+       "default": 0,
+       "title": "Offset"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/InventoryOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/store/orders/{order_id}/start-picking": {
+   "post": {
+    "tags": [
+     "store"
+    ],
+    "summary": "Start Picking",
+    "operationId": "start_picking_api_v1_store_orders__order_id__start_picking_post",
+    "parameters": [
+     {
+      "name": "order_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Order Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Idempotency-Key"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OrderOut"
+        }
+       }
+      }
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Not Found"
+     },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Conflict"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Unprocessable Content"
+     }
+    }
+   }
+  },
+  "/api/v1/store/orders/{order_id}/items/{item_id}/pick": {
+   "post": {
+    "tags": [
+     "store"
+    ],
+    "summary": "Pick Item",
+    "operationId": "pick_item_api_v1_store_orders__order_id__items__item_id__pick_post",
+    "parameters": [
+     {
+      "name": "order_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Order Id"
+      }
+     },
+     {
+      "name": "item_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Item Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Idempotency-Key"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PickIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OrderOut"
+        }
+       }
+      }
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Not Found"
+     },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Conflict"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Unprocessable Content"
+     }
+    }
+   }
+  },
+  "/api/v1/store/orders/{order_id}/pack": {
+   "post": {
+    "tags": [
+     "store"
+    ],
+    "summary": "Pack",
+    "operationId": "pack_api_v1_store_orders__order_id__pack_post",
+    "parameters": [
+     {
+      "name": "order_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Order Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Idempotency-Key"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OrderOut"
+        }
+       }
+      }
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Not Found"
+     },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Conflict"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Unprocessable Content"
+     }
+    }
+   }
+  },
+  "/api/v1/rider/me": {
+   "get": {
+    "tags": [
+     "rider"
+    ],
+    "summary": "Me",
+    "operationId": "me_api_v1_rider_me_get",
+    "parameters": [
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RiderMe"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/rider/duty/on": {
+   "post": {
+    "tags": [
+     "rider"
+    ],
+    "summary": "Duty On",
+    "operationId": "duty_on_api_v1_rider_duty_on_post",
+    "parameters": [
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Idempotency-Key"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RiderMe"
+        }
+       }
+      }
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Not Found"
+     },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Conflict"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/rider/duty/off": {
+   "post": {
+    "tags": [
+     "rider"
+    ],
+    "summary": "Duty Off",
+    "operationId": "duty_off_api_v1_rider_duty_off_post",
+    "parameters": [
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Idempotency-Key"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RiderMe"
+        }
+       }
+      }
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Not Found"
+     },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Conflict"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/rider/break/start": {
+   "post": {
+    "tags": [
+     "rider"
+    ],
+    "summary": "Break Start",
+    "operationId": "break_start_api_v1_rider_break_start_post",
+    "parameters": [
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Idempotency-Key"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RiderMe"
+        }
+       }
+      }
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Not Found"
+     },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Conflict"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/rider/break/end": {
+   "post": {
+    "tags": [
+     "rider"
+    ],
+    "summary": "Break End",
+    "operationId": "break_end_api_v1_rider_break_end_post",
+    "parameters": [
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Idempotency-Key"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RiderMe"
+        }
+       }
+      }
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Not Found"
+     },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Conflict"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/rider/assignments/{assignment_id}/accept": {
+   "post": {
+    "tags": [
+     "rider"
+    ],
+    "summary": "Accept",
+    "operationId": "accept_api_v1_rider_assignments__assignment_id__accept_post",
+    "parameters": [
+     {
+      "name": "assignment_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Assignment Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Idempotency-Key"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AcceptOut"
+        }
+       }
+      }
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Not Found"
+     },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Conflict"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/rider/assignments/{assignment_id}/decline": {
+   "post": {
+    "tags": [
+     "rider"
+    ],
+    "summary": "Decline",
+    "operationId": "decline_api_v1_rider_assignments__assignment_id__decline_post",
+    "parameters": [
+     {
+      "name": "assignment_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Assignment Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Idempotency-Key"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RiderMe"
+        }
+       }
+      }
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Not Found"
+     },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Conflict"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/rider/assignments/{assignment_id}/arrive": {
+   "post": {
+    "tags": [
+     "rider"
+    ],
+    "summary": "Arrive",
+    "operationId": "arrive_api_v1_rider_assignments__assignment_id__arrive_post",
+    "parameters": [
+     {
+      "name": "assignment_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Assignment Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Idempotency-Key"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RiderMe"
+        }
+       }
+      }
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Not Found"
+     },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Conflict"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/rider/assignments/{assignment_id}/collect": {
+   "post": {
+    "tags": [
+     "rider"
+    ],
+    "summary": "Collect",
+    "operationId": "collect_api_v1_rider_assignments__assignment_id__collect_post",
+    "parameters": [
+     {
+      "name": "assignment_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Assignment Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Idempotency-Key"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RiderMe"
+        }
+       }
+      }
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Not Found"
+     },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Conflict"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/rider/assignments/{assignment_id}/deliver": {
+   "post": {
+    "tags": [
+     "rider"
+    ],
+    "summary": "Deliver",
+    "operationId": "deliver_api_v1_rider_assignments__assignment_id__deliver_post",
+    "parameters": [
+     {
+      "name": "assignment_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Assignment Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Idempotency-Key"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RiderMe"
+        }
+       }
+      }
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Not Found"
+     },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Conflict"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/ops/overview": {
+   "get": {
+    "tags": [
+     "ops"
+    ],
+    "summary": "Overview",
+    "operationId": "overview_api_v1_ops_overview_get",
+    "parameters": [
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OpsOverview"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/ops/map": {
+   "get": {
+    "tags": [
+     "ops"
+    ],
+    "summary": "Map View",
+    "operationId": "map_view_api_v1_ops_map_get",
+    "parameters": [
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OpsMap"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/ops/orders/{order_id}": {
+   "get": {
+    "tags": [
+     "ops"
+    ],
+    "summary": "Order",
+    "operationId": "order_api_v1_ops_orders__order_id__get",
+    "parameters": [
+     {
+      "name": "order_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Order Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OrderOut"
+        }
+       }
+      }
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Forbidden"
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Not Found"
+     },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Conflict"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/ops/health": {
+   "get": {
+    "tags": [
+     "ops"
+    ],
+    "summary": "Health",
+    "operationId": "health_api_v1_ops_health_get",
+    "parameters": [
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OpsHealth"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/ops/orders/{order_id}/cancel": {
+   "post": {
+    "tags": [
+     "ops"
+    ],
+    "summary": "Cancel",
+    "operationId": "cancel_api_v1_ops_orders__order_id__cancel_post",
+    "parameters": [
+     {
+      "name": "order_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Order Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Idempotency-Key"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "anyOf": [
+         {
+          "$ref": "#/components/schemas/CancelIn"
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Body"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OrderOut"
+        }
+       }
+      }
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Forbidden"
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Not Found"
+     },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Conflict"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/ops/alerts/{alert_id}/resolve": {
+   "post": {
+    "tags": [
+     "ops"
+    ],
+    "summary": "Resolve Alert",
+    "operationId": "resolve_alert_api_v1_ops_alerts__alert_id__resolve_post",
+    "parameters": [
+     {
+      "name": "alert_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Alert Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Idempotency-Key"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OkOut"
+        }
+       }
+      }
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Forbidden"
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Not Found"
+     },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Conflict"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/ops/dev/routing-fault": {
+   "post": {
+    "tags": [
+     "ops"
+    ],
+    "summary": "Routing Fault",
+    "description": "Development only: force routing to fail or respond slowly in every process that makes routing calls.",
+    "operationId": "routing_fault_api_v1_ops_dev_routing_fault_post",
+    "parameters": [
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Idempotency-Key"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RoutingFaultIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OkOut"
+        }
+       }
+      }
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Forbidden"
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Not Found"
+     },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Conflict"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "schemas": {
+   "AcceptOut": {
+    "properties": {
+     "accepted": {
+      "type": "boolean",
+      "title": "Accepted"
+     },
+     "reasons": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Reasons"
+     },
+     "me": {
+      "$ref": "#/components/schemas/RiderMe"
+     }
+    },
+    "type": "object",
+    "required": [
+     "accepted",
+     "reasons",
+     "me"
+    ],
+    "title": "AcceptOut"
+   },
+   "AlertOut": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "kind": {
+      "type": "string",
+      "title": "Kind"
+     },
+     "severity": {
+      "type": "string",
+      "title": "Severity"
+     },
+     "message": {
+      "type": "string",
+      "title": "Message"
+     },
+     "entity_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Entity Type"
+     },
+     "entity_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Entity Id"
+     },
+     "rider_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rider Id"
+     },
+     "created_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Created At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "kind",
+     "severity",
+     "message",
+     "entity_type",
+     "entity_id",
+     "rider_id",
+     "created_at"
+    ],
+    "title": "AlertOut"
+   },
+   "BreakerOut": {
+    "properties": {
+     "process": {
+      "type": "string",
+      "title": "Process"
+     },
+     "state": {
+      "type": "string",
+      "title": "State"
+     },
+     "calls_in_window": {
+      "type": "integer",
+      "title": "Calls In Window"
+     },
+     "failures_in_window": {
+      "type": "integer",
+      "title": "Failures In Window"
+     },
+     "failure_rate": {
+      "type": "number",
+      "title": "Failure Rate"
+     },
+     "fallbacks": {
+      "type": "integer",
+      "title": "Fallbacks"
+     },
+     "unavailable": {
+      "type": "integer",
+      "title": "Unavailable"
+     }
+    },
+    "type": "object",
+    "required": [
+     "process",
+     "state",
+     "calls_in_window",
+     "failures_in_window",
+     "failure_rate",
+     "fallbacks",
+     "unavailable"
+    ],
+    "title": "BreakerOut"
+   },
+   "CancelIn": {
+    "properties": {
+     "reason": {
+      "type": "string",
+      "maxLength": 120,
+      "title": "Reason",
+      "default": "customer_request"
+     }
+    },
+    "type": "object",
+    "title": "CancelIn"
+   },
+   "CartLineIn": {
+    "properties": {
+     "sku": {
+      "type": "string",
+      "title": "Sku"
+     },
+     "qty": {
+      "type": "integer",
+      "maximum": 20.0,
+      "minimum": 1.0,
+      "title": "Qty"
+     },
+     "substitute_sku": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Substitute Sku"
+     }
+    },
+    "type": "object",
+    "required": [
+     "sku",
+     "qty"
+    ],
+    "title": "CartLineIn"
+   },
+   "CatalogOut": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/ProductOut"
+      },
+      "type": "array",
+      "title": "Items"
+     },
+     "total": {
+      "type": "integer",
+      "title": "Total"
+     },
+     "categories": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Categories"
+     }
+    },
+    "type": "object",
+    "required": [
+     "items",
+     "total",
+     "categories"
+    ],
+    "title": "CatalogOut"
+   },
+   "CheckoutIn": {
+    "properties": {
+     "location_id": {
+      "type": "string",
+      "title": "Location Id"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/CartLineIn"
+      },
+      "type": "array",
+      "maxItems": 30,
+      "minItems": 1,
+      "title": "Items"
+     },
+     "missing_item_mode": {
+      "type": "string",
+      "enum": [
+       "SUBSTITUTE",
+       "SEND_REST",
+       "CANCEL",
+       "ASK_ME"
+      ],
+      "title": "Missing Item Mode"
+     },
+     "missing_item_backup": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "SEND_REST",
+         "CANCEL"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Missing Item Backup"
+     }
+    },
+    "type": "object",
+    "required": [
+     "location_id",
+     "items",
+     "missing_item_mode"
+    ],
+    "title": "CheckoutIn"
+   },
+   "DemoSubjects": {
+    "properties": {
+     "customers": {
+      "items": {
+       "$ref": "#/components/schemas/Subject"
+      },
+      "type": "array",
+      "title": "Customers"
+     },
+     "stores": {
+      "items": {
+       "$ref": "#/components/schemas/Subject"
+      },
+      "type": "array",
+      "title": "Stores"
+     },
+     "riders": {
+      "items": {
+       "$ref": "#/components/schemas/Subject"
+      },
+      "type": "array",
+      "title": "Riders"
+     },
+     "notice": {
+      "type": "string",
+      "title": "Notice"
+     }
+    },
+    "type": "object",
+    "required": [
+     "customers",
+     "stores",
+     "riders",
+     "notice"
+    ],
+    "title": "DemoSubjects"
+   },
+   "DevControlsOut": {
+    "properties": {
+     "enabled": {
+      "type": "boolean",
+      "title": "Enabled"
+     },
+     "routing_fault": {
+      "type": "string",
+      "title": "Routing Fault"
+     }
+    },
+    "type": "object",
+    "required": [
+     "enabled",
+     "routing_fault"
+    ],
+    "title": "DevControlsOut"
+   },
+   "ErrorBody": {
+    "properties": {
+     "code": {
+      "type": "string",
+      "title": "Code"
+     },
+     "message": {
+      "type": "string",
+      "title": "Message"
+     },
+     "details": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Details",
+      "default": {}
+     }
+    },
+    "type": "object",
+    "required": [
+     "code",
+     "message"
+    ],
+    "title": "ErrorBody"
+   },
+   "ErrorResponse": {
+    "properties": {
+     "error": {
+      "$ref": "#/components/schemas/ErrorBody"
+     }
+    },
+    "type": "object",
+    "required": [
+     "error"
+    ],
+    "title": "ErrorResponse"
+   },
+   "GroupOut": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "pending": {
+      "type": "integer",
+      "title": "Pending"
+     },
+     "lag": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lag"
+     },
+     "consumers": {
+      "type": "integer",
+      "title": "Consumers"
+     }
+    },
+    "type": "object",
+    "required": [
+     "name",
+     "pending",
+     "lag",
+     "consumers"
+    ],
+    "title": "GroupOut"
+   },
+   "HTTPValidationError": {
+    "properties": {
+     "detail": {
+      "items": {
+       "$ref": "#/components/schemas/ValidationError"
+      },
+      "type": "array",
+      "title": "Detail"
+     }
+    },
+    "type": "object",
+    "title": "HTTPValidationError"
+   },
+   "HealthOut": {
+    "properties": {
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "checks": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "type": "object",
+      "title": "Checks",
+      "default": {}
+     }
+    },
+    "type": "object",
+    "required": [
+     "status"
+    ],
+    "title": "HealthOut"
+   },
+   "InventoryLine": {
+    "properties": {
+     "sku": {
+      "type": "string",
+      "title": "Sku"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "category": {
+      "type": "string",
+      "title": "Category"
+     },
+     "on_hand": {
+      "type": "integer",
+      "title": "On Hand"
+     },
+     "reserved": {
+      "type": "integer",
+      "title": "Reserved"
+     },
+     "available": {
+      "type": "integer",
+      "title": "Available"
+     },
+     "version": {
+      "type": "integer",
+      "title": "Version"
+     }
+    },
+    "type": "object",
+    "required": [
+     "sku",
+     "name",
+     "category",
+     "on_hand",
+     "reserved",
+     "available",
+     "version"
+    ],
+    "title": "InventoryLine"
+   },
+   "InventoryOut": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/InventoryLine"
+      },
+      "type": "array",
+      "title": "Items"
+     },
+     "total": {
+      "type": "integer",
+      "title": "Total"
+     },
+     "sum_on_hand": {
+      "type": "integer",
+      "title": "Sum On Hand"
+     },
+     "sum_reserved": {
+      "type": "integer",
+      "title": "Sum Reserved"
+     }
+    },
+    "type": "object",
+    "required": [
+     "items",
+     "total",
+     "sum_on_hand",
+     "sum_reserved"
+    ],
+    "title": "InventoryOut"
+   },
+   "LocationOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "area": {
+      "type": "string",
+      "title": "Area"
+     },
+     "lat": {
+      "type": "number",
+      "title": "Lat"
+     },
+     "lng": {
+      "type": "number",
+      "title": "Lng"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "name",
+     "area",
+     "lat",
+     "lng"
+    ],
+    "title": "LocationOut"
+   },
+   "LoginRequest": {
+    "properties": {
+     "role": {
+      "type": "string",
+      "enum": [
+       "customer",
+       "store",
+       "rider",
+       "ops"
+      ],
+      "title": "Role"
+     },
+     "subject_id": {
+      "type": "string",
+      "maxLength": 16,
+      "minLength": 1,
+      "title": "Subject Id"
+     }
+    },
+    "type": "object",
+    "required": [
+     "role",
+     "subject_id"
+    ],
+    "title": "LoginRequest"
+   },
+   "LoginResponse": {
+    "properties": {
+     "token": {
+      "type": "string",
+      "title": "Token"
+     },
+     "role": {
+      "type": "string",
+      "title": "Role"
+     },
+     "subject_id": {
+      "type": "string",
+      "title": "Subject Id"
+     },
+     "display_name": {
+      "type": "string",
+      "title": "Display Name"
+     },
+     "expires_at": {
+      "type": "string",
+      "title": "Expires At"
+     },
+     "dev_controls": {
+      "type": "boolean",
+      "title": "Dev Controls"
+     },
+     "demo_notice": {
+      "type": "string",
+      "title": "Demo Notice"
+     }
+    },
+    "type": "object",
+    "required": [
+     "token",
+     "role",
+     "subject_id",
+     "display_name",
+     "expires_at",
+     "dev_controls",
+     "demo_notice"
+    ],
+    "title": "LoginResponse"
+   },
+   "MapBounds": {
+    "properties": {
+     "min_lat": {
+      "type": "number",
+      "title": "Min Lat"
+     },
+     "max_lat": {
+      "type": "number",
+      "title": "Max Lat"
+     },
+     "min_lng": {
+      "type": "number",
+      "title": "Min Lng"
+     },
+     "max_lng": {
+      "type": "number",
+      "title": "Max Lng"
+     }
+    },
+    "type": "object",
+    "required": [
+     "min_lat",
+     "max_lat",
+     "min_lng",
+     "max_lng"
+    ],
+    "title": "MapBounds"
+   },
+   "MapPoint": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name",
+      "default": ""
+     },
+     "lat": {
+      "type": "number",
+      "title": "Lat"
+     },
+     "lng": {
+      "type": "number",
+      "title": "Lng"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status",
+      "default": ""
+     },
+     "store_id": {
+      "type": "string",
+      "title": "Store Id",
+      "default": ""
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "lat",
+     "lng"
+    ],
+    "title": "MapPoint"
+   },
+   "Metrics": {
+    "properties": {
+     "active": {
+      "type": "integer",
+      "title": "Active"
+     },
+     "delivered": {
+      "type": "integer",
+      "title": "Delivered"
+     },
+     "cancelled": {
+      "type": "integer",
+      "title": "Cancelled"
+     },
+     "avg_delivery_s": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Avg Delivery S"
+     },
+     "delivered_by_first_eta": {
+      "type": "integer",
+      "title": "Delivered By First Eta"
+     },
+     "delivered_with_first_eta": {
+      "type": "integer",
+      "title": "Delivered With First Eta"
+     },
+     "delivered_by_first_eta_pct": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Delivered By First Eta Pct"
+     },
+     "delivered_by_first_eta_note": {
+      "type": "string",
+      "title": "Delivered By First Eta Note"
+     }
+    },
+    "type": "object",
+    "required": [
+     "active",
+     "delivered",
+     "cancelled",
+     "avg_delivery_s",
+     "delivered_by_first_eta",
+     "delivered_with_first_eta",
+     "delivered_by_first_eta_pct",
+     "delivered_by_first_eta_note"
+    ],
+    "title": "Metrics"
+   },
+   "OkOut": {
+    "properties": {
+     "ok": {
+      "type": "boolean",
+      "title": "Ok",
+      "default": true
+     }
+    },
+    "type": "object",
+    "title": "OkOut"
+   },
+   "OpsHealth": {
+    "properties": {
+     "generated_at": {
+      "type": "string",
+      "title": "Generated At"
+     },
+     "db_ok": {
+      "type": "boolean",
+      "title": "Db Ok"
+     },
+     "redis_ok": {
+      "type": "boolean",
+      "title": "Redis Ok"
+     },
+     "processes": {
+      "items": {
+       "$ref": "#/components/schemas/ProcessOut"
+      },
+      "type": "array",
+      "title": "Processes"
+     },
+     "streams": {
+      "items": {
+       "$ref": "#/components/schemas/StreamOut"
+      },
+      "type": "array",
+      "title": "Streams"
+     },
+     "dlq": {
+      "items": {
+       "$ref": "#/components/schemas/StreamOut"
+      },
+      "type": "array",
+      "title": "Dlq"
+     },
+     "dead_letters": {
+      "type": "integer",
+      "title": "Dead Letters"
+     },
+     "outbox_unpublished": {
+      "type": "integer",
+      "title": "Outbox Unpublished"
+     },
+     "breakers": {
+      "items": {
+       "$ref": "#/components/schemas/BreakerOut"
+      },
+      "type": "array",
+      "title": "Breakers"
+     },
+     "alerts": {
+      "items": {
+       "$ref": "#/components/schemas/AlertOut"
+      },
+      "type": "array",
+      "title": "Alerts"
+     },
+     "dev_controls": {
+      "$ref": "#/components/schemas/DevControlsOut"
+     }
+    },
+    "type": "object",
+    "required": [
+     "generated_at",
+     "db_ok",
+     "redis_ok",
+     "processes",
+     "streams",
+     "dlq",
+     "dead_letters",
+     "outbox_unpublished",
+     "breakers",
+     "alerts",
+     "dev_controls"
+    ],
+    "title": "OpsHealth"
+   },
+   "OpsMap": {
+    "properties": {
+     "note": {
+      "type": "string",
+      "title": "Note"
+     },
+     "bounds": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/MapBounds"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "stores": {
+      "items": {
+       "$ref": "#/components/schemas/MapPoint"
+      },
+      "type": "array",
+      "title": "Stores"
+     },
+     "riders": {
+      "items": {
+       "$ref": "#/components/schemas/MapPoint"
+      },
+      "type": "array",
+      "title": "Riders"
+     },
+     "customers": {
+      "items": {
+       "$ref": "#/components/schemas/MapPoint"
+      },
+      "type": "array",
+      "title": "Customers"
+     },
+     "orders": {
+      "items": {
+       "$ref": "#/components/schemas/MapPoint"
+      },
+      "type": "array",
+      "title": "Orders"
+     }
+    },
+    "type": "object",
+    "required": [
+     "note",
+     "bounds",
+     "stores",
+     "riders",
+     "customers",
+     "orders"
+    ],
+    "title": "OpsMap"
+   },
+   "OpsOverview": {
+    "properties": {
+     "generated_at": {
+      "type": "string",
+      "title": "Generated At"
+     },
+     "metrics": {
+      "$ref": "#/components/schemas/Metrics"
+     },
+     "orders": {
+      "items": {
+       "$ref": "#/components/schemas/OrderOut"
+      },
+      "type": "array",
+      "title": "Orders"
+     },
+     "waiting": {
+      "items": {
+       "$ref": "#/components/schemas/OrderOut"
+      },
+      "type": "array",
+      "title": "Waiting"
+     },
+     "late": {
+      "items": {
+       "$ref": "#/components/schemas/OrderOut"
+      },
+      "type": "array",
+      "title": "Late"
+     },
+     "store_load": {
+      "items": {
+       "$ref": "#/components/schemas/StoreLoad"
+      },
+      "type": "array",
+      "title": "Store Load"
+     },
+     "riders": {
+      "items": {
+       "$ref": "#/components/schemas/OpsRider"
+      },
+      "type": "array",
+      "title": "Riders"
+     },
+     "rider_counts": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "type": "object",
+      "title": "Rider Counts"
+     }
+    },
+    "type": "object",
+    "required": [
+     "generated_at",
+     "metrics",
+     "orders",
+     "waiting",
+     "late",
+     "store_load",
+     "riders",
+     "rider_counts"
+    ],
+    "title": "OpsOverview"
+   },
+   "OpsRider": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "version": {
+      "type": "integer",
+      "title": "Version"
+     },
+     "idle_since": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Idle Since"
+     },
+     "work_s": {
+      "type": "number",
+      "title": "Work S"
+     },
+     "shift_s": {
+      "type": "number",
+      "title": "Shift S"
+     },
+     "needs_break": {
+      "type": "boolean",
+      "title": "Needs Break"
+     },
+     "assignment_status": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Assignment Status"
+     },
+     "order_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Order Id"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "name",
+     "status",
+     "version",
+     "idle_since",
+     "work_s",
+     "shift_s",
+     "needs_break",
+     "assignment_status",
+     "order_id"
+    ],
+    "title": "OpsRider"
+   },
+   "OrderAssignmentOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "version": {
+      "type": "integer",
+      "title": "Version"
+     },
+     "rider_id": {
+      "type": "string",
+      "title": "Rider Id"
+     },
+     "rider_name": {
+      "type": "string",
+      "title": "Rider Name"
+     },
+     "offered_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Offered At"
+     },
+     "expires_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Expires At"
+     },
+     "accepted_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Accepted At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "status",
+     "version",
+     "rider_id",
+     "rider_name",
+     "offered_at",
+     "expires_at",
+     "accepted_at"
+    ],
+    "title": "OrderAssignmentOut"
+   },
+   "OrderItemOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "sku": {
+      "type": "string",
+      "title": "Sku"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "qty": {
+      "type": "integer",
+      "title": "Qty"
+     },
+     "price_paise": {
+      "type": "integer",
+      "title": "Price Paise"
+     },
+     "substitute_sku": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Substitute Sku"
+     },
+     "substitute_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Substitute Name"
+     },
+     "picked": {
+      "type": "boolean",
+      "title": "Picked"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "sku",
+     "name",
+     "qty",
+     "price_paise",
+     "substitute_sku",
+     "substitute_name",
+     "picked"
+    ],
+    "title": "OrderItemOut"
+   },
+   "OrderList": {
+    "properties": {
+     "orders": {
+      "items": {
+       "$ref": "#/components/schemas/OrderOut"
+      },
+      "type": "array",
+      "title": "Orders"
+     }
+    },
+    "type": "object",
+    "required": [
+     "orders"
+    ],
+    "title": "OrderList"
+   },
+   "OrderOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "version": {
+      "type": "integer",
+      "title": "Version"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "customer_id": {
+      "type": "string",
+      "title": "Customer Id"
+     },
+     "store_id": {
+      "type": "string",
+      "title": "Store Id"
+     },
+     "store_name": {
+      "type": "string",
+      "title": "Store Name"
+     },
+     "delivery_label": {
+      "type": "string",
+      "title": "Delivery Label"
+     },
+     "delivery_lat": {
+      "type": "number",
+      "title": "Delivery Lat"
+     },
+     "delivery_lng": {
+      "type": "number",
+      "title": "Delivery Lng"
+     },
+     "total_paise": {
+      "type": "integer",
+      "title": "Total Paise"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/OrderItemOut"
+      },
+      "type": "array",
+      "title": "Items"
+     },
+     "missing_item_mode": {
+      "type": "string",
+      "title": "Missing Item Mode"
+     },
+     "missing_item_backup": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Missing Item Backup"
+     },
+     "eta_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Eta At"
+     },
+     "eta_label": {
+      "type": "string",
+      "title": "Eta Label"
+     },
+     "first_eta_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "First Eta At"
+     },
+     "first_eta_label": {
+      "type": "string",
+      "title": "First Eta Label"
+     },
+     "route_label": {
+      "type": "string",
+      "title": "Route Label"
+     },
+     "created_at": {
+      "type": "string",
+      "title": "Created At"
+     },
+     "delivered_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Delivered At"
+     },
+     "cancelled_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cancelled At"
+     },
+     "cancel_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Cancel Reason"
+     },
+     "waiting_since": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Waiting Since"
+     },
+     "waiting_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Waiting Reason"
+     },
+     "late": {
+      "type": "boolean",
+      "title": "Late"
+     },
+     "picking_status": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Picking Status"
+     },
+     "assignment": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/OrderAssignmentOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "cancellable": {
+      "type": "boolean",
+      "title": "Cancellable"
+     },
+     "timeline": {
+      "items": {
+       "$ref": "#/components/schemas/TimelineEntry"
+      },
+      "type": "array",
+      "title": "Timeline"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "version",
+     "status",
+     "customer_id",
+     "store_id",
+     "store_name",
+     "delivery_label",
+     "delivery_lat",
+     "delivery_lng",
+     "total_paise",
+     "items",
+     "missing_item_mode",
+     "missing_item_backup",
+     "eta_at",
+     "eta_label",
+     "first_eta_at",
+     "first_eta_label",
+     "route_label",
+     "created_at",
+     "delivered_at",
+     "cancelled_at",
+     "cancel_reason",
+     "waiting_since",
+     "waiting_reason",
+     "late",
+     "picking_status",
+     "assignment",
+     "cancellable",
+     "timeline"
+    ],
+    "title": "OrderOut"
+   },
+   "PickIn": {
+    "properties": {
+     "picked": {
+      "type": "boolean",
+      "title": "Picked"
+     }
+    },
+    "type": "object",
+    "required": [
+     "picked"
+    ],
+    "title": "PickIn"
+   },
+   "ProcessOut": {
+    "properties": {
+     "process_id": {
+      "type": "string",
+      "title": "Process Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "pid": {
+      "type": "integer",
+      "title": "Pid"
+     },
+     "started_at": {
+      "type": "string",
+      "title": "Started At"
+     },
+     "last_beat_at": {
+      "type": "string",
+      "title": "Last Beat At"
+     },
+     "age_s": {
+      "type": "number",
+      "title": "Age S"
+     },
+     "healthy": {
+      "type": "boolean",
+      "title": "Healthy"
+     },
+     "info": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Info"
+     }
+    },
+    "type": "object",
+    "required": [
+     "process_id",
+     "name",
+     "pid",
+     "started_at",
+     "last_beat_at",
+     "age_s",
+     "healthy",
+     "info"
+    ],
+    "title": "ProcessOut"
+   },
+   "ProductOut": {
+    "properties": {
+     "sku": {
+      "type": "string",
+      "title": "Sku"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "category": {
+      "type": "string",
+      "title": "Category"
+     },
+     "unit": {
+      "type": "string",
+      "title": "Unit"
+     },
+     "price_paise": {
+      "type": "integer",
+      "title": "Price Paise"
+     },
+     "stores_in_stock": {
+      "type": "integer",
+      "title": "Stores In Stock"
+     },
+     "max_available": {
+      "type": "integer",
+      "title": "Max Available"
+     }
+    },
+    "type": "object",
+    "required": [
+     "sku",
+     "name",
+     "category",
+     "unit",
+     "price_paise",
+     "stores_in_stock",
+     "max_available"
+    ],
+    "title": "ProductOut"
+   },
+   "RiderAlert": {
+    "properties": {
+     "id": {
+      "type": "integer",
+      "title": "Id"
+     },
+     "kind": {
+      "type": "string",
+      "title": "Kind"
+     },
+     "severity": {
+      "type": "string",
+      "title": "Severity"
+     },
+     "message": {
+      "type": "string",
+      "title": "Message"
+     },
+     "created_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Created At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "kind",
+     "severity",
+     "message",
+     "created_at"
+    ],
+    "title": "RiderAlert"
+   },
+   "RiderMe": {
+    "properties": {
+     "rider": {
+      "$ref": "#/components/schemas/RiderRef"
+     },
+     "work": {
+      "$ref": "#/components/schemas/WorkOut"
+     },
+     "offer": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/TaskOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "active": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/TaskOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "recent": {
+      "items": {
+       "$ref": "#/components/schemas/TaskOut"
+      },
+      "type": "array",
+      "title": "Recent"
+     },
+     "alerts": {
+      "items": {
+       "$ref": "#/components/schemas/RiderAlert"
+      },
+      "type": "array",
+      "title": "Alerts"
+     }
+    },
+    "type": "object",
+    "required": [
+     "rider",
+     "work",
+     "offer",
+     "active",
+     "recent",
+     "alerts"
+    ],
+    "title": "RiderMe"
+   },
+   "RiderRef": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "version": {
+      "type": "integer",
+      "title": "Version"
+     },
+     "idle_since": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Idle Since"
+     },
+     "lat": {
+      "type": "number",
+      "title": "Lat"
+     },
+     "lng": {
+      "type": "number",
+      "title": "Lng"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "name",
+     "status",
+     "version",
+     "idle_since",
+     "lat",
+     "lng"
+    ],
+    "title": "RiderRef"
+   },
+   "RoutingFaultIn": {
+    "properties": {
+     "mode": {
+      "type": "string",
+      "enum": [
+       "none",
+       "fail",
+       "slow"
+      ],
+      "title": "Mode"
+     }
+    },
+    "type": "object",
+    "required": [
+     "mode"
+    ],
+    "title": "RoutingFaultIn"
+   },
+   "StoreLoad": {
+    "properties": {
+     "store_id": {
+      "type": "string",
+      "title": "Store Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "new": {
+      "type": "integer",
+      "title": "New"
+     },
+     "picking": {
+      "type": "integer",
+      "title": "Picking"
+     },
+     "packed": {
+      "type": "integer",
+      "title": "Packed"
+     },
+     "out": {
+      "type": "integer",
+      "title": "Out"
+     }
+    },
+    "type": "object",
+    "required": [
+     "store_id",
+     "name",
+     "new",
+     "picking",
+     "packed",
+     "out"
+    ],
+    "title": "StoreLoad"
+   },
+   "StoreQueue": {
+    "properties": {
+     "store": {
+      "$ref": "#/components/schemas/StoreRef"
+     },
+     "orders": {
+      "items": {
+       "$ref": "#/components/schemas/OrderOut"
+      },
+      "type": "array",
+      "title": "Orders"
+     }
+    },
+    "type": "object",
+    "required": [
+     "store",
+     "orders"
+    ],
+    "title": "StoreQueue"
+   },
+   "StoreRef": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "version": {
+      "type": "integer",
+      "title": "Version"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "name",
+     "version"
+    ],
+    "title": "StoreRef"
+   },
+   "StreamOut": {
+    "properties": {
+     "stream": {
+      "type": "string",
+      "title": "Stream"
+     },
+     "length": {
+      "type": "integer",
+      "title": "Length"
+     },
+     "groups": {
+      "items": {
+       "$ref": "#/components/schemas/GroupOut"
+      },
+      "type": "array",
+      "title": "Groups"
+     }
+    },
+    "type": "object",
+    "required": [
+     "stream",
+     "length",
+     "groups"
+    ],
+    "title": "StreamOut"
+   },
+   "Subject": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "detail": {
+      "type": "string",
+      "title": "Detail",
+      "default": ""
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "name"
+    ],
+    "title": "Subject"
+   },
+   "TaskItem": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "qty": {
+      "type": "integer",
+      "title": "Qty"
+     }
+    },
+    "type": "object",
+    "required": [
+     "name",
+     "qty"
+    ],
+    "title": "TaskItem"
+   },
+   "TaskOut": {
+    "properties": {
+     "assignment_id": {
+      "type": "string",
+      "title": "Assignment Id"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "version": {
+      "type": "integer",
+      "title": "Version"
+     },
+     "order_id": {
+      "type": "string",
+      "title": "Order Id"
+     },
+     "order_status": {
+      "type": "string",
+      "title": "Order Status"
+     },
+     "order_version": {
+      "type": "integer",
+      "title": "Order Version"
+     },
+     "store": {
+      "$ref": "#/components/schemas/TaskStore"
+     },
+     "delivery_label": {
+      "type": "string",
+      "title": "Delivery Label"
+     },
+     "delivery_lat": {
+      "type": "number",
+      "title": "Delivery Lat"
+     },
+     "delivery_lng": {
+      "type": "number",
+      "title": "Delivery Lng"
+     },
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/TaskItem"
+      },
+      "type": "array",
+      "title": "Items"
+     },
+     "offered_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Offered At"
+     },
+     "expires_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Expires At"
+     },
+     "plan": {
+      "$ref": "#/components/schemas/TaskPlan"
+     },
+     "can_collect": {
+      "type": "boolean",
+      "title": "Can Collect"
+     },
+     "collect_blocked_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Collect Blocked Reason"
+     },
+     "end_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "End Reason"
+     }
+    },
+    "type": "object",
+    "required": [
+     "assignment_id",
+     "status",
+     "version",
+     "order_id",
+     "order_status",
+     "order_version",
+     "store",
+     "delivery_label",
+     "delivery_lat",
+     "delivery_lng",
+     "items",
+     "offered_at",
+     "expires_at",
+     "plan",
+     "can_collect",
+     "collect_blocked_reason",
+     "end_reason"
+    ],
+    "title": "TaskOut"
+   },
+   "TaskPlan": {
+    "properties": {
+     "distance_km": {
+      "type": "number",
+      "title": "Distance Km"
+     },
+     "to_store_min": {
+      "type": "number",
+      "title": "To Store Min"
+     },
+     "to_customer_min": {
+      "type": "number",
+      "title": "To Customer Min"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     }
+    },
+    "type": "object",
+    "required": [
+     "distance_km",
+     "to_store_min",
+     "to_customer_min",
+     "label"
+    ],
+    "title": "TaskPlan"
+   },
+   "TaskStore": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "lat": {
+      "type": "number",
+      "title": "Lat"
+     },
+     "lng": {
+      "type": "number",
+      "title": "Lng"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "name",
+     "lat",
+     "lng"
+    ],
+    "title": "TaskStore"
+   },
+   "TimelineEntry": {
+    "properties": {
+     "key": {
+      "type": "string",
+      "title": "Key"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "At"
+     },
+     "state": {
+      "type": "string",
+      "enum": [
+       "done",
+       "current",
+       "pending",
+       "skipped",
+       "cancelled"
+      ],
+      "title": "State"
+     }
+    },
+    "type": "object",
+    "required": [
+     "key",
+     "label",
+     "at",
+     "state"
+    ],
+    "title": "TimelineEntry"
+   },
+   "ValidationError": {
+    "properties": {
+     "loc": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "integer"
+        }
+       ]
+      },
+      "type": "array",
+      "title": "Location"
+     },
+     "msg": {
+      "type": "string",
+      "title": "Message"
+     },
+     "type": {
+      "type": "string",
+      "title": "Error Type"
+     },
+     "input": {
+      "title": "Input"
+     },
+     "ctx": {
+      "type": "object",
+      "title": "Context"
+     }
+    },
+    "type": "object",
+    "required": [
+     "loc",
+     "msg",
+     "type"
+    ],
+    "title": "ValidationError"
+   },
+   "WorkOut": {
+    "properties": {
+     "work_s": {
+      "type": "number",
+      "title": "Work S"
+     },
+     "shift_s": {
+      "type": "number",
+      "title": "Shift S"
+     },
+     "max_work_s": {
+      "type": "number",
+      "title": "Max Work S"
+     },
+     "max_shift_s": {
+      "type": "number",
+      "title": "Max Shift S"
+     },
+     "required_break_s": {
+      "type": "number",
+      "title": "Required Break S"
+     },
+     "break_elapsed_s": {
+      "type": "number",
+      "title": "Break Elapsed S"
+     },
+     "break_required": {
+      "type": "boolean",
+      "title": "Break Required"
+     },
+     "needs_break": {
+      "type": "boolean",
+      "title": "Needs Break"
+     },
+     "shift_exhausted": {
+      "type": "boolean",
+      "title": "Shift Exhausted"
+     },
+     "note": {
+      "type": "string",
+      "title": "Note"
+     }
+    },
+    "type": "object",
+    "required": [
+     "work_s",
+     "shift_s",
+     "max_work_s",
+     "max_shift_s",
+     "required_break_s",
+     "break_elapsed_s",
+     "break_required",
+     "needs_break",
+     "shift_exhausted",
+     "note"
+    ],
+    "title": "WorkOut"
+   }
+  }
+ }
+}
