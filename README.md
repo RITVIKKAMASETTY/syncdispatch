@@ -182,6 +182,12 @@ animation, no invented movement; after a delivery the saved point becomes that d
 | Matrices | 2,053 × 2,053 per profile, 441 table calls in ≈ 38 s each, 0 unreachable pairs; float32, 22.3 / 22.6 MiB compressed (32.2 MiB raw); 100 random pairs per profile equal live `table` within 0.0 s and ≤ 0.1 m |
 | Road layer | 24,428 ways, 4.4 MiB GeoJSON (0.6 MiB gzipped), served by FastAPI |
 
+**Reproducibility (verified in a clean clone, 2026-11-27):** from the same source file, `clip` gives a byte-identical
+`zone.osm.pbf`, `build` gives identical data versions, `points` gives identical points (only the `created_at` field of
+`points.json` differs), and `matrix` gives **identical travel times in all 4.2 million cells per profile**; distances
+differ by exactly 0.1 m in about 0.02 % of cells (OSRM rounding), inside the documented tolerance. Runs that must be
+exactly repeatable therefore record the checksums of the matrix files they used.
+
 `map.py build`, `points` and `matrix` write into `.new` folders and replace the working data only after their own
 checks pass. Every build verifies the clipped file's SHA-256 first. On x86 machines set `OSRM_IMAGE` in `.env` to the
 amd64 tag of the same release (pin its digest the same way).
