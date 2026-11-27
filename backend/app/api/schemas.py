@@ -234,6 +234,9 @@ class RiderRef(BaseModel):
     idle_since: str | None
     lat: float
     lng: float
+    return_store_id: str | None = None  # RETURNING: the store the rider is riding back to (Step 3)
+    return_eta_at: str | None = None
+    shift_end_at: str | None = None
 
 
 class WorkOut(BaseModel):
@@ -475,3 +478,80 @@ class RoadMapOut(BaseModel):
     eta_at: str | None = None
     eta_label: str | None = None
     routes_truncated: bool = False
+
+
+# ---------------- live replay (Step 3) ----------------
+class SimClockOut(BaseModel):
+    """The shared run clock (live replay). enabled=false outside live replay."""
+    enabled: bool
+    run_id: str | None = None
+    state: str | None = None  # running | paused | resetting | finished
+    speed: float | None = None
+    sim_now: str | None = None
+    wall_now: str | None = None
+    scenario: str | None = None
+    seed: int | None = None
+    label: str = "simulated clock (live replay), not real time"
+
+
+class SimControlIn(BaseModel):
+    action: Literal["pause", "resume", "speed", "reset"]
+    speed: Literal[1, 10, 60] | None = None
+    confirm: str | None = Field(default=None, description="Type 'reset' to confirm a reset (destroys ONLY the live-replay data).")
+    run_id: str | None = Field(default=None, description="The run this control is meant for; rejected if it is not current.")
+
+
+class SimManualIn(BaseModel):
+    kind: Literal["rider", "store"]
+    id: str = Field(min_length=1, max_length=16)
+    manual: bool
+
+
+class SimRestockIn(BaseModel):
+    restock_id: str = Field(min_length=1, max_length=40)
+    store_id: str = Field(min_length=1, max_length=16)
+    sku: str = Field(min_length=1, max_length=24)
+    qty: int = Field(ge=0, le=100000)
+
+
+class SimPositionOut(BaseModel):
+    rider_id: str
+    lat: float
+    lng: float
+    status: str
+    leg: str | None = None
+    order_id: str | None = None
+    sim_at: str
+    simulated: bool = True
+
+
+class SimPositionsOut(BaseModel):
+    run_id: str | None
+    positions: list[SimPositionOut]
+    note: str = "Simulated positions along planned road routes (live replay). Not GPS."
+
+
+class SimKpisOut(BaseModel):
+    attempts: int
+    confirmed: int
+    delivered: int
+    active: int
+    refused_stock: int
+    refused_capacity: int
+    cancelled: int
+    service_window_s: float
+    on_time: int
+    on_time_share: float | None
+    window_breaches: int  # delivered later than the window + open orders already older than it
+    avg_delivery_s: float | None
+    riders_by_status: dict[str, int]
+    safety_violations: int
+
+
+class SimStatusOut(BaseModel):
+    clock: SimClockOut
+    tape: dict
+    driver: dict
+    kpis: SimKpisOut | None
+    manual: dict[str, list[str]]
+    stores: list[str]

@@ -2,12 +2,16 @@
 from __future__ import annotations
 
 import uuid
+from datetime import timedelta
 from dataclasses import dataclass
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.adapters.bus.outbox import emit
+from app.adapters.db.ledgers import SqlStockLedger
+from app.domain.flow import StoreOption, nearest_store
+from app.ports import GeoPoint, RoadLeg
 from app.adapters.db.models import Assignment, Inventory, Order, Reservation, Rider
 from app.domain import events as E
 from app.domain import safety_guard
@@ -75,6 +79,8 @@ def go_on_duty(session: Session, ctx, rider_id: str) -> Rider:
 
 def go_off_duty(session: Session, ctx, rider_id: str) -> Rider:
     r = _rider(session, rider_id)
+    if r.status == RiderStatus.RETURNING:
+        raise Conflict("Finish riding back to the store first.", code="RETURNING")
     if _active_for_rider(session, rider_id) is not None or r.status == RiderStatus.BUSY:
         raise Conflict("Finish your task first (you may decline an offer you have not accepted).",
                        code="HAS_ACTIVE_ASSIGNMENT")
@@ -173,8 +179,12 @@ def accept(session: Session, ctx, rider_id: str, assignment_id) -> AcceptResult:
     # re-plan the full road trip with the CURRENT travel condition from stored base values (no network call)
     state = current_condition(session, lock=True)
     profile = ctx.planner.profile(state)
-    trip = plan_trip(ctx, o, base_to_store(a, profile), dist_to_store(a, profile), state, now)
-    decision = safety_guard.check(ctx.limits, ledger_of(r), trip, now, phase="accept")
+    ret = None
+    if ctx.settings.rider_return_to_store:  # the same full trip as the offer: including the ride back to a store
+        leg = ((a.routing_info or {}).get("return_legs") or {}).get(profile)
+        ret = (leg[0], leg[1]) if leg else None
+    trip = plan_trip(ctx, o, base_to_store(a, profile), dist_to_store(a, profile), state, now, return_leg=ret)
+    decision = safety_guard.check(ctx.limits, ledger_of(r), trip, now, phase="accept", available_until=r.shift_end_at)
     if not decision.allowed:
         _set_assignment(a, AssignmentStatus.CANCELLED, ctx)
         a.end_reason = "safety_guard_on_accept:" + ",".join(decision.reasons)
@@ -234,19 +244,8 @@ def collect(session: Session, ctx, rider_id: str, assignment_id) -> Assignment:
     now = ctx.clock.now()
     a.collected_at = now
     o.status, o.picked_up_at = OrderStatus.PICKED_UP.value, now
-    # stock leaves the store: reduce on_hand and reserved together
-    res = session.execute(
-        select(Reservation).where(Reservation.order_id == o.id, Reservation.status == "ACTIVE")
-        .order_by(Reservation.sku).with_for_update()
-    ).scalars().all()
-    lines = {}
-    for rs in res:
-        inv = session.get(Inventory, (rs.store_id, rs.sku), with_for_update=True)
-        inv.on_hand -= rs.qty
-        inv.reserved -= rs.qty
-        inv.version += 1
-        rs.status, rs.updated_at, rs.version = "CONSUMED", now, rs.version + 1
-        lines[rs.sku] = rs.qty
+    # stock leaves the store: on_hand and reserved go down together (shared StockLedger contract)
+    lines = SqlStockLedger(session, ctx.clock).consume(o.id)
     bump(o, ctx)
     refresh_eta(session, ctx, o, a)
     _emit_assignment(session, ctx, a, o, "AssignmentCollected")
@@ -268,19 +267,59 @@ def deliver(session: Session, ctx, rider_id: str, assignment_id) -> Assignment:
     a.end_reason = "completed"
     o.status, o.delivered_at = OrderStatus.DELIVERED.value, now
     bump(o, ctx)
-    # Step 2: the rider's saved point becomes the delivery point (no animation, no invented movement;
-    # return travel comes with the simulator). Then IDLE there.
+    # The rider's saved point becomes the delivery point (no invented movement).
     dest = ctx.points.get(o.delivery_point_id) if o.delivery_point_id else None
     if dest is not None:
         r.point_id, r.lat, r.lng = dest.point_id, dest.lat, dest.lng
     else:
         r.point_id, r.lat, r.lng = None, o.delivery_lat, o.delivery_lng
-    _release_rider(session, ctx, r, "delivered", reset_idle=True)
+    if ctx.settings.rider_return_to_store:
+        # Step 3 baseline: ride back to the nearest store by road; eligible again only on arrival there
+        target = _nearest_store_by_road(session, ctx, dest or GeoPoint(o.delivery_lat, o.delivery_lng))
+        set_rider_status(session, ctx, r, RiderStatus.RETURNING, reason="returning_to_store")
+        r.return_store_id = target.store_id if target else o.store_id
+        planned = ctx.planner.planned(target.planned_s, current_condition(session), now) if target else None
+        r.return_eta_at = now + timedelta(seconds=planned) if planned is not None else now
+    else:
+        _release_rider(session, ctx, r, "delivered", reset_idle=True)
     _emit_assignment(session, ctx, a, o, "AssignmentCompleted")
     emit_order(session, ctx, o, "OrderStatusChanged")
     request_dispatch_for_waiting(session, ctx, "rider_free")
     audit(session, ctx, f"rider:{rider_id}", "assignment.deliver", "assignment", a.id)
     return a
+
+
+def _nearest_store_by_road(session: Session, ctx, frm: GeoPoint):
+    """Shared rule (domain.flow.nearest_store) on BASE road times for the current condition's profile.
+    Uses matrix/cache first when available; this runs inside the deliver transaction, so a live OSRM call
+    here would be a network call under lock - the matrix makes it a local lookup."""
+    from app.adapters.db.models import Store
+    stores = session.execute(select(Store).order_by(Store.id)).scalars().all()
+    state = current_condition(session)
+    profile = ctx.planner.profile(state)
+    pts = [ctx.points.get(s.id) or GeoPoint(s.lat, s.lng) for s in stores]
+    m = ctx.routing.matrix
+    cells = (m.table(profile, [frm], pts)[0] if m is not None and m.covers([frm, *pts]) else
+             ctx.routing.table(profile, [frm], pts)[0])
+    opts = [StoreOption(s.id, c.duration_s, c.distance_m) for s, c in zip(stores, cells) if isinstance(c, RoadLeg)]
+    return nearest_store(opts)
+
+
+def return_arrived(session: Session, ctx, rider_id: str, *, by: str = "rider") -> Rider:
+    """A returning rider reached the store: IDLE there (saved point = that store), eligible for offers."""
+    r = _rider(session, rider_id)
+    if r.status != RiderStatus.RETURNING:
+        raise Conflict("You are not returning to a store.", code="NOT_RETURNING")
+    store_id = r.return_store_id
+    pt = ctx.points.get(store_id) if store_id else None
+    if pt is not None:
+        r.point_id, r.lat, r.lng = pt.point_id, pt.lat, pt.lng
+    set_rider_status(session, ctx, r, RiderStatus.IDLE, reason=f"arrived_at_store:{by}")
+    r.idle_since = ctx.clock.now()
+    r.return_store_id, r.return_eta_at = None, None
+    request_dispatch_for_waiting(session, ctx, "rider_back_at_store")
+    audit(session, ctx, f"{by}:{rider_id}", "rider.return_arrived", "rider", rider_id, {"store_id": store_id})
+    return r
 
 
 def expire_offer(session: Session, ctx, assignment_id) -> bool:

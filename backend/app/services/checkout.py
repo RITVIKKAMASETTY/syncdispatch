@@ -8,18 +8,20 @@ If no store has usable road data, nothing is reserved and the customer is asked 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from datetime import timedelta
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.adapters.bus.outbox import emit
-from app.adapters.db.models import Customer, Inventory, Order, OrderItem, Product, Reservation, Store
+from app.adapters.db.ledgers import SqlStockLedger
+from app.adapters.db.models import Customer, Inventory, Order, OrderItem, Product, Store
 from app.adapters.routing.service import RoutingUnavailable
 from app.domain import events as E
 from app.domain.errors import Conflict, NotFound, ValidationFailed
 from app.domain.preferences import validate_preference
 from app.domain.states import OrderStatus
-from app.domain.stock import StockLine, shortfalls
+from app.domain.flow import StoreOption, rank_stores
 from app.ports import GeoPoint
 from app.services.common import audit, emit_order, refresh_eta, request_dispatch
 from app.services.travel import BaseLegs, ConditionState, current_condition, leg_m, leg_s, provenance
@@ -78,7 +80,9 @@ def prepare(ctx, location_id: str) -> CheckoutPrep:
             unroutable.append(st.id)
             continue
         ranked.append(RankedStore(st.id, ctx.planner.planned(leg_s(cell), state, now), leg_m(cell), legs))
-    ranked.sort(key=lambda r: (r.planned_s, r.distance_m, r.store_id))  # time, then distance, then store ID
+    order = rank_stores(StoreOption(r.store_id, r.planned_s, r.distance_m) for r in ranked)  # shared rule
+    by_id = {r.store_id: r for r in ranked}
+    ranked = [by_id[o.store_id] for o in order]
     if not ranked:
         raise RoutingUnavailable("No travel time is available for any store right now.")
     return CheckoutPrep(location_id, dest, state, ranked, unroutable)
@@ -130,21 +134,33 @@ def place_order(session: Session, ctx, customer_id: str, req: CheckoutInput, pre
         raise ValidationFailed("Unknown product.", details={"skus": unknown})
 
     shortages: dict[str, dict[str, int]] = {}
-
-    for rs in prep.ranked:
+    for rs in prep.ranked:  # shared rule: road-time ranking done in prepare() by domain.flow.rank_stores
         store = session.get(Store, rs.store_id)
         sp = session.begin_nested()
-        rows = session.execute(
-            select(Inventory).where(Inventory.store_id == store.id, Inventory.sku.in_(skus))
-            .order_by(Inventory.sku).with_for_update()
-        ).scalars().all()
-        stock = {r.sku: StockLine(r.sku, r.on_hand, r.reserved) for r in rows}
-        short = shortfalls(stock, wanted)
+        o = _new_order(session, ctx, store, wanted, products, pref, loc, customer_id, rs, prep)
+        short = SqlStockLedger(session, ctx.clock).try_reserve(store.id, o.id, wanted)  # all or nothing
         if short:
-            sp.rollback()
+            sp.rollback()  # removes the order row and releases this store's row locks
             shortages[store.id] = short
             continue
-        return _create(session, ctx, sp, store, rows, wanted, products, pref, loc, customer_id, rs, prep)
+        quote_s = None
+        if ctx.settings.capacity_limit_enabled:
+            # shared capacity limit (Step 3) for the first store that can fill the whole cart
+            from app.domain.capacity import CapacityOutcome
+            from app.services.capacity_live import decide_for
+            d = decide_for(session, ctx, o, store.id, prep.state)
+            if d.outcome == CapacityOutcome.REFUSED_CAPACITY:
+                sp.rollback()  # nothing reserved
+                raise Conflict(
+                    "We cannot deliver this order on time right now, so it was not accepted. Please try again later.",
+                    code="REFUSED_CAPACITY",
+                    details={"store_id": store.id, "load": d.load, "reasons": list(d.reasons),
+                             "quoted_eta_s": d.quoted_eta_s})
+            o.routing_info = {**(o.routing_info or {}), "capacity": {
+                "outcome": d.outcome.value, "load": d.load, "reasons": list(d.reasons), "quoted_eta_s": d.quoted_eta_s,
+                "feasible_rider": d.feasible_rider, "stress_bypass": ctx.settings.capacity_stress_bypass}}
+            quote_s = d.quoted_eta_s
+        return _confirm(session, ctx, sp, o, store, wanted, customer_id, prep.state, quote_s)
 
     raise Conflict(
         "No single store has every item in your cart. Remove or reduce the items listed.",
@@ -154,12 +170,9 @@ def place_order(session: Session, ctx, customer_id: str, req: CheckoutInput, pre
     )
 
 
-def _create(session, ctx, sp, store, rows, wanted, products, pref, loc, customer_id, rs: RankedStore,
-            prep: CheckoutPrep) -> Order:
+def _new_order(session, ctx, store, wanted, products, pref, loc, customer_id, rs: RankedStore,
+               prep: CheckoutPrep) -> Order:
     now = ctx.clock.now()
-    for r in rows:
-        r.reserved += wanted[r.sku]
-        r.version += 1
     total = sum(products[s].price_paise * q for s, q in wanted.items())
     o = Order(
         customer_id=customer_id, store_id=store.id, status=OrderStatus.CONFIRMED.value, version=1,
@@ -181,17 +194,41 @@ def _create(session, ctx, sp, store, rows, wanted, products, pref, loc, customer
         p = products[sku]
         session.add(OrderItem(order_id=o.id, sku=sku, name=p.name, qty=wanted[sku], price_paise=p.price_paise,
                               substitute_sku=pref.substitutes.get(sku)))
-        session.add(Reservation(order_id=o.id, store_id=store.id, sku=sku, qty=wanted[sku], status="ACTIVE",
-                                created_at=now, updated_at=now))
     session.flush()
-    refresh_eta(session, ctx, o, state=prep.state)
-    emit_order(session, ctx, o, "OrderConfirmed", {"total_paise": total})
+    return o
+
+
+def _confirm(session, ctx, sp, o: Order, store, wanted, customer_id, state: ConditionState,
+             quote_s: float | None = None) -> Order:
+    if quote_s is not None:
+        # the first ETA promised to the customer is the capacity quote (same as the simulator)
+        now = ctx.clock.now()
+        o.first_eta_at, o.first_eta_label = now + timedelta(seconds=quote_s), "quote"
+        o.first_eta_info = {"source": "capacity_quote", "quoted_eta_s": quote_s, "condition": state.condition,
+                            "condition_version": state.version, "computed_at": now.isoformat()}
+    refresh_eta(session, ctx, o, state=state)
+    inv_version = session.execute(select(func.max(Inventory.version)).where(
+        Inventory.store_id == store.id, Inventory.sku.in_(sorted(wanted)))).scalar() or 1
+    emit_order(session, ctx, o, "OrderConfirmed", {"total_paise": o.total_paise})
     emit(session, ctx, E.INVENTORY, "StockReserved", entity_type="store_inventory", entity_id=store.id,
-         version=max(r.version for r in rows), payload={"lines": wanted, "order_id": str(o.id)},
-         order_id=o.id, store_id=store.id)
+         version=inv_version, payload={"lines": wanted, "order_id": str(o.id)}, order_id=o.id, store_id=store.id)
     emit(session, ctx, E.PICKING, "PickingTaskRequested", entity_type="order", entity_id=o.id, version=o.version,
          payload={}, order_id=o.id, store_id=store.id, customer_id=customer_id)
     request_dispatch(session, ctx, o, "order_confirmed")
     audit(session, ctx, f"customer:{customer_id}", "order.place", "order", o.id, {"store_id": store.id})
     sp.commit()
     return o
+
+
+def record_refusal(ctx, customer_id: str, location_id: str, code: str, details: dict, key: str = "") -> None:
+    """A refused attempt (stock or capacity) leaves no order row, so it is recorded on its own (KPIs count it)."""
+    from app.adapters.db.models import AuditLog
+    try:
+        with ctx.session_factory() as s, s.begin():
+            s.add(AuditLog(at=ctx.clock.now(), actor=f"customer:{customer_id}", action="order.refused",
+                           entity_type="checkout", entity_id=location_id,
+                           detail={"code": code, "idempotency_key": key, **{k: v for k, v in details.items() if k in (
+                               "store_id", "load", "reasons", "quoted_eta_s", "stores_without_travel_time")}},
+                           trace_id=ctx.trace_id))
+    except Exception:  # recording must never turn a clear refusal into a server error
+        pass

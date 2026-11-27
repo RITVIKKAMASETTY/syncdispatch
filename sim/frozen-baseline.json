@@ -1,0 +1,10 @@
+{
+ "roster_size": 300,
+ "service_window_s": 900,
+ "config_sha256": "4fed739ab83ff6dd66142999ccb61a3ad6d069a8de3bdfbc5e9ad1b9505f1ee2",
+ "config_version": "sim-config-4",
+ "policy": "baseline",
+ "decided_by": "User (approved the recommended roster, window and planning reserve on 2026-11-27)",
+ "frozen_at": "2026-11-27T16:54:26+0530",
+ "rule": "Smallest roster on development seeds 1-5 (S1) with zero safety violations, capacity refusals <= 2.5% of attempts and >= 30 riders on duty at every peak (300 riders: 2.1-2.6% refusals, >= 72 on duty; +50 riders gave < 1 pp on-time for about +INR 15 per order). Service window 15 min (sensitivity 10 and 20 min). Shared planning reserve 900 s (safety.planning_reserve_s) approved after the SR115 unpredictable-delay finding."
+}

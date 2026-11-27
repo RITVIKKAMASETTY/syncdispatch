@@ -37,6 +37,7 @@ export function useLive(opts: UseLiveOptions): { status: LiveStatus; redis: stri
     let flushTimer: ReturnType<typeof setTimeout> | undefined;
     const pending = new Map<string, QueryKey>();
     const merger = new LiveMerger();
+    let runId: string | null | undefined; // live replay: never mix two runs on one screen
 
     const flush = () => {
       flushTimer = undefined;
@@ -67,11 +68,20 @@ export function useLive(opts: UseLiveOptions): { status: LiveStatus; redis: stri
       merger.startBuffering(); // subscribe first, buffer until the snapshot is applied
       ws.onopen = () => ws?.send(JSON.stringify({ type: "auth", token: s.token }));
       ws.onmessage = (m) => {
-        let msg: { type: string; event?: LiveEvent; redis?: string };
+        let msg: { type: string; event?: LiveEvent; redis?: string; run_id?: string | null };
         try {
           msg = JSON.parse(m.data);
         } catch {
           return;
+        }
+        if ((msg.type === "ready" || msg.type === "status") && msg.run_id !== undefined && msg.run_id !== runId) {
+          const changed = runId !== undefined;
+          runId = msg.run_id;
+          if (changed) {
+            merger.startBuffering(); // a new run: drop every cached view and take a fresh snapshot
+            qc.invalidateQueries();
+            snapshot().catch(() => undefined);
+          }
         }
         if (msg.type === "ready") {
           attempt = 0;

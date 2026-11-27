@@ -22,7 +22,14 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
+from app.adapters.clock import current_run_id
+
 TS = DateTime(timezone=True)
+
+
+def run_col(index: bool = False):
+    """run_id stamped on every record: the shared run clock's run in live replay, settings.run_id otherwise."""
+    return mapped_column(String(80), default=current_run_id, server_default=text("'live'"), index=index)
 ACTIVE_ASSIGNMENT_SQL = "status IN ('OFFERED','ACCEPTED','AT_STORE','COLLECTED')"
 
 
@@ -77,6 +84,7 @@ class Inventory(Base):
 
 class Order(Base):
     __tablename__ = "orders"
+    run_id: Mapped[str] = run_col(index=True)
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     customer_id: Mapped[str] = mapped_column(ForeignKey("customers.id"), index=True)
     store_id: Mapped[str] = mapped_column(ForeignKey("stores.id"), index=True)
@@ -124,6 +132,7 @@ class Order(Base):
 
 class OrderItem(Base):
     __tablename__ = "order_items"
+    run_id: Mapped[str] = run_col()
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     order_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("orders.id"), index=True)
     sku: Mapped[str] = mapped_column(ForeignKey("products.sku"))
@@ -142,6 +151,7 @@ class OrderItem(Base):
 
 class Reservation(Base):
     __tablename__ = "reservations"
+    run_id: Mapped[str] = run_col()
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     order_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("orders.id"), index=True)
     store_id: Mapped[str] = mapped_column(ForeignKey("stores.id"))
@@ -156,6 +166,7 @@ class Reservation(Base):
 
 class PickingTask(Base):
     __tablename__ = "picking_tasks"
+    run_id: Mapped[str] = run_col()
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     order_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("orders.id"), unique=True)
     store_id: Mapped[str] = mapped_column(ForeignKey("stores.id"), index=True)
@@ -185,10 +196,17 @@ class Rider(Base):
     updated_at: Mapped[datetime | None] = mapped_column(TS)
     # Step 2: the rider's saved / last-known point (a known road point id). Not live GPS.
     point_id: Mapped[str | None] = mapped_column(String(16))
+    # Step 3: returning to a store after delivery (status RETURNING)
+    return_store_id: Mapped[str | None] = mapped_column(String(16))
+    return_eta_at: Mapped[datetime | None] = mapped_column(TS)
+    shift_end_at: Mapped[datetime | None] = mapped_column(TS)  # scheduled shift end (live replay rosters)
+    shift_start_at: Mapped[datetime | None] = mapped_column(TS)  # scheduled shift start (live replay rosters)
+    planned_break_after_s: Mapped[float | None] = mapped_column(Float)  # staggered break plan (shared break policy)
 
 
 class Assignment(Base):
     __tablename__ = "assignments"
+    run_id: Mapped[str] = run_col()
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     order_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("orders.id"), index=True)
     rider_id: Mapped[str] = mapped_column(ForeignKey("riders.id"), index=True)
@@ -227,6 +245,7 @@ class Assignment(Base):
 
 class Outbox(Base):
     __tablename__ = "outbox"
+    run_id: Mapped[str] = run_col()
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
     stream: Mapped[str] = mapped_column(String(64))
     event_id: Mapped[uuid.UUID] = mapped_column(unique=True)
@@ -258,6 +277,7 @@ class IdempotencyKey(Base):
 
 class DeadLetter(Base):
     __tablename__ = "dead_letters"
+    run_id: Mapped[str] = run_col()
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
     stream: Mapped[str] = mapped_column(String(64))
     consumer_group: Mapped[str] = mapped_column(String(64))
@@ -272,6 +292,7 @@ class DeadLetter(Base):
 
 class Alert(Base):
     __tablename__ = "alerts"
+    run_id: Mapped[str] = run_col()
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
     kind: Mapped[str] = mapped_column(String(48), index=True)
     severity: Mapped[str] = mapped_column(String(16))  # info | warning | critical
@@ -286,6 +307,7 @@ class Alert(Base):
 
 class SafetyViolation(Base):
     __tablename__ = "safety_violations"
+    run_id: Mapped[str] = run_col()
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
     rider_id: Mapped[str] = mapped_column(ForeignKey("riders.id"), index=True)
     assignment_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("assignments.id"))
@@ -334,6 +356,23 @@ class TravelCondition(Base):
     )
 
 
+class RunClock(Base):
+    """Live replay (Step 3): ONE shared simulated clock for every process. Row id is always 1.
+    now = anchor_sim + (wall_now - anchor_wall) * speed while running; frozen at anchor_sim while paused."""
+    __tablename__ = "run_clock"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    run_id: Mapped[str] = mapped_column(String(80))
+    state: Mapped[str] = mapped_column(String(12))  # running | paused | finished
+    speed: Mapped[float] = mapped_column(Float)
+    anchor_sim: Mapped[datetime] = mapped_column(TS)
+    anchor_wall: Mapped[datetime] = mapped_column(TS)
+    scenario: Mapped[str] = mapped_column(String(16))
+    seed: Mapped[int] = mapped_column(Integer)
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    info: Mapped[dict] = mapped_column(JSONB, default=dict)
+    __table_args__ = (CheckConstraint("id = 1", name="ck_run_clock_single_row"),)
+
+
 class ProcessHeartbeat(Base):
     __tablename__ = "process_heartbeats"
     process_id: Mapped[str] = mapped_column(String(120), primary_key=True)
@@ -353,6 +392,7 @@ class DevControl(Base):
 
 class AuditLog(Base):
     __tablename__ = "audit_log"
+    run_id: Mapped[str] = run_col()
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
     at: Mapped[datetime] = mapped_column(TS, index=True)
     actor: Mapped[str] = mapped_column(String(80))

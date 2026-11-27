@@ -1,4 +1,4 @@
-# HyperSpeed — Steps 1 and 2
+# HyperSpeed — Steps 1, 2 and 3
 
 A quick-commerce delivery system that runs as a **simulation** with **synthetic data only**.
 
@@ -7,9 +7,13 @@ A quick-commerce delivery system that runs as a **simulation** with **synthetic 
 * **Step 2** replaced the temporary straight-line travel estimates with **real road routes** (self-hosted OSRM on an
   OpenStreetMap extract of central Bengaluru), two-wheeler dry/rain profiles, precomputed travel-time matrices,
   travel conditions, and **maps on all four screens**.
+* **Step 3** added a repeatable **city simulator** (SimPy benchmark mode, scenario tapes S1–S6, an independent
+  auditor, KPIs and reports), a **frozen baseline** to compare later policies against, and a **live replay** that
+  drives the real API, workers and four screens on one shared accelerated simulated clock. See [§10](#10-step-3-city-simulator-and-baseline).
 
 > **Important limits.** One laptop runs everything, so it is a **single point of failure**. Nothing here proves
-> faster or safer delivery: there is no simulator or benchmark yet (Step 3). Map data **may be incomplete or out of
+> faster or safer delivery: the Step 3 simulator uses **synthetic** demand, riders and stock, and a simulation does
+> **not** prove real-world performance; the baseline is a **reference point, not an improvement**. Map data **may be incomplete or out of
 > date**; travel factors are **assumptions**; there is **no live traffic**; speed checks cover **planned** travel, not
 > real rider behaviour. Demo login is **not** production authentication. Safety limits are **assumed project limits**,
 > not verified legal limits. Map data © OpenStreetMap contributors (ODbL).
@@ -241,7 +245,31 @@ share-alike for derived databases — put it at `data/map/clipped/zone.osm.pbf`,
 
 ## 7. Tests
 
-`python3 scripts/dev.py test` (latest run: **163 backend tests, 3 frontend tests, 2 end-to-end runs — all passing**).
+`python3 scripts/dev.py test` (latest **full** run, at the end of Step 2: **163 backend tests, 3 frontend tests, 2
+end-to-end runs — all passing**). The full suite has **not** been re-run after the Step 3 changes (see below).
+
+**Step 3 tests** (`backend/tests/sim/`, `backend/tests/contracts/`):
+
+| Step 3 requirement | Test | Status |
+| --- | --- | --- |
+| 1 same tape from fresh processes (different `PYTHONHASHSEED`) | `tests/sim/test_tapes_and_repeatability.py::test_1_…` | passed during Step 3 work |
+| 2 same tape + policy → identical event log and KPIs | `…::test_2_…` | passed during Step 3 work |
+| 3 scenarios change only the named conditions | `…::test_3_…`, `…::test_scenarios_…` | passed during Step 3 work |
+| 4 benchmark uses no network, PostgreSQL, Redis or OSRM | `…::test_4_…` | passed during Step 3 work |
+| 5 policies cannot see the future or hidden values | `…::test_5_…` (spy policy, object-graph walk, hidden-value variation) | passed during Step 3 work |
+| 6 memory and SQL storage obey the same contracts | `tests/contracts/test_storage_contracts.py` (memory + PostgreSQL) | 8 passed during Step 3 work |
+| 7 capacity limit boundaries (70 %/85 %, 30-min quote, feasibility, fail closed, stress bypass) | `tests/sim/test_capacity_rules.py` | 8 passed during Step 3 work |
+| 8 shift ends, breaks, return legs, rain re-plan never faster, overnight cleanup | `tests/sim/test_behaviour_audit_kpis.py::test_8_…` | written, **not run** |
+| 9 auditor catches injected violations | `…::test_9_…` | written, **not run** |
+| 10 every attempt and stock unit accounted for | `…::test_10_…` | written, **not run** |
+| 11 KPIs match a hand-calculated example | `…::test_11_…` | written, **not run** |
+| 12 S6 reaches ≥ 500 active orders, latency measured | `…::test_12_…` | written, **not run** (the batch in §10.5 measures it) |
+| 13 live replay pause/resume/speed/restart/reset, no duplicates or mixed runs | — | **not written** |
+| 14 four-screen browser flow in live replay with server-side access checks | — | **not written** |
+
+Tests 1–7 passed before the last Step 3 changes (shared `rider_window`, live capacity check, run ids) and have not been
+re-run since; on request, Step 3 was finished without further test runs. Run `python3 scripts/dev.py test` before
+relying on it.
 
 | Step 2 requirement | Test |
 | --- | --- |
@@ -286,19 +314,164 @@ Rain is within a few ms of dry (full table in `data/bench/`). All values stay be
 ## 9. Known limits
 
 * One laptop is a single point of failure; no replicas, backups or Redis Sentinel.
-* No simulator, rider movement, return trips, batching, smart dispatch, ML or Rain/Shortage Mode actions yet.
+* No batching, smart dispatch, ML or Rain/Shortage Mode actions yet (Step 4+). The simulator's demand, stock, riders,
+  picking and travel variation are synthetic assumptions (see §10.3).
 * Map data may be incomplete or out of date; no live traffic, road closures or flooding (`closure_version` stays 0).
 * Travel condition factors and two-wheeler access rules are assumptions; speed checks cover planned travel only.
-* Rider positions are saved or last-known points, not GPS. ETAs after collection have no live position.
+* Rider positions are saved or last-known points, not GPS. In live replay the ops map shows SIMULATED positions along
+  planned routes (labelled). ETAs after collection have no live position.
 * The OSRM image pin is arm64; x86 machines must pin the amd64 tag of the same release.
 * Demo login is not production authentication; synthetic data only.
 
-## 10. Next: Step 3 (not built)
+## 10. Step 3: city simulator and baseline
 
-A repeatable city simulator (SimPy, in-memory storage, `MatrixRouting`, scenario tapes) with rider movement, 30+
-riders, thousands of daily orders, full-day baseline runs, an independent auditor and a live replay on the four screens.
+> **Disclaimers.** All demand, customers, riders, stock and picking/travel variation are **synthetic**. A simulation
+> does **not** prove real-world performance. The frozen baseline is a **reference point, not an improvement**.
+> Safety limits are assumed project limits, not verified legal limits.
+
+### 10.1 Commands
+
+```bash
+python3 scripts/sim.py tape    --scenario S3 --seed 1                 # build + save a scenario tape (SHA-256 printed)
+python3 scripts/sim.py run     --scenario S3 --seed 1 --policy baseline
+python3 scripts/sim.py runs    --scenarios S1,S2,S3,S4,S5,S6 --seeds 1-20 --name baseline-frozen-v2
+python3 scripts/sim.py roster  --sizes 200,250,300,350,400 --seeds 1-5   # roster sizing (S1)
+python3 scripts/sim.py freeze  --roster 300 --window-min 15 --decided-by "<name>"
+python3 scripts/sim.py compare --policies baseline,test-nearest --scenario S1 --seeds 1-5
+python3 scripts/sim.py audit   data/sim/runs/<run_id>                  # re-audit a saved event log
+python3 scripts/sim.py live    --scenario S3 --seed 1 --speed 60 [--paused] [--no-browser]
+```
+
+Windows: `py scripts\sim.py ...`. The script re-runs itself inside `.venv`. Seeds: **development 1–20**;
+**training 100–199** need `--training`; **final evaluation 1000–1009 are refused** in Step 3 (not used or inspected).
+
+### 10.2 Two modes, one set of rules
+
+```
+                      scenario tape (S1..S6, seed)  -- SHA-256, keyed RNG streams, no future access
+                                   |
+           +-----------------------+------------------------+
+           | BENCHMARK (repeatable numbers)                 | LIVE REPLAY (watching / testing)
+           | one process, SimPy clock, in-memory            | real API + workers + PostgreSQL + Redis
+           | StockLedger/AssignmentBook, MatrixRouting,     | ONE shared run clock (table run_clock, 1x/10x/60x)
+           | no PostgreSQL / Redis / OSRM / network         | simulated actors act ONLY via the HTTP API
+           |                                                | (live_driver: Idempotency-Key = run id + tape event)
+           +-----------------------+------------------------+
+                                   |
+        SHARED RULES (one copy):  domain.flow  rank_stores / plan_trip / select_rider / break_due / should_end_shift
+                                  domain.safety_guard (full trip incl. return leg, scheduled shift end)
+                                  domain.capacity  rider_window + decide (70 % / 85 % / 30-min quote / feasibility)
+                                  domain.travel TravelRules.adjust     domain.work WorkLedger    domain.states
+                                  sim.engine.leg_values (hidden travel variation; also used by the live driver)
+        STORAGE CONTRACTS:        StockLedger / AssignmentBook / ProcessedLog: memory + SQL, same contract tests
+                                   |
+        independent AUDITOR (no domain imports) re-checks every event log; KPIs; HTML report; training export
+```
+
+The baseline policy is the Step 1/2 dispatcher: **longest-idle** rider first, first one whose full road trip passes
+the Safety Guard; after each delivery the rider **rides back to the nearest store** by road and is eligible again on
+arrival; breaks are taken at a safe point (idle at a store) by the shared break policy; the shared **capacity limit**
+refuses an order (`REFUSED_CAPACITY`) when it cannot be delivered safely and on time; `REFUSED_STOCK` when no single
+store can reserve the whole cart.
+
+### 10.3 Scenario assumptions (synthetic, `sim/config.json`, version `sim-config-3`)
+
+| | |
+|---|---|
+| Day | 2026-03-02 (Asia/Kolkata), orders 07:00–23:00, hard stop 02:00 next day |
+| Demand | ≈ 2,500 attempts/day, non-homogeneous Poisson (thinning), hourly profile with lunch (12–14) and dinner (19–21) peaks; area weights on a 1 km grid (lognormal σ 0.6); Zipf(1.05) product popularity; baskets 1–6 lines; missing-item choice + backup |
+| Stores | 3 stores, 4 pickers (6 at 12:00–14:00 and 19:00–21:30, 2 after 23:00); picking 80 s + 25 s/line + 6 s/extra unit × clipped lognormal (σ 0.2, 0.7–1.6) |
+| Stock | opening cover 0.43 of expected daily units (min 3), restocks 11:00 (0.28) and 18:30 (0.33); calibrated so stock-outs sometimes happen (≈ 2 % refusals) |
+| Riders | four shift templates (07:00–15:30, 11:00–19:30, 15:00–23:30, 18:30–23:30), one shift per rider per day, staggered planned breaks; ≥ 30 on duty at peaks |
+| Travel | base road time from the matrices, condition and time-of-day factors (TravelRules), hidden variation clipped lognormal (median 1.0, 0.85–1.5) keyed by seed/origin/destination/15-min bucket/condition; actual = max(base, planned × variation); worse weather re-plans the remaining time of legs in progress (never faster) |
+| Handover | planned handover × clipped lognormal (σ 0.35, 0.5–3.0) |
+| S1 | normal day |
+| S2 | S1 + dinner surge ×1.8, 19:00–20:30 (base orders untouched) |
+| S3 | S2 + heavy rain 19:15, light 20:15, dry 20:30 (heavy rain uses the rain road data) |
+| S4 | S2 + 30 % of dinner-shift riders absent (revealed only at their shift start) |
+| S5 | S2 + the 18:30 restock of the top 60 SKUs delayed 60 min |
+| S6 | decision stress: burst of 1,100 extra orders 19:00–19:20, capacity limit **bypassed (stress only)**, Safety Guard still applies |
+
+Tape checksums (seed 1, roster 300) and the config checksum are listed in §10.5 with the results.
+
+### 10.4 Frozen baseline (approved)
+
+`sim/frozen-baseline.json` (config `sim-config-4`): **roster 300 riders**, **service window 15 minutes**
+(sensitivity at 10 and 20 min) and the shared **planning reserve of 15 minutes**: all three were recommended by Claude
+and **approved by the user on 2026-11-27**. Roster rule: smallest roster on development seeds 1–5 (S1) with zero
+safety violations, capacity refusals ≤ 2.5 % of attempts and ≥ 30 riders on duty at every peak. To change anything:
+edit `sim/config.json` (new `config_version`), then
+`python3 scripts/sim.py freeze --roster N --window-min W --decided-by "<you>"` and re-run the batch.
+
+Roster sizing (S1, seeds 1–5, earlier sweep): 200 riders 11.9 % on time / 340 capacity refusals per day;
+250 → 16.0 % / 124; **300 → 20.6 % / 52 (2.1 %)**, ₹141 per delivery; 350 → 21.2 % / 23, ₹156; 400 → 21.9 % / 12, ₹171.
+On-time plateaus near 300 because the longest-idle baseline often sends a rider from another store (median ride to
+the store ≈ 5.9 km); that is exactly what Step 4 policies can improve.
+
+<!-- RESULTS -->
+
+### 10.7 Live replay
+
+```bash
+python3 scripts/sim.py live --scenario S3 --seed 1 --speed 60
+```
+
+* Opens **http://localhost:5181/ops** (API on 127.0.0.1:8011). Customer `/customer`, Store `/store`, Rider `/rider`
+  on the same address. Every screen shows a **“Live replay · simulated clock”** banner.
+* A **separate stack**: database `hyperspeed_live`, Redis logical db 2, its own ports. The Step 1/2 demo database and
+  Redis db 0 are never touched. Each start (and each reset) wipes **only** the live-replay database and Redis db,
+  migrates, loads the tape (roster, opening stock, one synthetic customer per delivery point) and writes the run clock.
+* **One shared run clock** (`run_clock` row): every process computes `anchor_sim + (wall − anchor_wall) × speed`;
+  pause freezes it everywhere; 1×/10×/60× re-anchor so simulated time stays continuous. Scheduler business jobs keep
+  their simulated-time resolution at any speed; heartbeats stay in real time.
+* **Run ids everywhere**: every record (orders, items, reservations, picking, assignments, outbox, alerts, safety
+  violations, audit, dead letters) and every event carries `run_id`. Commands carry `X-Run-Id`; a command for an
+  earlier run gets **409 STALE_RUN**, and while resetting every command gets 409 RUN_RESETTING. Workers acknowledge
+  and ignore events of another run; the WebSocket hub forwards only the current run's events and tells screens to
+  re-snapshot when the run changes.
+* **Ops → Live replay tab**: Start/Pause/Resume, 1×/10×/60×, **Reset** (type `reset`), live KPIs of the current run
+  (attempts, delivered, on-time share within the window over all attempts, **service-window breaches**, refusals,
+  average delivery, safety violations), simulated-actor progress, **manual switch** for any store or rider (the
+  simulator stops acting for it; sign in as it and use its screen; switching back re-reads its state), and the map of
+  **simulated rider positions** along planned road shapes (throttled to 1 s, `rider.telemetry` stream, labelled
+  *simulated, not GPS*).
+* Simulated actors (`app.sim.live_driver`) use only the HTTP API (customer checkout, store pick/pack, rider duty,
+  accept, arrive, collect, deliver, **return arrived**, breaks; ops restocks and weather from the tape). They observe
+  through read-only database queries and are restart-safe (same idempotency keys, state re-read from the database).
+* The live system applies the same shared rules: return to the nearest store (`RIDER_RETURN_TO_STORE`), the shared
+  capacity limit at checkout (`CAPACITY_LIMIT_ENABLED`; first ETA = capacity quote), Safety Guard on offer **and** on
+  acceptance with the return leg, the scheduled shift end and the approved 15-minute planning reserve (also the default
+  for the Step 1/2 demo, `PLANNING_RESERVE_S`). Live replay is for watching and testing; the benchmark
+  numbers are the reference.
+
+### 10.8 What each run saves (`data/sim/runs/<run_id>/`)
+
+`manifest.json` (scenario, seed and seed class, roster, config/tape/event-log/map/matrix/lock checksums, code commit
+and uncommitted-change flag, versions, laptop, wall time, stock conservation, every-attempt-has-an-outcome),
+`events.jsonl.gz` (canonical event log), `orders.csv`, `riders.csv`, `inventory.csv`, `kpis.json`, `hourly.json`,
+`audit.json`, `report.html`, `latency_wallclock.json` (outside the repeatable log) and `training/` (ETA features known
+at confirmation time + target; demand hotspots). Tapes are saved to `data/sim/tapes/`. Batches go to
+`data/sim/batches/<name>.json`. Results are never edited or hand-picked; invalid runs are kept and reported.
+
+### 10.9 KPI definitions (short)
+
+On-time success = delivered complete within the service window ÷ **all** attempts (refusals count as failures);
+sensitivity at 10 and 20 min; delivery time mean/median/p95 (attempt → handover); ETA error = |delivered − first ETA|;
+wait for rider = confirmation → offer; paid rider hours = scheduled shift (idle and breaks paid; absent riders unpaid);
+orders per paid rider hour; utilisation = (to store + wait + delivery + handover) ÷ on-duty time excluding breaks;
+return-travel share; stock availability = attempts some store could fill ÷ attempts; cost per delivery = (rider pay
+₹110/h + travel ₹3.5/km + pickers ₹90/h) ÷ deliveries (assumed rates); workload fairness CVs; safety violations from
+the independent auditor; dispatch decision latency p95/p99/max and share under 2 s (wall clock, measured outside the
+repeatable log). Undefined values are shown as unavailable, never as 0. Comparisons report both the relative change
+and the percentage-point difference.
 
 ## 11. Using your own PostgreSQL
 
 Set `POSTGRES_MODE=local` and point `DATABASE_URL` / `TEST_DATABASE_URL` at a project user and two project
 databases (`hyperspeed`, `hyperspeed_test`). `dev.py` never starts, stops or modifies other databases.
+
+## 12. Next: Step 4 (not built)
+
+Policies that try to beat the frozen baseline on the same tapes (for example smarter dispatch, batching or ML ETAs),
+judged with `scripts/sim.py compare` against the 20 % on-time target (relative change and percentage points), then a
+single look at the reserved final-evaluation seeds 1000–1009.

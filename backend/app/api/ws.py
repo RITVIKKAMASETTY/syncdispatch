@@ -49,14 +49,16 @@ def visible(p: Principal, ev: dict) -> bool:
 
 def client_view(ev: dict) -> dict:
     keep = ("event_id", "type", "entity_type", "entity_id", "version", "occurred_at", "order_id", "rider_id",
-            "store_id", "customer_id", "payload")
+            "store_id", "customer_id", "payload", "run_id")
     return {k: ev.get(k) for k in keep}
 
 
 class LiveHub:
-    def __init__(self, redis_url: str, streams=E.LIVE_STREAMS):
+    def __init__(self, redis_url: str, streams=E.LIVE_STREAMS, run_id=None):
         self.redis_url = redis_url
         self.streams = streams
+        self.run_id = run_id  # live replay: callable returning the current run id (None = no filter)
+        self._last_run: str | None = None
         self.clients: set[Client] = set()
         self.redis_state = "connecting"
         self.delivered = 0
@@ -72,8 +74,21 @@ class LiveHub:
                 await self._task
 
     async def _broadcast_status(self):
+        msg = {"type": "status", "redis": self.redis_state}
+        if self.run_id is not None:
+            msg["run_id"] = self._last_run
         for c in list(self.clients):
-            self._offer(c, {"type": "status", "redis": self.redis_state})
+            self._offer(c, msg)
+
+    async def _check_run(self) -> str | None:
+        """Live replay: when the run changes, every client refetches its snapshot (no mixing of runs)."""
+        if self.run_id is None:
+            return None
+        current = self.run_id()
+        if current != self._last_run:
+            self._last_run = current
+            await self._broadcast_status()
+        return current
 
     def _offer(self, c: Client, msg: dict):
         try:
@@ -92,7 +107,8 @@ class LiveHub:
                     for s in self.streams:
                         last = await r.xrevrange(s, count=1)
                         cursors[s] = last[0][0].decode() if last else "0-0"
-                resp = await r.xread(cursors, count=200, block=5000)
+                resp = await r.xread(cursors, count=200, block=1000 if self.run_id is not None else 5000)
+                run = await self._check_run()
                 if self.redis_state != "up":
                     self.redis_state = "up"
                     await self._broadcast_status()
@@ -105,6 +121,8 @@ class LiveHub:
                         if not raw:
                             continue
                         ev = orjson.loads(raw)
+                        if run is not None and ev.get("run_id") != run:
+                            continue  # an event of another run is never shown
                         msg = {"type": "event", "stream": s, "event": client_view(ev)}
                         for c in list(self.clients):
                             if visible(c.principal, ev):
@@ -141,7 +159,7 @@ async def live(ws: WebSocket):
     client = Client(principal)
     hub.clients.add(client)
     await ws.send_json({"type": "ready", "role": principal.role, "subject": principal.subject,
-                        "redis": hub.redis_state})
+                        "redis": hub.redis_state, "run_id": hub._last_run})
 
     async def sender():
         while True:

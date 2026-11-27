@@ -10,6 +10,7 @@ from sqlalchemy import exists, func, select
 from sqlalchemy.dialects.postgresql import insert
 
 from app.adapters.bus.outbox import emit
+from app.adapters.clock import speed_of, wall_now
 from app.adapters.db.models import Assignment, Order, Outbox, PickingTask, ProcessHeartbeat, Rider, SafetyViolation
 from app.domain import events as E
 from app.domain import safety_guard
@@ -79,7 +80,7 @@ def retry_waiting(ctx, min_gap_s: float = 15.0) -> int:
 
 def find_stalled(ctx, stall_s: float | None = None) -> dict:
     """Lost Redis data safety net: re-publish the next task for orders that made no progress."""
-    stall_s = stall_s if stall_s is not None else ctx.settings.stall_check_seconds
+    stall_s = stall_s if stall_s is not None else ctx.settings.stall_check_seconds * speed_of(ctx.clock)
     now = ctx.clock.now()
     cutoff = now - timedelta(seconds=stall_s)
     out = {"picking": 0, "dispatch": 0}
@@ -107,7 +108,8 @@ def find_stalled(ctx, stall_s: float | None = None) -> dict:
             request_dispatch(s, ctx, o, "scheduler_stalled")
             out["dispatch"] += 1
         stuck = s.execute(select(func.count()).select_from(Outbox).where(
-            Outbox.published_at.is_(None), Outbox.created_at <= now - timedelta(seconds=60))).scalar()
+            Outbox.published_at.is_(None),
+            Outbox.created_at <= now - timedelta(seconds=60 * speed_of(ctx.clock)))).scalar()
         if stuck:
             raise_alert(s, ctx, "outbox_stalled", f"{stuck} events waiting more than 60 s to be published "
                         "(is outbox-relay or Redis down?).", severity="critical",
@@ -158,7 +160,7 @@ def notify_late(ctx) -> int:
 
 
 def check_heartbeats(ctx) -> int:
-    now = ctx.clock.now()
+    now = wall_now()  # heartbeats are written in real time (infrastructure), also in live replay
     stale = now - timedelta(seconds=ctx.settings.heartbeat_stale_seconds)
     n = 0
     with ctx.session_factory() as s, s.begin():

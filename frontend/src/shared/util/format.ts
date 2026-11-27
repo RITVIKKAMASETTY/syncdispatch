@@ -16,12 +16,12 @@ export function clockSec(iso: string | null | undefined): string {
   return new Date(iso).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 }
 
-export function minutesUntil(iso: string | null | undefined, now = Date.now()): number | null {
+export function minutesUntil(iso: string | null | undefined, now = nowMs()): number | null {
   if (!iso) return null;
   return Math.round((new Date(iso).getTime() - now) / 60000);
 }
 
-export function ago(iso: string | null | undefined, now = Date.now()): string {
+export function ago(iso: string | null | undefined, now = nowMs()): string {
   if (!iso) return DASH;
   const s = Math.max(0, Math.round((now - new Date(iso).getTime()) / 1000));
   if (s < 60) return `${s}s ago`;
@@ -73,7 +73,9 @@ const ASSIGN_LABEL: Record<string, string> = {
 };
 export const assignmentLabel = (s: string) => ASSIGN_LABEL[s] ?? s;
 
-const RIDER_LABEL: Record<string, string> = { OFF_DUTY: "Off duty", IDLE: "Available", BUSY: "On a task", ON_BREAK: "On break" };
+const RIDER_LABEL: Record<string, string> = {
+  OFF_DUTY: "Off duty", IDLE: "Available", BUSY: "On a task", ON_BREAK: "On break", RETURNING: "Riding back to store",
+};
 export const riderLabel = (s: string) => RIDER_LABEL[s] ?? s;
 
 const WAIT_LABEL: Record<string, string> = {
@@ -82,6 +84,18 @@ const WAIT_LABEL: Record<string, string> = {
   ALL_RIDERS_BLOCKED_BY_SAFETY: "Free riders are blocked by safety limits",
   ROUTING_UNAVAILABLE: "Held: routing unavailable",
 };
+// Live replay: times are on the SHARED SIMULATED clock. nowMs() follows it when a run clock is active.
+let simAnchor: { simMs: number; wallMs: number; speed: number; running: boolean } | null = null;
+export function setSimClock(c: { sim_now?: string | null; speed?: number | null; state?: string | null } | null): void {
+  simAnchor = c && c.sim_now
+    ? { simMs: new Date(c.sim_now).getTime(), wallMs: Date.now(), speed: c.speed ?? 1, running: c.state === "running" }
+    : null;
+}
+export function nowMs(): number {
+  if (!simAnchor) return Date.now();
+  return simAnchor.running ? simAnchor.simMs + (Date.now() - simAnchor.wallMs) * simAnchor.speed : simAnchor.simMs;
+}
+export const simActive = () => simAnchor !== null;
 export const waitLabel = (s: string | null | undefined) => (s ? WAIT_LABEL[s] ?? s : DASH);
 
 export type Tone = "ok" | "warn" | "bad" | "info" | "brand" | "dark" | "";
@@ -89,7 +103,7 @@ export function orderTone(s: string): Tone {
   return ({ CONFIRMED: "info", PICKING: "brand", PACKED: "warn", PICKED_UP: "brand", DELIVERED: "ok", CANCELLED: "bad" } as Record<string, Tone>)[s] ?? "";
 }
 export function riderTone(s: string): Tone {
-  return ({ IDLE: "ok", BUSY: "brand", ON_BREAK: "warn", OFF_DUTY: "" } as Record<string, Tone>)[s] ?? "";
+  return ({ IDLE: "ok", BUSY: "brand", ON_BREAK: "warn", OFF_DUTY: "", RETURNING: "info" } as Record<string, Tone>)[s] ?? "";
 }
 
 export const MODE_TEXT: Record<string, { title: string; desc: string }> = {

@@ -31,7 +31,17 @@ from app.services.travel import ConditionState, current_condition
 
 def remaining_trip_s(ctx, o: Order, a: Assignment, state: ConditionState, now) -> float | None:
     """Planned time still needed to finish this trip under `state`, from saved points and elapsed time
-    (no live position). None = data missing."""
+    (no live position). None = data missing. With return-to-store (Step 3) the ride back is part of the trip."""
+    core = _remaining_to_handover_s(ctx, o, a, state, now)
+    if core is None or not ctx.settings.rider_return_to_store:
+        return core
+    leg = ((a.routing_info or {}).get("return_legs") or {}).get(ctx.planner.profile(state))
+    if not leg:
+        return core
+    return core + ctx.planner.planned(leg[0], state, now + timedelta(seconds=core))
+
+
+def _remaining_to_handover_s(ctx, o: Order, a: Assignment, state: ConditionState, now) -> float | None:
     pl = ctx.planner
     profile = pl.profile(state)
     b_cust = base_to_customer(o, profile)

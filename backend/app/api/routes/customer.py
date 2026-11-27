@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from app.api.auth import Principal, require
 from app.api.deps import get_ctx, get_session, idempotency_key, run_command
 from app.api.schemas import CancelIn, CatalogOut, CheckoutIn, ErrorResponse, LocationOut, OrderList, OrderOut, RoadMapOut
-from app.domain.errors import NotFound
+from app.domain.errors import Conflict, NotFound
 from app.services import cancellation, checkout, map_views, queries
 
 router = APIRouter(prefix="/customer", tags=["customer"])
@@ -75,6 +75,10 @@ def place_order(body: CheckoutIn, request: Request, p: Principal = Depends(custo
         except checkout.StaleRouting:
             if attempt == 2:
                 raise
+        except Conflict as e:
+            if e.code in ("NO_SINGLE_STORE", "REFUSED_CAPACITY"):
+                checkout.record_refusal(ctx, p.subject, body.location_id, e.code, e.details, key)
+            raise
 
 
 @router.post("/orders/{order_id}/cancel", response_model=OrderOut, responses=ERR)

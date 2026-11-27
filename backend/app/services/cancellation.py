@@ -7,6 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.adapters.bus.outbox import emit
+from app.adapters.db.ledgers import SqlStockLedger
 from app.adapters.db.models import Assignment, Inventory, Order, PickingTask, Reservation, Rider
 from app.domain import events as E
 from app.domain.errors import Conflict, NotFound
@@ -56,16 +57,7 @@ def cancel_order(session: Session, ctx, order_id, *, actor: str, reason: str,
     if t is not None and t.status != PickingStatus.CANCELLED:
         t.status, t.version = PickingStatus.CANCELLED.value, t.version + 1
 
-    lines = {}
-    for rs in session.execute(
-        select(Reservation).where(Reservation.order_id == o.id, Reservation.status == "ACTIVE")
-        .order_by(Reservation.sku).with_for_update()
-    ).scalars():
-        inv = session.get(Inventory, (rs.store_id, rs.sku), with_for_update=True)
-        inv.reserved -= rs.qty
-        inv.version += 1
-        rs.status, rs.updated_at, rs.version = "RELEASED", now, rs.version + 1
-        lines[rs.sku] = rs.qty
+    lines = SqlStockLedger(session, ctx.clock).release(o.id)  # shared StockLedger contract
 
     o.status, o.cancelled_at, o.cancel_reason = OrderStatus.CANCELLED.value, now, reason
     o.dispatch_waiting_since, o.dispatch_wait_reason = None, None

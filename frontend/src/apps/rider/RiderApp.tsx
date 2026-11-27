@@ -11,7 +11,7 @@ import { useToast } from "../../shared/components/toast";
 import { Button, Chip, ErrorState, InlineError, Loading, Progress } from "../../shared/components/ui";
 import { useLive } from "../../shared/live/useLive";
 import { RoadMap, type RoadMapData } from "../../shared/map/RoadMap";
-import { duration, initials, riderLabel, riderTone, shortId } from "../../shared/util/format";
+import { clock, duration, initials, riderLabel, riderTone, shortId } from "../../shared/util/format";
 
 export default function RiderApp() {
   return (
@@ -82,6 +82,7 @@ function RiderBody({ me }: { me: RiderMe }) {
   const r = me.rider;
   const w = me.work;
   const holding = !!(me.offer || me.active);
+  const returning = r.status === "RETURNING";
   const onDuty = r.status !== "OFF_DUTY";
   const breakLeft = Math.max(0, w.required_break_s - w.break_elapsed_s);
 
@@ -117,11 +118,11 @@ function RiderBody({ me }: { me: RiderMe }) {
             </Button>
           ) : (
             <>
-              <Button className="btn-ghost grow" disabled={holding} loading={cmd.isPending}
+              <Button className="btn-ghost grow" disabled={holding || returning} loading={cmd.isPending}
                 onClick={() => cmd.mutate({ path: "/rider/break/start", key: newKey() })} data-testid="start-break">
                 <I.Coffee size={16} /> Start break
               </Button>
-              <Button className="btn-ghost grow" disabled={holding} loading={cmd.isPending}
+              <Button className="btn-ghost grow" disabled={holding || returning} loading={cmd.isPending}
                 onClick={() => cmd.mutate({ path: "/rider/duty/off", key: newKey() })} data-testid="go-off-duty">
                 <I.Power size={16} /> Go off duty
               </Button>
@@ -150,6 +151,20 @@ function RiderBody({ me }: { me: RiderMe }) {
             <div key={a.id} className={`banner ${a.severity === "critical" ? "bad" : "warn"} small`}>{a.message}</div>
           ))}
           <p className="tiny muted">Ride safely. You will never be asked to speed up.</p>
+        </section>
+      )}
+
+      {returning && (
+        <section className="card stack-sm" data-testid="returning-card">
+          <h3 className="row"><I.Store size={16} /> Riding back to store {r.return_store_id ?? ""}</h3>
+          <p className="small subtle">
+            After a delivery you ride back to the nearest store by road. You get new offers once you arrive there.
+            {r.return_eta_at ? ` Planned arrival around ${clock(r.return_eta_at)}.` : ""} Ride safely; there is no countdown.
+          </p>
+          <Button variant="primary" size="lg" block loading={cmd.isPending}
+            onClick={() => cmd.mutate({ path: "/rider/return/arrived", key: newKey() })} data-testid="return-arrived">
+            <I.Check size={18} /> I am at the store
+          </Button>
         </section>
       )}
 

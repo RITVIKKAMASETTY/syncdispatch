@@ -31,6 +31,7 @@ class RiderStatus(StrEnum):
     IDLE = "IDLE"
     BUSY = "BUSY"
     ON_BREAK = "ON_BREAK"
+    RETURNING = "RETURNING"  # Step 3 baseline: riding back to the nearest store after a delivery (not eligible)
 
 
 class PickingStatus(StrEnum):
@@ -65,8 +66,9 @@ ASSIGNMENT_TRANSITIONS: dict[AssignmentStatus, frozenset[AssignmentStatus]] = {
 RIDER_TRANSITIONS: dict[RiderStatus, frozenset[RiderStatus]] = {
     RiderStatus.OFF_DUTY: frozenset({RiderStatus.IDLE}),
     RiderStatus.IDLE: frozenset({RiderStatus.OFF_DUTY, RiderStatus.BUSY, RiderStatus.ON_BREAK}),
-    RiderStatus.BUSY: frozenset({RiderStatus.IDLE}),
+    RiderStatus.BUSY: frozenset({RiderStatus.IDLE, RiderStatus.RETURNING}),
     RiderStatus.ON_BREAK: frozenset({RiderStatus.IDLE, RiderStatus.OFF_DUTY}),
+    RiderStatus.RETURNING: frozenset({RiderStatus.IDLE}),
 }
 
 PICKING_TRANSITIONS: dict[PickingStatus, frozenset[PickingStatus]] = {

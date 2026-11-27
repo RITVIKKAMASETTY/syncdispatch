@@ -19,6 +19,7 @@ from sqlalchemy import select, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import DBAPIError, IntegrityError, OperationalError
 
+from app.adapters.clock import wall_now
 from app.adapters.db.models import DeadLetter, DevControl, ProcessHeartbeat, ProcessedEvent
 from app.domain import events as E
 from app.logging import get_logger
@@ -83,7 +84,7 @@ class Heartbeat:
         self.name = name
         self.info = info
         self.process_id = f"{name}@{socket.gethostname()}:{os.getpid()}"
-        self.started_at = ctx.clock.now()
+        self.started_at = wall_now()  # real time (infrastructure), never the run clock
         self._stop = threading.Event()
         self._thread = threading.Thread(target=self._run, name=f"heartbeat-{name}", daemon=True)
 
@@ -112,7 +113,7 @@ class Heartbeat:
     def beat(self):
         try:
             info = self.info() or {}
-            now = self.ctx.clock.now()
+            now = wall_now()
             with self.ctx.session_factory() as s, s.begin():
                 s.execute(insert(ProcessHeartbeat).values(
                     process_id=self.process_id, name=self.name, pid=os.getpid(), started_at=self.started_at,
@@ -181,7 +182,7 @@ class ConsumerWorker:
         self.consumer = f"{name}-{socket.gethostname()}-{os.getpid()}"
         self.claim_every_s = claim_every_s
         self.stats = {"processed": 0, "duplicates": 0, "deferred": 0, "failed": 0, "dead_lettered": 0,
-                      "redis": "unknown", "last_loop_at": None}
+                      "stale_run": 0, "redis": "unknown", "last_loop_at": None}
         self._last_claim = 0.0
         self.report_breaker = True  # only processes that make routing calls report a breaker
 
@@ -200,6 +201,12 @@ class ConsumerWorker:
                 self.bus.ack(m.stream, self.group, m.message_id)
                 return "dead_lettered"
             ctx = self.ctx.with_trace(ev.trace_id)
+            if ctx.settings.sim_live and ev.run_id != ctx.run_id:
+                # live replay: an event left over from an earlier run is never applied to this one
+                self.bus.ack(m.stream, self.group, m.message_id)
+                self.stats["stale_run"] += 1
+                log.info("stale_run_event_ignored", event_run=ev.run_id, current_run=ctx.run_id, type=ev.type)
+                return "stale_run"
 
             def already_done() -> bool:
                 with ctx.session_factory() as s:

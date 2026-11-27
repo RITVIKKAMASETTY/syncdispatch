@@ -17,7 +17,7 @@ from sqlalchemy import text
 from app.adapters.bus.redis_streams import make_redis
 from app.adapters.db.session import get_sessionmaker
 from app.api import ws
-from app.api.routes import auth, customer, ops, rider, store
+from app.api.routes import auth, customer, ops, rider, sim, store
 from app.api.auth import Principal, current_principal
 from app.api.schemas import ErrorResponse, HealthOut
 from app.config import get_settings
@@ -28,6 +28,7 @@ from app.services.context import build_context
 from app.workers.base import Heartbeat
 
 log = get_logger("api")
+API = "/api/v1"
 
 
 @asynccontextmanager
@@ -37,7 +38,8 @@ async def lifespan(app: FastAPI):
     ctx = build_context("api", get_sessionmaker())
     app.state.ctx = ctx
     app.state.redis = make_redis(s.redis_url)
-    app.state.hub = ws.LiveHub(s.redis_url)
+    # live replay: forward only the CURRENT run's events, so screens never mix two runs
+    app.state.hub = ws.LiveHub(s.redis_url, run_id=(lambda: ctx.run_id) if s.sim_live else None)
     app.state.hub.start()
 
     def info():
@@ -71,6 +73,28 @@ async def trace_middleware(request: Request, call_next):
         structlog.contextvars.unbind_contextvars("trace_id")
     response.headers["X-Trace-Id"] = trace_id
     return response
+
+
+@app.middleware("http")
+async def run_guard(request: Request, call_next):
+    """Live replay: a command that names another run (X-Run-Id) is stale and rejected; while a reset is in
+    progress no command is accepted. The Step 1/2 demo (SIM_LIVE=false) is unaffected."""
+    s = get_settings()
+    if s.sim_live and request.method == "POST" and request.url.path.startswith(API + "/") \
+            and not request.url.path.startswith(API + "/auth/"):
+        ctx = getattr(request.app.state, "ctx", None)
+        try:
+            st = ctx.clock.state if ctx is not None else None
+        except (AttributeError, RuntimeError):
+            st = None
+        sent = request.headers.get("X-Run-Id")
+        if st is not None and sent and sent != st.run_id:
+            return _err(409, "STALE_RUN", "This command belongs to an earlier run and was not applied.",
+                        {"current_run_id": st.run_id, "sent_run_id": sent})
+        if st is not None and st.state == "resetting" and not request.url.path.endswith("/ops/sim/control"):
+            return _err(409, "RUN_RESETTING", "The live replay is resetting. Try again in a moment.",
+                        {"current_run_id": st.run_id})
+    return await call_next(request)
 
 
 def _err(status: int, code: str, message: str, details: dict | None = None, trace_id: str | None = None):
@@ -144,7 +168,6 @@ def road_layer(request: Request, principal: Principal = Depends(current_principa
                         headers={"ETag": etag, "Cache-Control": "private, max-age=3600"})
 
 
-API = "/api/v1"
-for r in (auth.router, customer.router, store.router, rider.router, ops.router):
+for r in (auth.router, customer.router, store.router, rider.router, ops.router, sim.router):
     app.include_router(r, prefix=API)
 app.include_router(ws.router)

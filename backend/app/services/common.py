@@ -158,24 +158,14 @@ def pick_remaining_s(ctx, o: Order, now) -> float:
     return max(0.0, ctx.settings.eta_pick_minutes * 60 - (now - started).total_seconds())
 
 
-def plan_trip(ctx, o: Order, base_store_s: float | None, dist_store_m: float | None, state, now):
-    """Full road trip for the Safety Guard: rider -> store (+ picking wait, overlap counted once)
-    -> customer + handover, for the given condition. None = required data missing (fail closed)."""
-    from datetime import timedelta
+def plan_trip(ctx, o: Order, base_store_s: float | None, dist_store_m: float | None, state, now, return_leg=None):
+    """Adapter: the shared domain rule (domain.flow.plan_trip) fed from a database order."""
+    from app.domain.flow import plan_trip as shared_plan_trip
 
-    from app.domain.safety_guard import TripPlan
-
-    pl = ctx.planner
-    profile = pl.profile(state)
-    b_cust, d_cust = base_to_customer(o, profile), dist_to_customer(o, profile)
-    if base_store_s is None or dist_store_m is None or b_cust is None or d_cust is None:
-        return None
-    to_store = pl.planned(base_store_s, state, now)
-    wait = max(0.0, pick_remaining_s(ctx, o, now) - to_store)
-    to_cust = pl.planned(b_cust, state, now + timedelta(seconds=to_store + wait))
-    return TripPlan(distance_km=(dist_store_m + d_cust) / 1000, to_store_s=to_store, wait_at_store_s=wait,
-                    to_customer_s=to_cust, handover_s=pl.handover_s(state), orders=1,
-                    speed_cap_kmh=pl.speed_cap_kmh(state))
+    profile = ctx.planner.profile(state)
+    return shared_plan_trip(ctx.rules, state.condition, now, base_store_s, dist_store_m,
+                            base_to_customer(o, profile), dist_to_customer(o, profile),
+                            pick_remaining_s(ctx, o, now), return_leg)
 
 
 def refresh_eta(session: Session, ctx, o: Order, a: Assignment | None = None, state=None) -> None:

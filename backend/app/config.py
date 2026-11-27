@@ -20,6 +20,11 @@ class Settings(BaseSettings):
     redis_url: str = "redis://127.0.0.1:6379/0"
     run_id: str = "live"
     process_name: str = "unknown"
+    # Step 3 live replay: "run" = every process reads the ONE shared accelerated run clock (table run_clock);
+    # "system" = real time (Step 1/2 demo). sim_live enables the live replay controls and stale-run checks.
+    clock_mode: str = "system"
+    sim_live: bool = False
+    sim_service_window_s: float = 900.0  # live replay KPIs: the frozen baseline's service window
 
     # demo auth
     jwt_secret: str = "dev-only-secret-change-me-0123456789abcdef"
@@ -36,6 +41,17 @@ class Settings(BaseSettings):
 
     # dispatch
     offer_timeout_seconds: int = 120
+    # Step 3 baseline: after delivery the rider rides back to the nearest store (eligible on arrival).
+    # Off for the Step 1/2 demo (rider idle at the delivery point); on in live replay and the simulator.
+    rider_return_to_store: bool = False
+    # Step 3 shared capacity limit at checkout (live replay); the simulator always applies it.
+    capacity_limit_enabled: bool = False
+    capacity_window_s: float = 1800.0
+    capacity_accept_max: float = 0.70
+    capacity_warn_max: float = 0.85
+    capacity_max_quote_s: float = 1800.0
+    capacity_stress_bypass: bool = False  # S6 stress test ONLY (never bypasses the Safety Guard)
+    store_pickers_default: int = 4  # planning estimate of pickers per store for the live capacity check
     max_orders_per_trip: int = 1
 
     # safety guard (assumed project limits, not verified legal limits)
@@ -44,6 +60,9 @@ class Settings(BaseSettings):
     required_break_minutes: int = 30
     max_shift_minutes: int = 540
     caution_factor: float = 1.25
+    # Shared planning safeguard (Step 3, APPROVED by the user 2026-11-27): a planned trip's cautious estimate must end
+    # at least this many seconds before the continuous-work limit. Same value as sim/config.json safety.planning_reserve_s.
+    planning_reserve_s: float = 900.0
 
     # road routing (Step 2). live = OSRM with matrix/cache fallback; benchmark = matrices only, no network
     routing_mode: str = "live"

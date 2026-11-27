@@ -115,6 +115,15 @@ class MatrixRouting:
             out.append(row)
         return out
 
+    def pair(self, profile: str, a_id: str, b_id: str) -> tuple[float, float] | None:
+        """Fast lookup by point id: (duration_s, distance_m) or None when unreachable. Raises MatrixMiss."""
+        m = self.matrices[profile]
+        i, j = m.index.get(a_id), m.index.get(b_id)
+        if i is None or j is None:
+            raise MatrixMiss(f"{a_id} or {b_id} not in matrix")
+        d = m.dur[i * m.n + j]
+        return None if d != d else (float(d), float(m.dist[i * m.n + j]))
+
     def route(self, profile: str, a: GeoPoint, b: GeoPoint):
         raise MatrixMiss("matrices contain no road shapes")
 

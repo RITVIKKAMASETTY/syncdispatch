@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import time
 
+from app.adapters.clock import speed_of
 from app.domain import events as E
 from app.services import maintenance as M
 from app.workers.base import Heartbeat, SingletonLock
@@ -16,15 +17,17 @@ class Scheduler:
     def __init__(self, ctx, bus, stop, log):
         self.ctx, self.bus, self.stop, self.log = ctx, bus, stop, log
         s = ctx.settings
+        # (name, every seconds, job, business-time?) - business jobs keep their SIMULATED-time resolution under
+        # an accelerated run clock (their wall interval shrinks with the speed); infrastructure jobs stay in wall time
         self.jobs = [
-            ("expire_offers", 1.0, lambda: M.expire_offers(ctx)),
-            ("end_breaks", 5.0, lambda: M.end_breaks(ctx)),
-            ("retry_waiting", 15.0, lambda: M.retry_waiting(ctx)),
-            ("find_stalled", float(s.stall_check_seconds), lambda: M.find_stalled(ctx)),
-            ("active_trip_safety", 10.0, lambda: M.check_active_trip_safety(ctx)),
-            ("late_orders", 5.0, lambda: M.notify_late(ctx)),
-            ("heartbeats", 10.0, lambda: M.check_heartbeats(ctx)),
-            ("consumer_groups", 30.0, self.ensure_groups),
+            ("expire_offers", 1.0, lambda: M.expire_offers(ctx), True),
+            ("end_breaks", 5.0, lambda: M.end_breaks(ctx), True),
+            ("retry_waiting", 15.0, lambda: M.retry_waiting(ctx), True),
+            ("find_stalled", float(s.stall_check_seconds), lambda: M.find_stalled(ctx), False),
+            ("active_trip_safety", 10.0, lambda: M.check_active_trip_safety(ctx), True),
+            ("late_orders", 5.0, lambda: M.notify_late(ctx), True),
+            ("heartbeats", 10.0, lambda: M.check_heartbeats(ctx), False),
+            ("consumer_groups", 30.0, self.ensure_groups, False),
         ]
         self.last: dict[str, float] = {}
         self.stats: dict[str, object] = {}
@@ -36,8 +39,10 @@ class Scheduler:
 
     def tick(self):
         now = time.monotonic()
-        for name, every, fn in self.jobs:
-            if now - self.last.get(name, -1e9) < every:
+        speed = speed_of(self.ctx.clock)
+        for name, every, fn, business in self.jobs:
+            wall_every = max(0.2, every / speed) if business else every
+            if now - self.last.get(name, -1e9) < wall_every:
                 continue
             self.last[name] = now
             try:
@@ -52,7 +57,7 @@ class Scheduler:
     def run(self):
         while not self.stop.stopped:
             self.tick()
-            self.stop.wait(0.5)
+            self.stop.wait(0.1 if speed_of(self.ctx.clock) > 1 else 0.5)
 
     def info(self):
         return {"jobs": self.stats}

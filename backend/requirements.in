@@ -9,3 +9,4 @@ redis==8.2.0
 pyjwt==2.15.1
 structlog==26.1.0
 orjson==3.13.0
+simpy==4.1.2

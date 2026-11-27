@@ -9,7 +9,7 @@ from typing import Callable
 
 from sqlalchemy.orm import Session
 
-from app.adapters.clock import SystemClock
+from app.adapters.clock import RunClock, SystemClock, set_default_run_id
 from app.adapters.routing.breaker import BreakerConfig
 from app.adapters.routing.faults import FaultControl, process_faults
 from app.adapters.routing.matrix import MatrixMismatch, MatrixRouting
@@ -50,6 +50,15 @@ class ServiceContext:
     def rules(self) -> TravelRules:
         return self.planner.rules
 
+    @property
+    def run_id(self) -> str:
+        """The run this process is serving: the shared run clock's run in live replay, settings.run_id otherwise."""
+        try:
+            rid = getattr(self.clock, "run_id", None)
+        except RuntimeError:  # run clock row not written yet
+            rid = None
+        return rid if isinstance(rid, str) and rid else self.settings.run_id
+
 
 def limits_from(s: Settings) -> SafetyLimits:
     return SafetyLimits(
@@ -59,6 +68,7 @@ def limits_from(s: Settings) -> SafetyLimits:
         max_shift_s=s.max_shift_minutes * 60.0,
         caution_factor=s.caution_factor,
         max_orders_per_trip=s.max_orders_per_trip,
+        planning_reserve_s=s.planning_reserve_s,
     )
 
 
@@ -105,7 +115,10 @@ def build_context(
     routing: RoutingService | None = None,
 ) -> ServiceContext:
     s = settings or get_settings()
-    clock = clock or SystemClock()
+    set_default_run_id(s.run_id)
+    if clock is None:
+        # live replay: every process shares ONE accelerated simulated clock (and its run id)
+        clock = RunClock(session_factory) if s.clock_mode == "run" else SystemClock()
     faults = faults or process_faults
     faults.enabled = s.dev_controls
     try:

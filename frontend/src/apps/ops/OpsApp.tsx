@@ -9,6 +9,7 @@ import { useToast } from "../../shared/components/toast";
 import { Button, Card, Chip, Empty, ErrorState, Kpi, Loading } from "../../shared/components/ui";
 import { useLive } from "../../shared/live/useLive";
 import { RoadMap, type RoadMapData } from "../../shared/map/RoadMap";
+import { SimPanel, useSimStatus } from "./SimPanel";
 import {
   DASH, ago, assignmentLabel, clock, duration, orderLabel, orderTone, riderLabel, riderTone, shortId, waitLabel,
 } from "../../shared/util/format";
@@ -26,7 +27,9 @@ const MAP = ["ops", "road-map"];
 const HEALTH = ["ops", "health"];
 
 function OpsHome() {
-  const [tab, setTab] = useState<"live" | "health" | "map">("live");
+  const [tab, setTab] = useState<"live" | "health" | "map" | "sim">("live");
+  const sim = useSimStatus();
+  const simOn = !!sim.data?.clock.enabled;
   const live = useLive({
     role: "ops",
     enabled: true,
@@ -55,10 +58,16 @@ function OpsHome() {
             <I.Gauge size={16} /> Service health {openAlerts > 0 && <span className="badge-count">{openAlerts}</span>}
           </button>
           <button className={tab === "map" ? "on" : ""} onClick={() => setTab("map")}><I.Map size={16} /> Location view</button>
+          {simOn && (
+            <button className={tab === "sim" ? "on" : ""} onClick={() => setTab("sim")} data-testid="tab-sim">
+              <I.Clock size={16} /> Live replay
+            </button>
+          )}
         </div>
         {tab === "live" && ov.data && <LiveTab ov={ov.data} />}
         {tab === "health" && <HealthTab q={health} />}
         {tab === "map" && <MapTab health={health.data} />}
+        {tab === "sim" && simOn && sim.data && <SimPanel status={sim.data} />}
       </Shell>
     </div>
   );
@@ -168,10 +177,13 @@ function LiveTab({ ov }: { ov: OpsOverview }) {
           <div className="stackbar" style={{ height: 14, marginBottom: 8 }}>
             <div style={{ width: `${(rc.IDLE / totalR) * 100}%`, background: "#12a26a" }} /><div style={{ width: `${(rc.BUSY / totalR) * 100}%`, background: "#5b4cf0" }} />
             <div style={{ width: `${(rc.ON_BREAK / totalR) * 100}%`, background: "#c77700" }} />
+            <div style={{ width: `${((rc.RETURNING ?? 0) / totalR) * 100}%`, background: "#2876d8" }} />
           </div>
           <div className="legend" style={{ marginBottom: 10 }}>
             <span><i style={{ background: "#12a26a" }} />Available {rc.IDLE}</span><span><i style={{ background: "#5b4cf0" }} />Busy {rc.BUSY}</span>
-            <span><i style={{ background: "#c77700" }} />Break {rc.ON_BREAK}</span><span><i style={{ background: "#dfe1ea" }} />Off duty {rc.OFF_DUTY}</span>
+            <span><i style={{ background: "#c77700" }} />Break {rc.ON_BREAK}</span>
+            {(rc.RETURNING ?? 0) > 0 && <span><i style={{ background: "#2876d8" }} />Returning {rc.RETURNING}</span>}
+            <span><i style={{ background: "#dfe1ea" }} />Off duty {rc.OFF_DUTY}</span>
           </div>
           <div className="table-wrap" style={{ maxHeight: 360, overflowY: "auto" }}>
             <table className="t">

@@ -32,8 +32,8 @@ def emit(
         entity_id=str(entity_id),
         version=int(version),
         occurred_at=now.isoformat(),
-        sim_time=now.isoformat(),  # live mode: sim_time == clock time
-        run_id=ctx.settings.run_id,
+        sim_time=now.isoformat(),  # the clock's time: real time in the demo, the shared run clock in live replay
+        run_id=getattr(ctx, "run_id", None) or ctx.settings.run_id,
         trace_id=ctx.trace_id,
         payload=payload or {},
         order_id=str(order_id) if order_id else None,

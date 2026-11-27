@@ -318,8 +318,8 @@ def build_procs(env: dict, api_port: str, web_port: str, reload: bool = True) ->
     return procs
 
 
-def supervise(procs: list[Proc], stop_event: threading.Event):
-    pidfile = STATE / "pids.json"
+def supervise(procs: list[Proc], stop_event: threading.Event, pidfile_name: str = "pids.json"):
+    pidfile = STATE / pidfile_name
     STATE.mkdir(exist_ok=True)
     for p in procs:
         p.start()
@@ -389,8 +389,9 @@ def cmd_up():
 
 def cmd_down():
     require_env()
-    pidfile = STATE / "pids.json"
-    if pidfile.exists():
+    for pidfile in (STATE / "pids.json", STATE / "pids-live.json"):  # demo stack and live replay stack
+        if not pidfile.exists():
+            continue
         for name, pid in json.loads(pidfile.read_text()).items():
             try:
                 if IS_WIN:
@@ -483,7 +484,7 @@ def run_e2e() -> int:
     migrate(extra)
     procs = build_procs(child_env(extra), api_port, web_port, reload=False)
     stop = threading.Event()
-    t = threading.Thread(target=supervise, args=(procs, stop), daemon=True)
+    t = threading.Thread(target=supervise, args=(procs, stop, "pids-e2e.json"), daemon=True)
     t.start()
     try:
         if not wait_http(f"http://127.0.0.1:{api_port}/health/ready", 60) or not wait_http(

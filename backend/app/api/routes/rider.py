@@ -55,6 +55,13 @@ def break_end(request: Request, p: Principal = Depends(rider), key: str = Depend
     return _cmd(request, ctx, p, key, {}, lambda s, c: rider_ops.end_break(s, c, p.subject))
 
 
+@router.post("/return/arrived", response_model=RiderMe, responses=ERR)
+def return_arrived(request: Request, p: Principal = Depends(rider), key: str = Depends(idempotency_key),
+                   ctx=Depends(get_ctx)):
+    """Step 3: the rider rode back after a delivery and is now at the store (eligible for offers again)."""
+    return _cmd(request, ctx, p, key, {}, lambda s, c: rider_ops.return_arrived(s, c, p.subject))
+
+
 @router.post("/assignments/{assignment_id}/accept", response_model=AcceptOut, responses=ERR)
 def accept(assignment_id: str, request: Request, p: Principal = Depends(rider), key: str = Depends(idempotency_key),
            ctx=Depends(get_ctx)):

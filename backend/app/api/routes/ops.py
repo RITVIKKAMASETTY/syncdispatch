@@ -9,6 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from app.adapters.clock import wall_now
 from app.adapters.db.models import Alert, DevControl, Order, ProcessHeartbeat
 from app.api.auth import Principal, require
 from app.api.deps import get_ctx, get_session, idempotency_key, run_command
@@ -56,11 +57,12 @@ def order(order_id: str, _: Principal = Depends(ops), session: Session = Depends
 def health(request: Request, _: Principal = Depends(ops), session: Session = Depends(get_session),
            ctx=Depends(get_ctx)):
     now = ctx.clock.now()
+    wall = wall_now()  # heartbeat ages are real seconds, also under the live replay run clock
     stale = ctx.settings.heartbeat_stale_seconds
     procs = []
     breakers = []
     for hb in session.execute(select(ProcessHeartbeat).order_by(ProcessHeartbeat.name, ProcessHeartbeat.started_at.desc())).scalars():
-        age = (now - hb.last_beat_at).total_seconds()
+        age = (wall - hb.last_beat_at).total_seconds()
         if age > 600:
             continue  # long-gone processes
         procs.append({"process_id": hb.process_id, "name": hb.name, "pid": hb.pid, "started_at": hb.started_at.isoformat(),

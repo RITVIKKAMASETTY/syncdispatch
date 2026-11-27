@@ -408,6 +408,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/rider/return/arrived": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Return Arrived
+         * @description Step 3: the rider rode back after a delivery and is now at the store (eligible for offers again).
+         */
+        post: operations["return_arrived_api_v1_rider_return_arrived_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/rider/assignments/{assignment_id}/accept": {
         parameters: {
             query?: never;
@@ -650,6 +670,124 @@ export interface paths {
          * @description Development only: force routing to fail or respond slowly in every process that makes routing calls.
          */
         post: operations["routing_fault_api_v1_ops_dev_routing_fault_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sim/clock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sim Clock
+         * @description Any signed-in role: the shared simulated clock, so every screen shows the same (simulated) time.
+         */
+        get: operations["sim_clock_api_v1_sim_clock_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/sim/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sim Status */
+        get: operations["sim_status_api_v1_ops_sim_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/sim/control": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sim Control
+         * @description Pause / resume / speed (1x, 10x, 60x) for EVERY process at once, or request a reset. A reset destroys ONLY
+         *     this live replay's own database and Redis data, then starts a fresh run with a new run id (type 'reset').
+         */
+        post: operations["sim_control_api_v1_ops_sim_control_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/sim/manual": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sim Manual
+         * @description Manual switch: the simulated actor for this store or rider stops acting; a person uses its screen instead.
+         */
+        post: operations["sim_manual_api_v1_ops_sim_manual_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/sim/positions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sim Positions
+         * @description Simulated rider positions along their planned road routes (throttled). Labelled: simulated, not GPS.
+         */
+        get: operations["sim_positions_api_v1_ops_sim_positions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/sim/restock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sim Restock
+         * @description A restock from the scenario tape (live replay driver). Stock goes up through the shared StockLedger.
+         */
+        post: operations["sim_restock_api_v1_ops_sim_restock_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1262,6 +1400,12 @@ export interface components {
             lat: number;
             /** Lng */
             lng: number;
+            /** Return Store Id */
+            return_store_id?: string | null;
+            /** Return Eta At */
+            return_eta_at?: string | null;
+            /** Shift End At */
+            shift_end_at?: string | null;
         };
         /** RoadMapOut */
         RoadMapOut: {
@@ -1319,6 +1463,162 @@ export interface components {
             } | null;
             /** Map Source Osm Timestamp */
             map_source_osm_timestamp: string | null;
+        };
+        /**
+         * SimClockOut
+         * @description The shared run clock (live replay). enabled=false outside live replay.
+         */
+        SimClockOut: {
+            /** Enabled */
+            enabled: boolean;
+            /** Run Id */
+            run_id?: string | null;
+            /** State */
+            state?: string | null;
+            /** Speed */
+            speed?: number | null;
+            /** Sim Now */
+            sim_now?: string | null;
+            /** Wall Now */
+            wall_now?: string | null;
+            /** Scenario */
+            scenario?: string | null;
+            /** Seed */
+            seed?: number | null;
+            /**
+             * Label
+             * @default simulated clock (live replay), not real time
+             */
+            label: string;
+        };
+        /** SimControlIn */
+        SimControlIn: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "pause" | "resume" | "speed" | "reset";
+            /** Speed */
+            speed?: (1 | 10 | 60) | null;
+            /**
+             * Confirm
+             * @description Type 'reset' to confirm a reset (destroys ONLY the live-replay data).
+             */
+            confirm?: string | null;
+            /**
+             * Run Id
+             * @description The run this control is meant for; rejected if it is not current.
+             */
+            run_id?: string | null;
+        };
+        /** SimKpisOut */
+        SimKpisOut: {
+            /** Attempts */
+            attempts: number;
+            /** Confirmed */
+            confirmed: number;
+            /** Delivered */
+            delivered: number;
+            /** Active */
+            active: number;
+            /** Refused Stock */
+            refused_stock: number;
+            /** Refused Capacity */
+            refused_capacity: number;
+            /** Cancelled */
+            cancelled: number;
+            /** Service Window S */
+            service_window_s: number;
+            /** On Time */
+            on_time: number;
+            /** On Time Share */
+            on_time_share: number | null;
+            /** Window Breaches */
+            window_breaches: number;
+            /** Avg Delivery S */
+            avg_delivery_s: number | null;
+            /** Riders By Status */
+            riders_by_status: {
+                [key: string]: number;
+            };
+            /** Safety Violations */
+            safety_violations: number;
+        };
+        /** SimManualIn */
+        SimManualIn: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "rider" | "store";
+            /** Id */
+            id: string;
+            /** Manual */
+            manual: boolean;
+        };
+        /** SimPositionOut */
+        SimPositionOut: {
+            /** Rider Id */
+            rider_id: string;
+            /** Lat */
+            lat: number;
+            /** Lng */
+            lng: number;
+            /** Status */
+            status: string;
+            /** Leg */
+            leg?: string | null;
+            /** Order Id */
+            order_id?: string | null;
+            /** Sim At */
+            sim_at: string;
+            /**
+             * Simulated
+             * @default true
+             */
+            simulated: boolean;
+        };
+        /** SimPositionsOut */
+        SimPositionsOut: {
+            /** Run Id */
+            run_id: string | null;
+            /** Positions */
+            positions: components["schemas"]["SimPositionOut"][];
+            /**
+             * Note
+             * @default Simulated positions along planned road routes (live replay). Not GPS.
+             */
+            note: string;
+        };
+        /** SimRestockIn */
+        SimRestockIn: {
+            /** Restock Id */
+            restock_id: string;
+            /** Store Id */
+            store_id: string;
+            /** Sku */
+            sku: string;
+            /** Qty */
+            qty: number;
+        };
+        /** SimStatusOut */
+        SimStatusOut: {
+            clock: components["schemas"]["SimClockOut"];
+            /** Tape */
+            tape: {
+                [key: string]: unknown;
+            };
+            /** Driver */
+            driver: {
+                [key: string]: unknown;
+            };
+            kpis: components["schemas"]["SimKpisOut"] | null;
+            /** Manual */
+            manual: {
+                [key: string]: string[];
+            };
+            /** Stores */
+            stores: string[];
         };
         /** StoreLoad */
         StoreLoad: {
@@ -2523,6 +2823,56 @@ export interface operations {
             };
         };
     };
+    return_arrived_api_v1_rider_return_arrived_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiderMe"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     accept_api_v1_rider_assignments__assignment_id__accept_post: {
         parameters: {
             query?: never;
@@ -3169,6 +3519,342 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["RoutingFaultIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OkOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sim_clock_api_v1_sim_clock_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimClockOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sim_status_api_v1_ops_sim_status_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimStatusOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sim_control_api_v1_ops_sim_control_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SimControlIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimClockOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sim_manual_api_v1_ops_sim_manual_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SimManualIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OkOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sim_positions_api_v1_ops_sim_positions_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimPositionsOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sim_restock_api_v1_ops_sim_restock_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SimRestockIn"];
             };
         };
         responses: {

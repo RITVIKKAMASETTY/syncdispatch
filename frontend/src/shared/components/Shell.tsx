@@ -4,6 +4,7 @@ import type { Role } from "../api/types";
 import { clearSession, useSession } from "../auth/session";
 import type { LiveStatus } from "../live/useLive";
 import * as I from "./icons";
+import { SimBanner } from "./SimBanner";
 
 const ROLE_NAME: Record<Role, string> = { customer: "Customer", store: "Store", rider: "Rider", ops: "Operations" };
 const LIVE_TEXT: Record<LiveStatus, string> = { connecting: "Connecting", live: "Live", reconnecting: "Reconnecting", offline: "Offline" };
@@ -25,6 +26,7 @@ export function Shell({ role, live, children, narrow, tabbar, onSwitch }: {
       <div className="demo-ribbon">
         <b>Simulation</b> · synthetic data · demo login, not production authentication
       </div>
+      {s && <SimBanner role={role} />}
       <header className="topbar">
         <Link to="/" className="brand" aria-label="HyperSpeed home">
           <span className="brand-mark"><I.Bolt size={16} /></span>

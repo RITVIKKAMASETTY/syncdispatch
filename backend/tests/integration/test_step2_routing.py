@@ -328,7 +328,8 @@ def test_11_eligibility_counts_store_to_customer_and_handover(sf, ctx, mem_bus, 
     assert cautious - rider_leg_only > 120  # the customer leg + handover matter
     with sf() as s, s.begin():
         r = s.get(Rider, "R05")
-        r.work_seconds = ctx.limits.max_continuous_work_s - cautious + margin_s
+        # boundary of the shared rule: cautious trip must end before (limit - planning reserve, Step 3)
+        r.work_seconds = ctx.limits.max_continuous_work_s - ctx.limits.planning_reserve_s - cautious + margin_s
         r.shift_seconds = r.work_seconds
         r.segment_started_at = ctx.clock.now()
     Pipeline(ctx, mem_bus).drain()

@@ -259,7 +259,9 @@ def rider_me(session: Session, ctx, rider_id: str) -> dict:
     work_s = 0.0 if fresh_day and r.status == "OFF_DUTY" else led.current_work_seconds(now)
     return {
         "rider": {"id": r.id, "name": r.name, "status": r.status, "version": r.version,
-                  "idle_since": _iso(r.idle_since), "lat": r.lat, "lng": r.lng},
+                  "idle_since": _iso(r.idle_since), "lat": r.lat, "lng": r.lng,
+                  "return_store_id": r.return_store_id, "return_eta_at": _iso(r.return_eta_at),
+                  "shift_end_at": _iso(r.shift_end_at)},
         "work": {
             "work_s": work_s, "shift_s": shift_s, "max_work_s": lim.max_continuous_work_s,
             "max_shift_s": lim.max_shift_s, "required_break_s": lim.required_break_s,
@@ -310,7 +312,7 @@ def ops_overview(session: Session, ctx) -> dict:
                            "needs_break": safety_guard.needs_break(ctx.limits, led, now),
                            "assignment_status": a.status if a else None,
                            "order_id": str(a.order_id) if a else None})
-    status_counts = {k: 0 for k in ("OFF_DUTY", "IDLE", "BUSY", "ON_BREAK")}
+    status_counts = {k: 0 for k in ("OFF_DUTY", "IDLE", "BUSY", "ON_BREAK", "RETURNING")}
     for r in riders:
         status_counts[r.status] = status_counts.get(r.status, 0) + 1
     n, avg_s, on_time, with_eta = delivered

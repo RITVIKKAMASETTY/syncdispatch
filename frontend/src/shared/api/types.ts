@@ -22,3 +22,8 @@ export type AcceptOut = S["AcceptOut"];
 export type OpsOverview = S["OpsOverview"];
 export type OpsHealth = S["OpsHealth"];
 export type AlertOut = S["AlertOut"];
+// Step 3 live replay
+export type SimClock = S["SimClockOut"];
+export type SimStatus = S["SimStatusOut"];
+export type SimKpis = S["SimKpisOut"];
+export type SimPositions = S["SimPositionsOut"];

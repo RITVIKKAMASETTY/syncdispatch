@@ -19,7 +19,8 @@ from sqlalchemy.orm import Session
 from app.adapters.bus.outbox import emit
 from app.adapters.db.models import Assignment, Order, Rider, Store
 from app.domain import events as E
-from app.domain import safety_guard
+from app.adapters.db.ledgers import SqlAssignmentBook
+from app.domain.flow import Evaluation, Skip, StoreOption, nearest_store, select_rider
 from app.domain.states import DISPATCHABLE_ORDER_STATUSES, AssignmentStatus, RiderStatus
 from app.logging import get_logger
 from app.ports import GeoPoint, RiderCandidate
@@ -59,6 +60,8 @@ class DispatchPrep:
     to_customer: BaseLegs | None = None  # store -> customer
     skip: str | None = None  # reason to stop early (not dispatchable, already assigned)
     excluded_idle: int = 0
+    return_legs: list[BaseLegs] | None = None  # customer -> each store (Step 3 return-to-store)
+    return_store_ids: list[str] = field(default_factory=list)  # store ids, same order as return_legs
 
 
 def _mark_waiting(session: Session, ctx, o: Order, reason: str, detail: dict | None = None) -> str:
@@ -96,6 +99,9 @@ def prepare(ctx, order_id) -> DispatchPrep:
         riders = [r for r in idle if r.id not in excluded]
         prep.excluded_idle = len(idle) - len(riders)
         store_pt = store_point(ctx, s.get(Store, o.store_id))
+        all_stores = s.execute(select(Store).order_by(Store.id)).scalars().all()
+        all_store_pts = [store_point(ctx, x) for x in all_stores]
+        prep.return_store_ids = [x.id for x in all_stores]
         dest = (ctx.points.get(o.delivery_point_id) if o.delivery_point_id else None) or GeoPoint(o.delivery_lat, o.delivery_lng)
         prep.candidates = ctx.policy.rank(RiderCandidate(r.id, r.idle_since, rider_point(ctx, r)) for r in riders)
         prep.rider_versions = {r.id: r.version for r in riders}
@@ -105,6 +111,8 @@ def prepare(ctx, order_id) -> DispatchPrep:
     for c, row in zip(prep.candidates, table):
         prep.to_store[c.rider_id] = row[0]
     prep.to_customer = table[-1][1]
+    if ctx.settings.rider_return_to_store:
+        prep.return_legs = ctx.planner.base_table([dest], all_store_pts)[0]
     return prep
 
 
@@ -134,27 +142,31 @@ def dispatch_order(session: Session, ctx, order_id, prep: DispatchPrep | None = 
     if leg_s(cust) is None:
         return _hold_for_routing(session, ctx, o, "store -> customer")
 
-    blocked: dict[str, list[str]] = {}
     now = ctx.clock.now()
-    for cand in prep.candidates:
+    ret = _return_leg(prep, profile)
+    picked: dict[str, tuple] = {}
+
+    def evaluate(cand):
         legs = prep.to_store.get(cand.rider_id)
         cell = legs.for_profile(profile) if legs else None
         if leg_s(cell) is None:
-            blocked[cand.rider_id] = ["routing_unavailable" if cell is None else "no_route"]
-            continue
+            return Skip("routing_unavailable" if cell is None else "no_route")
         r = session.execute(
             select(Rider).where(Rider.id == cand.rider_id, Rider.status == RiderStatus.IDLE.value,
                                 Rider.version == prep.rider_versions[cand.rider_id])
             .with_for_update(skip_locked=True).execution_options(populate_existing=True)
         ).scalars().first()
         if r is None:  # taken by a concurrent dispatch, changed state or moved since routing
-            blocked[cand.rider_id] = ["changed_since_routing"]
-            continue
-        trip = plan_trip(ctx, o, leg_s(cell), leg_m(cell), state, now)
-        decision = safety_guard.check(ctx.limits, ledger_of(r), trip, now, phase="offer")
-        if not decision.allowed:
-            blocked[r.id] = list(decision.reasons)
-            continue
+            return Skip("changed_since_routing")
+        trip = plan_trip(ctx, o, leg_s(cell), leg_m(cell), state, now, return_leg=ret)
+        picked[cand.rider_id] = (r, legs, cell)
+        return Evaluation(ledger_of(r), trip, r.shift_end_at)
+
+    sel = select_rider(prep.candidates, evaluate, ctx.limits, now)  # shared baseline rule
+    blocked = sel.blocked
+    if sel.rider_id is not None:
+        r, legs, cell = picked[sel.rider_id]
+        trip, decision = sel.trip, sel.decision
         a = Assignment(
             order_id=o.id, rider_id=r.id, status=AssignmentStatus.OFFERED.value, policy=ctx.policy.name,
             plan_distance_km=trip.distance_km, plan_to_store_s=trip.to_store_s, plan_wait_s=trip.wait_at_store_s,
@@ -163,11 +175,12 @@ def dispatch_order(session: Session, ctx, order_id, prep: DispatchPrep | None = 
             base_to_store_dry_s=leg_s(legs.dry), base_to_store_rain_s=leg_s(legs.rain),
             dist_to_store_dry_m=leg_m(legs.dry), dist_to_store_rain_m=leg_m(legs.rain),
             rider_point_id=r.point_id, condition=state.condition, condition_version=state.version,
-            routing_info={"dry": provenance(legs.dry), "rain": provenance(legs.rain), "condition": state.tag},
+            routing_info={"dry": provenance(legs.dry), "rain": provenance(legs.rain), "condition": state.tag,
+                          "return_s": trip.return_s, "return_legs": _return_info(prep),
+                          "return_store": (_return_info(prep).get(profile) or [None, None, None])[2]},
             offered_at=now, expires_at=now + timedelta(seconds=ctx.settings.offer_timeout_seconds),
         )
-        session.add(a)
-        session.flush()  # partial unique indexes reject any double booking here
+        SqlAssignmentBook(session, ctx.clock).open_row(a)  # shared contract: no double booking
         set_rider_status(session, ctx, r, RiderStatus.BUSY, reason="offer")
         o.dispatch_waiting_since, o.dispatch_wait_reason = None, None
         bump(o, ctx)
@@ -185,6 +198,35 @@ def dispatch_order(session: Session, ctx, order_id, prep: DispatchPrep | None = 
     if blocked and all(v == ["changed_since_routing"] for v in blocked.values()):
         raise StaleSnapshot("every candidate changed since routing")
     return _mark_waiting(session, ctx, o, "ALL_RIDERS_BLOCKED_BY_SAFETY", {"blocked": blocked})
+
+
+def _nearest_return(prep: DispatchPrep, profile: str):
+    """The NEAREST store by road from the customer (shared rule) for one base profile, or None."""
+    if not prep.return_legs:
+        return None
+    ids = prep.return_store_ids or [str(i) for i in range(len(prep.return_legs))]
+    opts = [StoreOption(ids[i], leg_s(b.for_profile(profile)), leg_m(b.for_profile(profile)))
+            for i, b in enumerate(prep.return_legs) if leg_s(b.for_profile(profile)) is not None]
+    return nearest_store(opts)
+
+
+def _return_leg(prep: DispatchPrep, profile: str):
+    """Base (seconds, metres) of the ride from the customer back to the NEAREST store (shared rule)."""
+    if not prep.return_legs:
+        return None
+    best = _nearest_return(prep, profile)
+    return (best.planned_s, best.distance_m) if best else (None, None)
+
+
+def _return_info(prep: DispatchPrep) -> dict:
+    """Both profiles' base return legs [seconds, metres, store], saved on the offer so that acceptance (and a
+    later condition change) re-checks the same full trip without a network call."""
+    out = {}
+    for prof in ("dry", "rain"):
+        best = _nearest_return(prep, prof)
+        if best is not None:
+            out[prof] = [best.planned_s, best.distance_m, best.store_id]
+    return out
 
 
 def _hold_for_routing(session, ctx, o: Order, what: str) -> str:

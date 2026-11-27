@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 from app.domain import events as E
+from app.domain.ledgers import DoubleBooking
 from app.services import dispatch, travel_effects
 from app.workers.base import ConsumerWorker, Heartbeat, SingletonLock
 from app.workers.runtime import boot, engine
@@ -27,7 +28,7 @@ def handle(session, ctx, ev, prep):
 
 def make_worker(ctx, bus, stop=None) -> ConsumerWorker:
     return ConsumerWorker(ctx, bus, name="dispatch-worker", group=E.DISPATCH_GROUP, streams=(E.DISPATCH, E.WORLD),
-                          handler=handle, prepare=prepare, stale=(dispatch.StaleSnapshot,), stop=stop)
+                          handler=handle, prepare=prepare, stale=(dispatch.StaleSnapshot, DoubleBooking), stop=stop)
 
 
 def main():

@@ -1,6 +1,7 @@
 // Road map (MapLibre GL JS) on a LOCAL road layer exported from the clipped OpenStreetMap zone.
 // No tile server, no paid or public map service. React only talks to FastAPI.
-// Rider markers are saved or last-known points - never live GPS, never animated.
+// Rider markers are saved or last-known points - never live GPS. In live replay (Step 3) the ops screen may
+// show SIMULATED positions along planned routes instead, labelled as such.
 import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AttributionControl, LngLatBounds, Map as MlMap, Marker, NavigationControl, setWorkerUrl } from "maplibre-gl";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
@@ -40,7 +41,9 @@ function webglAvailable(): boolean {
 }
 
 const ROUTE_COLORS: Record<string, string> = { to_store: "#5b4cf0", to_customer: "#12a26a" };
-const RIDER_COLORS: Record<string, string> = { IDLE: "#12a26a", BUSY: "#5b4cf0", ON_BREAK: "#c77700", OFF_DUTY: "#9aa0b8" };
+const RIDER_COLORS: Record<string, string> = {
+  IDLE: "#12a26a", BUSY: "#5b4cf0", ON_BREAK: "#c77700", OFF_DUTY: "#9aa0b8", RETURNING: "#2876d8",
+};
 
 function markerEl(p: Point): HTMLElement {
   const el = document.createElement("div");

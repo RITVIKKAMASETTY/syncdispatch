@@ -1734,6 +1734,92 @@
     }
    }
   },
+  "/api/v1/rider/return/arrived": {
+   "post": {
+    "tags": [
+     "rider"
+    ],
+    "summary": "Return Arrived",
+    "description": "Step 3: the rider rode back after a delivery and is now at the store (eligible for offers again).",
+    "operationId": "return_arrived_api_v1_rider_return_arrived_post",
+    "parameters": [
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Idempotency-Key"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RiderMe"
+        }
+       }
+      }
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Not Found"
+     },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Conflict"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/rider/assignments/{assignment_id}/accept": {
    "post": {
     "tags": [
@@ -2868,6 +2954,533 @@
       "application/json": {
        "schema": {
         "$ref": "#/components/schemas/RoutingFaultIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OkOut"
+        }
+       }
+      }
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Forbidden"
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Not Found"
+     },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Conflict"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/sim/clock": {
+   "get": {
+    "tags": [
+     "live replay"
+    ],
+    "summary": "Sim Clock",
+    "description": "Any signed-in role: the shared simulated clock, so every screen shows the same (simulated) time.",
+    "operationId": "sim_clock_api_v1_sim_clock_get",
+    "parameters": [
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SimClockOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/ops/sim/status": {
+   "get": {
+    "tags": [
+     "live replay"
+    ],
+    "summary": "Sim Status",
+    "operationId": "sim_status_api_v1_ops_sim_status_get",
+    "parameters": [
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SimStatusOut"
+        }
+       }
+      }
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Forbidden"
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Not Found"
+     },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Conflict"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/ops/sim/control": {
+   "post": {
+    "tags": [
+     "live replay"
+    ],
+    "summary": "Sim Control",
+    "description": "Pause / resume / speed (1x, 10x, 60x) for EVERY process at once, or request a reset. A reset destroys ONLY\nthis live replay's own database and Redis data, then starts a fresh run with a new run id (type 'reset').",
+    "operationId": "sim_control_api_v1_ops_sim_control_post",
+    "parameters": [
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Idempotency-Key"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SimControlIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SimClockOut"
+        }
+       }
+      }
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Forbidden"
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Not Found"
+     },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Conflict"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/ops/sim/manual": {
+   "post": {
+    "tags": [
+     "live replay"
+    ],
+    "summary": "Sim Manual",
+    "description": "Manual switch: the simulated actor for this store or rider stops acting; a person uses its screen instead.",
+    "operationId": "sim_manual_api_v1_ops_sim_manual_post",
+    "parameters": [
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Idempotency-Key"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SimManualIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OkOut"
+        }
+       }
+      }
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Forbidden"
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Not Found"
+     },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Conflict"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/ops/sim/positions": {
+   "get": {
+    "tags": [
+     "live replay"
+    ],
+    "summary": "Sim Positions",
+    "description": "Simulated rider positions along their planned road routes (throttled). Labelled: simulated, not GPS.",
+    "operationId": "sim_positions_api_v1_ops_sim_positions_get",
+    "parameters": [
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SimPositionsOut"
+        }
+       }
+      }
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Forbidden"
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Not Found"
+     },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Conflict"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/ops/sim/restock": {
+   "post": {
+    "tags": [
+     "live replay"
+    ],
+    "summary": "Sim Restock",
+    "description": "A restock from the scenario tape (live replay driver). Stock goes up through the shared StockLedger.",
+    "operationId": "sim_restock_api_v1_ops_sim_restock_post",
+    "parameters": [
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Idempotency-Key"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SimRestockIn"
        }
       }
      }
@@ -4759,6 +5372,39 @@
      "lng": {
       "type": "number",
       "title": "Lng"
+     },
+     "return_store_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Return Store Id"
+     },
+     "return_eta_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Return Eta At"
+     },
+     "shift_end_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Shift End At"
      }
     },
     "type": "object",
@@ -4934,6 +5580,468 @@
      "map_source_osm_timestamp"
     ],
     "title": "RoutingStatusOut"
+   },
+   "SimClockOut": {
+    "properties": {
+     "enabled": {
+      "type": "boolean",
+      "title": "Enabled"
+     },
+     "run_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Run Id"
+     },
+     "state": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "State"
+     },
+     "speed": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Speed"
+     },
+     "sim_now": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sim Now"
+     },
+     "wall_now": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Wall Now"
+     },
+     "scenario": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Scenario"
+     },
+     "seed": {
+      "anyOf": [
+       {
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Seed"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label",
+      "default": "simulated clock (live replay), not real time"
+     }
+    },
+    "type": "object",
+    "required": [
+     "enabled"
+    ],
+    "title": "SimClockOut",
+    "description": "The shared run clock (live replay). enabled=false outside live replay."
+   },
+   "SimControlIn": {
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "pause",
+       "resume",
+       "speed",
+       "reset"
+      ],
+      "title": "Action"
+     },
+     "speed": {
+      "anyOf": [
+       {
+        "type": "integer",
+        "enum": [
+         1,
+         10,
+         60
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Speed"
+     },
+     "confirm": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Confirm",
+      "description": "Type 'reset' to confirm a reset (destroys ONLY the live-replay data)."
+     },
+     "run_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Run Id",
+      "description": "The run this control is meant for; rejected if it is not current."
+     }
+    },
+    "type": "object",
+    "required": [
+     "action"
+    ],
+    "title": "SimControlIn"
+   },
+   "SimKpisOut": {
+    "properties": {
+     "attempts": {
+      "type": "integer",
+      "title": "Attempts"
+     },
+     "confirmed": {
+      "type": "integer",
+      "title": "Confirmed"
+     },
+     "delivered": {
+      "type": "integer",
+      "title": "Delivered"
+     },
+     "active": {
+      "type": "integer",
+      "title": "Active"
+     },
+     "refused_stock": {
+      "type": "integer",
+      "title": "Refused Stock"
+     },
+     "refused_capacity": {
+      "type": "integer",
+      "title": "Refused Capacity"
+     },
+     "cancelled": {
+      "type": "integer",
+      "title": "Cancelled"
+     },
+     "service_window_s": {
+      "type": "number",
+      "title": "Service Window S"
+     },
+     "on_time": {
+      "type": "integer",
+      "title": "On Time"
+     },
+     "on_time_share": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "On Time Share"
+     },
+     "window_breaches": {
+      "type": "integer",
+      "title": "Window Breaches"
+     },
+     "avg_delivery_s": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Avg Delivery S"
+     },
+     "riders_by_status": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "type": "object",
+      "title": "Riders By Status"
+     },
+     "safety_violations": {
+      "type": "integer",
+      "title": "Safety Violations"
+     }
+    },
+    "type": "object",
+    "required": [
+     "attempts",
+     "confirmed",
+     "delivered",
+     "active",
+     "refused_stock",
+     "refused_capacity",
+     "cancelled",
+     "service_window_s",
+     "on_time",
+     "on_time_share",
+     "window_breaches",
+     "avg_delivery_s",
+     "riders_by_status",
+     "safety_violations"
+    ],
+    "title": "SimKpisOut"
+   },
+   "SimManualIn": {
+    "properties": {
+     "kind": {
+      "type": "string",
+      "enum": [
+       "rider",
+       "store"
+      ],
+      "title": "Kind"
+     },
+     "id": {
+      "type": "string",
+      "maxLength": 16,
+      "minLength": 1,
+      "title": "Id"
+     },
+     "manual": {
+      "type": "boolean",
+      "title": "Manual"
+     }
+    },
+    "type": "object",
+    "required": [
+     "kind",
+     "id",
+     "manual"
+    ],
+    "title": "SimManualIn"
+   },
+   "SimPositionOut": {
+    "properties": {
+     "rider_id": {
+      "type": "string",
+      "title": "Rider Id"
+     },
+     "lat": {
+      "type": "number",
+      "title": "Lat"
+     },
+     "lng": {
+      "type": "number",
+      "title": "Lng"
+     },
+     "status": {
+      "type": "string",
+      "title": "Status"
+     },
+     "leg": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Leg"
+     },
+     "order_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Order Id"
+     },
+     "sim_at": {
+      "type": "string",
+      "title": "Sim At"
+     },
+     "simulated": {
+      "type": "boolean",
+      "title": "Simulated",
+      "default": true
+     }
+    },
+    "type": "object",
+    "required": [
+     "rider_id",
+     "lat",
+     "lng",
+     "status",
+     "sim_at"
+    ],
+    "title": "SimPositionOut"
+   },
+   "SimPositionsOut": {
+    "properties": {
+     "run_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Run Id"
+     },
+     "positions": {
+      "items": {
+       "$ref": "#/components/schemas/SimPositionOut"
+      },
+      "type": "array",
+      "title": "Positions"
+     },
+     "note": {
+      "type": "string",
+      "title": "Note",
+      "default": "Simulated positions along planned road routes (live replay). Not GPS."
+     }
+    },
+    "type": "object",
+    "required": [
+     "run_id",
+     "positions"
+    ],
+    "title": "SimPositionsOut"
+   },
+   "SimRestockIn": {
+    "properties": {
+     "restock_id": {
+      "type": "string",
+      "maxLength": 40,
+      "minLength": 1,
+      "title": "Restock Id"
+     },
+     "store_id": {
+      "type": "string",
+      "maxLength": 16,
+      "minLength": 1,
+      "title": "Store Id"
+     },
+     "sku": {
+      "type": "string",
+      "maxLength": 24,
+      "minLength": 1,
+      "title": "Sku"
+     },
+     "qty": {
+      "type": "integer",
+      "maximum": 100000.0,
+      "minimum": 0.0,
+      "title": "Qty"
+     }
+    },
+    "type": "object",
+    "required": [
+     "restock_id",
+     "store_id",
+     "sku",
+     "qty"
+    ],
+    "title": "SimRestockIn"
+   },
+   "SimStatusOut": {
+    "properties": {
+     "clock": {
+      "$ref": "#/components/schemas/SimClockOut"
+     },
+     "tape": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Tape"
+     },
+     "driver": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Driver"
+     },
+     "kpis": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/SimKpisOut"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "manual": {
+      "additionalProperties": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "type": "object",
+      "title": "Manual"
+     },
+     "stores": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Stores"
+     }
+    },
+    "type": "object",
+    "required": [
+     "clock",
+     "tape",
+     "driver",
+     "kpis",
+     "manual",
+     "stores"
+    ],
+    "title": "SimStatusOut"
    },
    "StoreLoad": {
     "properties": {

@@ -14,8 +14,8 @@ from datetime import date, datetime
 
 from app.domain.states import RiderStatus
 
-WORKING = frozenset({RiderStatus.IDLE, RiderStatus.BUSY})
-ON_DUTY = frozenset({RiderStatus.IDLE, RiderStatus.BUSY, RiderStatus.ON_BREAK})
+WORKING = frozenset({RiderStatus.IDLE, RiderStatus.BUSY, RiderStatus.RETURNING})  # waiting and returning are work
+ON_DUTY = frozenset({RiderStatus.IDLE, RiderStatus.BUSY, RiderStatus.ON_BREAK, RiderStatus.RETURNING})
 
 
 @dataclass(frozen=True)
