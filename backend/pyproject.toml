@@ -29,4 +29,5 @@ pythonpath = ["."]
 addopts = "-ra -q"
 markers = [
   "resilience: tests that stop or wipe the TEST Redis container",
+  "osrm: tests that need Docker and the pinned OSRM image (fixtures or test OSRM services)",
 ]

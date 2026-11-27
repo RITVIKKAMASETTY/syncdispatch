@@ -12,3 +12,6 @@ frontend/playwright-report/
 .dev/
 .DS_Store
 *.egg-info/
+
+# Step 2 map and routing data (large, never committed)
+data/

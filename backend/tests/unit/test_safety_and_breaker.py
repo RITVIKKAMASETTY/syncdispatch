@@ -8,11 +8,12 @@ import pytest
 
 from app.adapters.clock import FakeClock
 from app.adapters.routing.breaker import CLOSED, HALF_OPEN, OPEN, BreakerConfig, BreakerOpen, CallTimeout, CircuitBreaker
-from app.adapters.routing.router import ResilientRouter, RoutingUnavailable
+from app.adapters.routing.osrm import OsrmUnavailable
+from app.adapters.routing.service import RoutingService
 from app.domain import safety_guard as G
 from app.domain.states import RiderStatus
 from app.domain.work import WorkLedger
-from app.ports import GeoPoint, Route
+from app.ports import GeoPoint, RoadLeg
 
 T0 = datetime(2026, 1, 5, 4, 30, tzinfo=timezone.utc)
 LIM = G.SafetyLimits(max_planning_speed_kmh=30, max_continuous_work_s=4 * 3600, required_break_s=30 * 60,
@@ -187,28 +188,27 @@ def test_timeout_counts_as_failure():
 
 
 class FlakyProvider:
+    """Stands in for OsrmRouting: raises OsrmUnavailable when 'down'."""
     name = "flaky"
 
     def __init__(self):
         self.fail = False
 
-    def settings_key(self):
-        return "flaky|v1"
-
-    def route(self, a, b):
+    def table(self, profile, origins, dests):
         if self.fail:
-            raise RuntimeError("down")
-        return Route(1.0, 180.0, "flaky", "temporary estimate")
+            raise OsrmUnavailable("down")
+        return [[RoadLeg(180.0, 1000.0, "live", "dv-test") for _ in dests] for _ in origins]
 
 
-def test_router_uses_cache_then_reports_unavailable():
+def test_routing_service_falls_back_to_matching_cache_then_unavailable():
     clock = FakeClock(T0)
     p = FlakyProvider()
-    r = ResilientRouter(p, mk(clock), clock, None)
-    a, b, c = GeoPoint(1, 1), GeoPoint(2, 2), GeoPoint(3, 3)
-    assert not r.route(a, b).cached
+    svc = RoutingService(clock=clock, mode="live", live=p, matrix=None, data_versions={"dry": "dv-test", "rain": "dv-r"},
+                         breaker_cfg=BreakerConfig(), process_name="t", session_factory=None)
+    a, b, c = GeoPoint(1, 1, "A"), GeoPoint(2, 2, "B"), GeoPoint(3, 3, "C")
+    assert svc.table("dry", [a], [b])[0][0].source == "live"
     p.fail = True
-    got = r.route(a, b)
-    assert got.cached and got.duration_s == 180.0  # cached fallback for same origin/destination/settings
-    with pytest.raises(RoutingUnavailable):
-        r.route(a, c)  # no cached result
+    got = svc.table("dry", [a], [b])[0][0]
+    assert got.source == "cache" and got.duration_s == 180.0  # same points, profile, data and closure version
+    assert svc.table("dry", [a], [c])[0][0] is None  # no matching data: unavailable, never zero
+    assert svc.table("rain", [a], [b])[0][0] is None  # dry data is never used for rain

@@ -8,9 +8,9 @@ from sqlalchemy.orm import Session
 
 from app.api.auth import Principal, require
 from app.api.deps import get_ctx, get_session, idempotency_key, run_command
-from app.api.schemas import ErrorResponse, InventoryOut, OrderOut, PickIn, StoreQueue
+from app.api.schemas import ErrorResponse, InventoryOut, OrderOut, PickIn, RoadMapOut, StoreQueue
 from app.domain.errors import NotFound
-from app.services import queries, store_ops
+from app.services import map_views, queries, store_ops
 
 router = APIRouter(prefix="/store", tags=["store"])
 store = require("store")
@@ -27,6 +27,12 @@ def _id(v: str):
 @router.get("/queue", response_model=StoreQueue)
 def queue(p: Principal = Depends(store), session: Session = Depends(get_session), ctx=Depends(get_ctx)):
     return queries.store_queue(session, p.subject, ctx.clock.now())
+
+
+@router.get("/map", response_model=RoadMapOut)
+def store_map(p: Principal = Depends(store), session: Session = Depends(get_session), ctx=Depends(get_ctx)):
+    """Own store only: assigned riders' saved / last-known points and their active routes."""
+    return map_views.store_map(session, ctx, p.subject)
 
 
 @router.get("/inventory", response_model=InventoryOut)

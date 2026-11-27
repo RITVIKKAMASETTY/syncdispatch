@@ -21,10 +21,10 @@ class BaselineEtaEstimator:
     def estimate(self, inp: EtaInput) -> EtaResult:
         if inp.travel_to_customer_s is None:
             return EtaResult(None, "unavailable")
+        handover = self.handover_s if inp.handover_s is None else inp.handover_s
         if inp.collected_at is not None:
-            return EtaResult(
-                inp.collected_at + timedelta(seconds=inp.travel_to_customer_s + self.handover_s), "planned"
-            )
+            # no live position: planned travel from the last known point (the store) since collection
+            return EtaResult(inp.collected_at + timedelta(seconds=inp.travel_to_customer_s + handover), "estimate")
         if inp.packed:
             pick_remaining = 0.0
         else:
@@ -35,4 +35,4 @@ class BaselineEtaEstimator:
         else:
             arrival, label = max(0.0, inp.rider_arrival_s), "planned"
         lead = max(pick_remaining, arrival)
-        return EtaResult(inp.now + timedelta(seconds=lead + inp.travel_to_customer_s + self.handover_s), label)
+        return EtaResult(inp.now + timedelta(seconds=lead + inp.travel_to_customer_s + handover), label)

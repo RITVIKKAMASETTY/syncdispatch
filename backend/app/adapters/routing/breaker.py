@@ -40,8 +40,12 @@ class BreakerConfig:
 
 
 class CircuitBreaker:
-    def __init__(self, name: str, clock: Clock, config: BreakerConfig | None = None):
+    def __init__(self, name: str, clock: Clock, config: BreakerConfig | None = None,
+                 ignore: tuple[type[BaseException], ...] = ()):
+        """`ignore`: exception types that are valid answers (e.g. a bad request). They are re-raised
+        but recorded as successes, so they never open the breaker."""
         self.name = name
+        self.ignore = ignore
         self.clock = clock
         self.cfg = config or BreakerConfig()
         self._lock = threading.Lock()
@@ -129,6 +133,9 @@ class CircuitBreaker:
         except FutureTimeout:
             self._after(phase, True)
             raise CallTimeout(f"{self.name} timed out after {self.cfg.timeout_s}s")
+        except self.ignore:
+            self._after(phase, False)
+            raise
         except Exception:
             self._after(phase, True)
             raise

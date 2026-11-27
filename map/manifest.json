@@ -1,0 +1,214 @@
+{
+  "clipped": {
+    "bbox": {
+      "max_lat": 13.016819,
+      "max_lng": 77.640692,
+      "min_lat": 12.926381,
+      "min_lng": 77.548508
+    },
+    "bytes": 8360257,
+    "clipped_at": "2026-11-26T14:06:29+00:00",
+    "counts": {
+      "changesets": 0,
+      "nodes": 869109,
+      "relations": 1831,
+      "ways": 199166
+    },
+    "file": "data/map/clipped/zone.osm.pbf",
+    "seconds": 8.4,
+    "sha256": "ec5ab0c10d21f664ebbf8e1abce6670c3f5daa9421107627dce1e0283b6d1276",
+    "source_osm_timestamp": "2026-11-25T21:22:46Z",
+    "source_sha256": "a4f1f263416316aadeb9e45c44afd27dc5053b0ffe560eef99050f7e365fc0ad",
+    "strategy": "complete_ways",
+    "tool": "osmium-tool=1.18.0-1",
+    "zone": "central-bengaluru-10km"
+  },
+  "matrix": {
+    "dry": {
+      "build_seconds": 37.8,
+      "compressed_bytes": 23352562,
+      "identity": {
+        "closure_version": 0,
+        "data_version": "ec5ab0c10d21-dry-ea7502d53c7d",
+        "map_sha256": "ec5ab0c10d21f664ebbf8e1abce6670c3f5daa9421107627dce1e0283b6d1276",
+        "osrm_digest": "sha256:d0aca1e4183ddb2ec4af56a6b5bfc9a2c47acac2baf30b8a907e4a2e937160ce",
+        "osrm_version": "v26.11.0",
+        "points_sha256": "a743cde9cdb7051957acde45b9b9085de579442a734b70b558677c7f6dc0238f",
+        "profile": "dry",
+        "profile_hash": "ea7502d53c7dbf058aae27edbac4dfe70d8a53938750abf2b7f48ba0330f7971"
+      },
+      "live_check": {
+        "checked": 100,
+        "compared_with": "live /table (same pair)",
+        "failures": [],
+        "info_route_service_differs_over_1s": [],
+        "max_dist_diff_m": 0.0,
+        "max_dur_diff_s": 0.0,
+        "pairs": 100,
+        "tolerance": {
+          "distance": "max(1.0 m, 0.1%)",
+          "duration_s": 1.0
+        },
+        "unreachable": 0
+      },
+      "n": 2053,
+      "raw_bytes": 33718472,
+      "slowest_call_s": 0.41,
+      "table_calls": 441,
+      "unreachable_pairs": 0
+    },
+    "rain": {
+      "build_seconds": 37.4,
+      "compressed_bytes": 23744742,
+      "identity": {
+        "closure_version": 0,
+        "data_version": "ec5ab0c10d21-rain-ea7502d53c7d",
+        "map_sha256": "ec5ab0c10d21f664ebbf8e1abce6670c3f5daa9421107627dce1e0283b6d1276",
+        "osrm_digest": "sha256:d0aca1e4183ddb2ec4af56a6b5bfc9a2c47acac2baf30b8a907e4a2e937160ce",
+        "osrm_version": "v26.11.0",
+        "points_sha256": "a743cde9cdb7051957acde45b9b9085de579442a734b70b558677c7f6dc0238f",
+        "profile": "rain",
+        "profile_hash": "ea7502d53c7dbf058aae27edbac4dfe70d8a53938750abf2b7f48ba0330f7971"
+      },
+      "live_check": {
+        "checked": 100,
+        "compared_with": "live /table (same pair)",
+        "failures": [],
+        "info_route_service_differs_over_1s": [
+          [
+            "D1053",
+            "D1889",
+            2.9
+          ]
+        ],
+        "max_dist_diff_m": 0.1,
+        "max_dur_diff_s": 0.0,
+        "pairs": 100,
+        "tolerance": {
+          "distance": "max(1.0 m, 0.1%)",
+          "duration_s": 1.0
+        },
+        "unreachable": 0
+      },
+      "n": 2053,
+      "raw_bytes": 33718472,
+      "slowest_call_s": 0.131,
+      "table_calls": 441,
+      "unreachable_pairs": 0
+    }
+  },
+  "osrm": {
+    "dry": {
+      "algorithm": "mld",
+      "built_at": "2026-11-26T14:06:37+00:00",
+      "bytes": 32273318,
+      "clipped_sha256": "ec5ab0c10d21f664ebbf8e1abce6670c3f5daa9421107627dce1e0283b6d1276",
+      "data_version": "ec5ab0c10d21-dry-ea7502d53c7d",
+      "max_speed_kmh": 30,
+      "osrm_digest": "sha256:d0aca1e4183ddb2ec4af56a6b5bfc9a2c47acac2baf30b8a907e4a2e937160ce",
+      "osrm_image": "ghcr.io/project-osrm/osrm-backend:v26.11.0-arm64-debian",
+      "osrm_version": "v26.11.0",
+      "profile": "dry",
+      "profile_hash": "ea7502d53c7dbf058aae27edbac4dfe70d8a53938750abf2b7f48ba0330f7971",
+      "seconds": 3.0,
+      "smoke_route": {
+        "avg_kmh": 26.28,
+        "cap_kmh": 30,
+        "data_version": "ec5ab0c10d21-dry-ea7502d53c7d",
+        "distance_m": 7187.7,
+        "duration_s": 984.5,
+        "segments": 245
+      },
+      "steps": {
+        "osrm-customize": {
+          "peak_ram_bytes": 36040704,
+          "seconds": 0.4
+        },
+        "osrm-extract": {
+          "peak_ram_bytes": 208072704,
+          "seconds": 1.9
+        },
+        "osrm-partition": {
+          "peak_ram_bytes": 47304704,
+          "seconds": 0.4
+        }
+      }
+    },
+    "rain": {
+      "algorithm": "mld",
+      "built_at": "2026-11-26T14:06:40+00:00",
+      "bytes": 32242087,
+      "clipped_sha256": "ec5ab0c10d21f664ebbf8e1abce6670c3f5daa9421107627dce1e0283b6d1276",
+      "data_version": "ec5ab0c10d21-rain-ea7502d53c7d",
+      "max_speed_kmh": 20,
+      "osrm_digest": "sha256:d0aca1e4183ddb2ec4af56a6b5bfc9a2c47acac2baf30b8a907e4a2e937160ce",
+      "osrm_image": "ghcr.io/project-osrm/osrm-backend:v26.11.0-arm64-debian",
+      "osrm_version": "v26.11.0",
+      "profile": "rain",
+      "profile_hash": "ea7502d53c7dbf058aae27edbac4dfe70d8a53938750abf2b7f48ba0330f7971",
+      "seconds": 3.4,
+      "smoke_route": {
+        "avg_kmh": 18.59,
+        "cap_kmh": 20,
+        "data_version": "ec5ab0c10d21-rain-ea7502d53c7d",
+        "distance_m": 7129.7,
+        "duration_s": 1381,
+        "segments": 247
+      },
+      "steps": {
+        "osrm-customize": {
+          "peak_ram_bytes": 35647488,
+          "seconds": 0.3
+        },
+        "osrm-extract": {
+          "peak_ram_bytes": 213708800,
+          "seconds": 1.8
+        },
+        "osrm-partition": {
+          "peak_ram_bytes": 46764032,
+          "seconds": 0.4
+        }
+      }
+    }
+  },
+  "points": {
+    "count": 2053,
+    "created_at": "2026-11-26T14:45:51+00:00",
+    "demo_rejected": [],
+    "duplicate_snapped_coordinates": 0,
+    "file": "data/map/points/points.json",
+    "generated": 2000,
+    "generated_rejected_and_replaced": 217,
+    "max_snap_m": 100,
+    "seconds": 11.9,
+    "seed": 20261126,
+    "sha256": "3a5525c78040cc6a8c8a3f57764269d65e654535808d04529fd38428ceb6884e",
+    "snap_m_max": 100.0,
+    "snap_m_median": 11.84
+  },
+  "profile_hash": "ea7502d53c7dbf058aae27edbac4dfe70d8a53938750abf2b7f48ba0330f7971",
+  "roads": {
+    "bytes": 4566765,
+    "clipped_sha256": "ec5ab0c10d21f664ebbf8e1abce6670c3f5daa9421107627dce1e0283b6d1276",
+    "features": 24428,
+    "file": "data/map/roads.geojson",
+    "gzip_bytes": 647881,
+    "sha256": "969506007b4d29350083e70b654c268c65dcf18a3f90a7c83b6449757aeb1784"
+  },
+  "source": {
+    "bytes": 560453941,
+    "downloaded_at": "2026-11-26T14:06:14+00:00",
+    "file": "data/map/source/southern-zone-2026-11-26.osm.pbf",
+    "last_modified": "Thu, 26 Nov 2026 13:23:04 GMT",
+    "licence": "ODbL 1.0 - (c) OpenStreetMap contributors",
+    "md5_geofabrik": "a9e55b3a07e5fc9212570ac4ef2ce315",
+    "page": "https://download.geofabrik.de/asia/india.html",
+    "sha256": "a4f1f263416316aadeb9e45c44afd27dc5053b0ffe560eef99050f7e365fc0ad",
+    "url": "https://download.geofabrik.de/asia/india/southern-zone-latest.osm.pbf"
+  },
+  "verified": {
+    "at": "2026-11-27T05:03:34+00:00",
+    "checks": 23,
+    "failed": []
+  }
+}

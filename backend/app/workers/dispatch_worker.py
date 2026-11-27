@@ -5,20 +5,29 @@
 from __future__ import annotations
 
 from app.domain import events as E
-from app.services import dispatch
+from app.services import dispatch, travel_effects
 from app.workers.base import ConsumerWorker, Heartbeat, SingletonLock
 from app.workers.runtime import boot, engine
 
 
-def handle(session, ctx, ev):
-    if ev.type != "DispatchRequested":
-        return "ignored"
-    return dispatch.dispatch_order(session, ctx, ev.order_id or ev.entity_id)
+def prepare(ctx, ev):
+    """Routing for a dispatch request, outside any transaction."""
+    if ev.type == "DispatchRequested":
+        return dispatch.prepare(ctx, ev.order_id or ev.entity_id)
+    return None
+
+
+def handle(session, ctx, ev, prep):
+    if ev.type == "DispatchRequested":
+        return dispatch.dispatch_order(session, ctx, ev.order_id or ev.entity_id, prep)
+    if ev.type == "TravelConditionChanged":
+        return travel_effects.apply_condition_change(session, ctx, ev)
+    return "ignored"
 
 
 def make_worker(ctx, bus, stop=None) -> ConsumerWorker:
-    return ConsumerWorker(ctx, bus, name="dispatch-worker", group=E.DISPATCH_GROUP, streams=(E.DISPATCH,),
-                          handler=handle, stop=stop)
+    return ConsumerWorker(ctx, bus, name="dispatch-worker", group=E.DISPATCH_GROUP, streams=(E.DISPATCH, E.WORLD),
+                          handler=handle, prepare=prepare, stale=(dispatch.StaleSnapshot,), stop=stop)
 
 
 def main():

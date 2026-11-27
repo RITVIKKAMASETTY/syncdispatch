@@ -354,17 +354,32 @@ class AlertOut(BaseModel):
 
 class BreakerOut(BaseModel):
     process: str
+    instance: str  # "dry" | "rain" (one breaker per OSRM instance per process)
     state: str
     calls_in_window: int
     failures_in_window: int
     failure_rate: float
-    fallbacks: int
-    unavailable: int
+    latency_p50_ms: float | None
+    latency_p95_ms: float | None
+    sources: dict[str, int]
+    last_error: str | None
 
 
 class DevControlsOut(BaseModel):
     enabled: bool
     routing_fault: str
+    travel_condition: str
+
+
+class RoutingStatusOut(BaseModel):
+    mode: str
+    condition: str
+    condition_version: int
+    closure_version: int
+    condition_label: str
+    data_versions: dict[str, str]
+    matrix_versions: dict[str, str] | None
+    map_source_osm_timestamp: str | None
 
 
 class OpsHealth(BaseModel):
@@ -377,6 +392,7 @@ class OpsHealth(BaseModel):
     dead_letters: int
     outbox_unpublished: int
     breakers: list[BreakerOut]
+    routing: RoutingStatusOut
     alerts: list[AlertOut]
     dev_controls: DevControlsOut
 
@@ -410,6 +426,11 @@ class RoutingFaultIn(BaseModel):
     mode: Literal["none", "fail", "slow"]
 
 
+class TravelConditionIn(BaseModel):
+    """Routing preview only - not complete Rain Mode."""
+    condition: Literal["DRY", "LIGHT", "HEAVY"]
+
+
 class OkOut(BaseModel):
     ok: bool = True
 
@@ -417,3 +438,40 @@ class OkOut(BaseModel):
 class HealthOut(BaseModel):
     status: str
     checks: dict[str, str] = {}
+
+
+# ---------------- road maps (Step 2) ----------------
+class MapPointOut(BaseModel):
+    id: str
+    kind: Literal["store", "rider", "delivery"]
+    lat: float
+    lng: float
+    label: str
+    status: str | None = None
+    name: str | None = None
+    order_id: str | None = None
+
+
+class MapRouteOut(BaseModel):
+    id: str
+    kind: Literal["to_store", "to_customer"]
+    order_id: str
+    available: bool
+    source: str | None
+    profile: str
+    points: list[list[float]]  # [[lat, lng], ...]
+    duration_s: float | None
+    distance_m: float | None
+
+
+class RoadMapOut(BaseModel):
+    condition: str
+    condition_version: int
+    profile: str
+    attribution: str
+    note: str
+    points: list[MapPointOut]
+    routes: list[MapRouteOut]
+    eta_at: str | None = None
+    eta_label: str | None = None
+    routes_truncated: bool = False

@@ -160,18 +160,23 @@ class SingletonLock:
         return False
 
 
-Handler = Callable[[object, object, object], object]  # (session, ctx, event) -> result
+Handler = Callable[..., object]  # (session, ctx, event[, prep]) -> result
+Prepare = Callable[[object, object], object]  # (ctx, event) -> prep; runs OUTSIDE any transaction (network allowed)
 
 
 class ConsumerWorker:
     def __init__(self, ctx, bus: EventBus, *, name: str, group: str, streams: tuple[str, ...], handler: Handler,
-                 stop: StopFlag | None = None, claim_every_s: float = 5.0):
+                 stop: StopFlag | None = None, claim_every_s: float = 5.0, prepare: Prepare | None = None,
+                 stale: tuple[type[BaseException], ...] = (), stale_attempts: int = 3):
         self.ctx = ctx
         self.bus = bus
         self.name = name
         self.group = group
         self.streams = streams
         self.handler = handler
+        self.prepare = prepare
+        self.stale = stale
+        self.stale_attempts = stale_attempts
         self.stop = stop or StopFlag()
         self.consumer = f"{name}-{socket.gethostname()}-{os.getpid()}"
         self.claim_every_s = claim_every_s
@@ -196,17 +201,35 @@ class ConsumerWorker:
                 return "dead_lettered"
             ctx = self.ctx.with_trace(ev.trace_id)
 
-            def tx():
+            def already_done() -> bool:
+                with ctx.session_factory() as s:
+                    return s.get(ProcessedEvent, (self.group, uuid.UUID(ev.event_id))) is not None
+
+            def tx(prep):
                 with ctx.session_factory() as s, s.begin():
                     inserted = s.execute(insert(ProcessedEvent).values(
                         consumer_group=self.group, event_id=uuid.UUID(ev.event_id), processed_at=ctx.clock.now()
                     ).on_conflict_do_nothing().returning(ProcessedEvent.event_id)).scalar()
                     if inserted is None:
                         return "duplicate"
-                    return self.handler(s, ctx, ev) or "ok"
+                    if self.prepare is None:
+                        return self.handler(s, ctx, ev) or "ok"
+                    return self.handler(s, ctx, ev, prep) or "ok"
+
+            def run_once_with_prepare():
+                last = None
+                for _ in range(self.stale_attempts):
+                    # network step first, outside any transaction; never for an already-processed event
+                    prep = self.prepare(ctx, ev) if self.prepare is not None else None
+                    try:
+                        return retry_transient(lambda: tx(prep))
+                    except self.stale as e:  # state changed after routing: plan again with fresh data
+                        last = e
+                        log.info("stale_snapshot_replanning", reason=str(e))
+                raise last
 
             try:
-                result = retry_transient(tx)
+                result = "duplicate" if self.prepare is not None and already_done() else run_once_with_prepare()
             except Deferred as d:
                 self.stats["deferred"] += 1
                 log.info("event_deferred", reason=str(d), deliveries=m.deliveries)
@@ -291,6 +314,6 @@ class ConsumerWorker:
 
     def info(self) -> dict:
         snap = {"group": self.group, "streams": list(self.streams), **self.stats}
-        if self.report_breaker and self.ctx.router is not None:
-            snap["breaker"] = self.ctx.router.snapshot()
+        if self.report_breaker and self.ctx.routing is not None:
+            snap["routing"] = self.ctx.routing.snapshot()
         return snap

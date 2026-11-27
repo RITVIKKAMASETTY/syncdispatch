@@ -11,6 +11,7 @@ import { useToast } from "../../shared/components/toast";
 import { Button, Chip, Empty, ErrorState, InlineError, Loading } from "../../shared/components/ui";
 import { useLive } from "../../shared/live/useLive";
 import { DASH, MODE_TEXT, clock, minutesUntil, money, orderLabel, orderTone, shortId } from "../../shared/util/format";
+import { RoadMap, type RoadMapData } from "../../shared/map/RoadMap";
 import { useCart, type Cart } from "./cart";
 
 export default function CustomerApp() {
@@ -396,6 +397,22 @@ function EtaHero({ o }: { o: Order }) {
   );
 }
 
+function OrderMap({ cid, id, version }: { cid: string; id: string; version: number }) {
+  const q = useQuery({
+    queryKey: ["customer", cid, "order", id, "map", version],
+    queryFn: () => api.get<RoadMapData>(`/customer/orders/${id}/map`, "customer"),
+    placeholderData: (prev) => prev,
+  });
+  return (
+    <section className="card" data-testid="customer-map">
+      <div className="card-head"><h2>Delivery route</h2><span className="tiny muted">planned road route</span></div>
+      {q.isPending && <Loading label="Loading map" />}
+      {q.isError && <ErrorState error={q.error} onRetry={() => q.refetch()} title="Map unavailable" />}
+      {q.data && <RoadMap role="customer" data={q.data} height={260} testId="road-map-customer" />}
+    </section>
+  );
+}
+
 function OrderDetail({ cid, id, onBack }: { cid: string; id: string; onBack: () => void }) {
   const qc = useQueryClient();
   const toast = useToast();
@@ -426,6 +443,7 @@ function OrderDetail({ cid, id, onBack }: { cid: string; id: string; onBack: () 
         <Chip tone={orderTone(o.status)} dot>{orderLabel(o.status)}</Chip>
       </div>
       <EtaHero o={o} />
+      <OrderMap cid={cid} id={o.id} version={o.version} />
       {o.late && o.status !== "DELIVERED" && <div className="banner warn small"><I.Clock size={16} /> Later than first promised ({clock(o.first_eta_at)}). Sorry about that.</div>}
       <section className="card">
         <div className="card-head"><h2>Status</h2><span className="small muted mono">{shortId(o.id)}</span></div>

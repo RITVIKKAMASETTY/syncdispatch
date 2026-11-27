@@ -21,6 +21,4 @@ export type Task = S["TaskOut"];
 export type AcceptOut = S["AcceptOut"];
 export type OpsOverview = S["OpsOverview"];
 export type OpsHealth = S["OpsHealth"];
-export type OpsMap = S["OpsMap"];
-export type MapPoint = S["MapPoint"];
 export type AlertOut = S["AlertOut"];

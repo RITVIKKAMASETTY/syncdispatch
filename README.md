@@ -1,16 +1,18 @@
-# HyperSpeed — Step 1
+# HyperSpeed — Steps 1 and 2
 
 A quick-commerce delivery system that runs as a **simulation** with **synthetic data only**.
-Step 1 is the basic architecture: one complete order flow working across four live screens.
 
-A customer places an order → stock is reserved at the nearest store that has everything → the store picks
-and packs → a rider (chosen by the baseline policy and checked by the Safety Guard) accepts, collects and
-delivers → the Customer, Store and Operations screens update live; the Rider screen shows its own tasks live.
+* **Step 1** built the architecture: one complete order flow across four live screens (customer, store, rider,
+  operations), with reliable events, a baseline dispatcher and a Safety Guard.
+* **Step 2** replaced the temporary straight-line travel estimates with **real road routes** (self-hosted OSRM on an
+  OpenStreetMap extract of central Bengaluru), two-wheeler dry/rain profiles, precomputed travel-time matrices,
+  travel conditions, and **maps on all four screens**.
 
-> **Important limits.** One laptop runs everything, so it is a **single point of failure**.
-> Step 1 **does not prove any delivery improvement**; it only builds the base that later steps measure against.
-> Demo login is **not** production authentication. Safety limits are **assumed project limits**, not verified legal limits.
-> Routing times are a **temporary straight-line estimate**.
+> **Important limits.** One laptop runs everything, so it is a **single point of failure**. Nothing here proves
+> faster or safer delivery: there is no simulator or benchmark yet (Step 3). Map data **may be incomplete or out of
+> date**; travel factors are **assumptions**; there is **no live traffic**; speed checks cover **planned** travel, not
+> real rider behaviour. Demo login is **not** production authentication. Safety limits are **assumed project limits**,
+> not verified legal limits. Map data © OpenStreetMap contributors (ODbL).
 
 ---
 
@@ -18,230 +20,279 @@ delivers → the Customer, Store and Operations screens update live; the Rider s
 
 | Tool | Version used | Notes |
 | --- | --- | --- |
-| Python | 3.12+ (tested 3.13.3) | macOS/Linux: `python3`. Windows: `py` |
+| Python | 3.12+ (tested 3.13.3) | macOS/Linux `python3`, Windows `py` |
 | Node.js / npm | 22.12+ (tested 22.19.0 / 10.9.3) | |
-| Docker + Compose | Docker Desktop (tested engine 29.9.1, Compose v5.6.0) | Must be running |
+| Docker + Compose | Docker Desktop (tested engine 29.9.1, Compose v5.6.0) | must be running |
+| Disk / memory | ≈ 1.5 GB free for map data and images; 8 GB RAM is enough | |
 
-Everything else is installed **inside the project** (`.venv/`, `frontend/node_modules/`) or runs in Docker.
-Redis always runs in Docker. PostgreSQL runs in Docker by default (`POSTGRES_MODE=docker`) because the
-locally installed PostgreSQL 14 on the development laptop reached end of life on 12 Nov 2026; see §9 to use your own.
+Everything else is installed inside the project (`.venv/`, `frontend/node_modules/`) or runs in Docker:
+Redis, PostgreSQL (`POSTGRES_MODE=docker`; the laptop's local PostgreSQL 14 is end-of-life, see §11), OSRM, and a
+tool-only `osmium` image. React, FastAPI and the workers run natively.
 
 ## 2. Setup and run
 
 ```bash
-python3 scripts/check.py        # read-only system check (Windows: py scripts\check.py)
-python3 scripts/dev.py setup    # .env with random secrets, .venv + hashed Python lock, npm ci, Playwright Chromium
-python3 scripts/dev.py up       # Docker data services, migrate + seed, all native processes with labelled logs
+python3 scripts/check.py                 # read-only system check (Windows: py scripts\check.py)
+python3 scripts/dev.py setup             # .env, .venv (hashed lock), npm ci, Playwright Chromium
+
+# map data - once (≈ 4 minutes download + ≈ 2 minutes build). See §5 for each step and its checks.
+python3 scripts/map.py fetch             # asks first; downloads Geofabrik India Southern Zone (~535 MB), checks MD5
+python3 scripts/map.py clip              # clips to the zone, records SHA-256
+python3 scripts/map.py build             # dry + rain OSRM datasets (MLD) and the road base layer
+python3 scripts/map.py points            # starts OSRM, snaps 53 demo points + 2,000 delivery points
+python3 scripts/map.py matrix            # all-to-all travel-time matrices for both profiles
+python3 scripts/map.py verify            # 23 checks: versions, checksums, speed caps, points, matrices
+
+python3 scripts/dev.py up                # Docker services (Redis, Postgres, OSRM dry+rain), migrate + seed, all processes
 ```
 
-Open **http://localhost:5173**. Ctrl+C stops every native process `dev.py` started.
+Open **http://localhost:5173**. Ctrl+C stops every native process `dev.py` started. Maps are never rebuilt on start.
 
 | Command | What it does |
 | --- | --- |
-| `python3 scripts/dev.py test` | Backend (pytest), frontend (tsc + Vitest) and end-to-end (Playwright) tests. Uses the **test database** and **test Redis** only |
-| `python3 scripts/dev.py test backend -k dispatch` | Only backend tests, with pytest arguments |
-| `python3 scripts/dev.py down` | Stops what this project started. Never touches a local PostgreSQL |
-| `python3 scripts/dev.py reset` | Destroys **only** HyperSpeed demo data (asks you to type `reset`), then re-migrates and re-seeds |
-| `python3 scripts/dev.py gen-api` | Regenerates `frontend/src/shared/api/schema.d.ts` from FastAPI's OpenAPI |
+| `python3 scripts/dev.py test` | backend (pytest), frontend (tsc + Vitest), end-to-end (Playwright, twice: live OSRM and matrix fallback). Test DB, test Redis and test OSRM only |
+| `python3 scripts/dev.py test backend -k routing` | backend tests with pytest arguments |
+| `python3 scripts/dev.py down` | stops only this project's processes and containers (never a local PostgreSQL) |
+| `python3 scripts/dev.py reset` | destroys **only** HyperSpeed demo data after you type `reset` |
+| `python3 scripts/dev.py gen-api` | regenerates the TypeScript API types from OpenAPI |
+| `cd backend && ../.venv/bin/python ../scripts/bench_routing.py` | routing latency at load levels (§8) |
 
-### Screens
-
-| Screen | URL | Best on |
-| --- | --- | --- |
-| Home | http://localhost:5173/ | |
-| Customer | http://localhost:5173/customer | phone |
-| Store | http://localhost:5173/store | laptop (usable on phone) |
-| Rider | http://localhost:5173/rider | phone |
-| Operations | http://localhost:5173/ops | laptop (usable on phone) |
-| API docs (OpenAPI) | http://localhost:8000/docs | |
-| Health | http://localhost:8000/health/live, `/health/ready` | |
-
-Each screen keeps its own demo session, so all four can be open in one browser at once (one tab each).
+| Screen | URL | Best on | Map shows |
+| --- | --- | --- | --- |
+| Customer | http://localhost:5173/customer | phone | own store, delivery point, planned delivery route, ETA |
+| Store | http://localhost:5173/store → *Map* | laptop | own store, assigned riders' saved / last-known points, active routes |
+| Rider | http://localhost:5173/rider | phone | own offer / task: route to store, then to customer |
+| Operations | http://localhost:5173/ops → *Location view* | laptop | everything + routing source, data/matrix versions, condition, latency, breakers, alerts |
+| API docs | http://localhost:8000/docs | | |
 
 ## 3. Architecture
 
 ```mermaid
 flowchart LR
-  subgraph Browser["Browser — one React app, four routes"]
+  subgraph Browser["Browser — one React app, four routes, MapLibre maps"]
     C[/customer/]:::ui
     S[/store/]:::ui
     R[/rider/]:::ui
     O[/ops/]:::ui
   end
-  V["web — Vite dev server<br/>proxies /api and /ws"]
-  subgraph Native["Native processes (one .venv)"]
-    API["api — FastAPI + Uvicorn<br/>REST /api/v1 · WebSocket /ws<br/>own XREAD cursor per process"]
-    RELAY["outbox-relay (1 copy)"]
+  V["web — Vite<br/>proxies /api, /ws"]
+  subgraph Native["Native processes (.venv)"]
+    API["api — FastAPI<br/>REST · WebSocket · road layer · role-scoped maps"]
+    RELAY["outbox-relay"]
     SW["store-worker"]
-    DW["dispatch-worker (1 copy)"]
-    SCH["scheduler (1 copy)"]
-    MIG["migrate (runs once)"]
+    DW["dispatch-worker<br/>dispatch.requests + world.events"]
+    SCH["scheduler"]
   end
   subgraph Docker["Docker (127.0.0.1 only)"]
-    PG[("PostgreSQL<br/>source of truth")]
-    RD[("Redis Streams<br/>AOF on")]
+    PG[("PostgreSQL")]
+    RD[("Redis Streams")]
+    OD["osrm-dry<br/>≤ 30 km/h"]
+    ORN["osrm-rain<br/>≤ 20 km/h"]
+  end
+  subgraph Files["data/ (git-ignored, checksummed in map/manifest.json)"]
+    MX[("matrices dry/rain<br/>2,053 × 2,053")]
+    RL[("roads.geojson")]
+    PT[("points.json")]
   end
   C & S & R & O --> V --> API
-  API -- "state + outbox rows<br/>(one transaction)" --> PG
-  RELAY -- "read unpublished outbox" --> PG
-  RELAY -- XADD --> RD
-  RD -- "picking.tasks (group)" --> SW
-  RD -- "dispatch.requests (group)" --> DW
-  SW & DW -- "result + processed_events, commit, then XACK" --> PG
-  SCH -- "expiry, breaks, retries,<br/>stalled-work sweep" --> PG
-  RD -- "orders/assignments/inventory/alerts (XREAD)" --> API
-  MIG --> PG
+  API -- "routing before tx<br/>(own breaker per OSRM)" --> OD & ORN
+  DW -- "one batched table call<br/>per profile" --> OD & ORN
+  API & DW -. "fallback: matching matrix<br/>then matching cache" .-> MX
+  API --> RL
+  API & DW & SW & SCH --> PG
+  RELAY --> RD
+  RD --> SW & DW & API
   classDef ui fill:#eeebff,stroke:#5b4cf0
 ```
 
 ```text
 backend/app/
-  domain/     pure rules: states, Safety Guard, work ledger, ETA, stock, preferences, policy (no FastAPI/SQL/Redis, no system time)
-  services/   use cases + transactions: checkout, store_ops, dispatch, rider_ops, cancellation, maintenance, queries
-  adapters/   db (models, session, seed), bus (outbox, Redis Streams, in-memory), routing (fake, breaker, router), clock
-  api/        FastAPI app, demo auth, idempotent command runner, schemas, routes, WebSocket hub
-  workers/    base (consumer loop, heartbeat, DLQ, retries, singleton lock), relay, store, dispatch, scheduler, migrate, health
-backend/tests/  unit/ integration/ resilience/
-frontend/src/   apps/{customer,store,rider,ops}  shared/{api,auth,live,components,util}  styles/
-scripts/        check.py  dev.py
+  domain/     pure rules: states, Safety Guard, work ledger, ETA, travel conditions (travel.py), stock, policy
+  services/   checkout, store_ops, dispatch, rider_ops, cancellation, maintenance, travel (planner + condition),
+              travel_effects (condition change), map_views (role-scoped maps), queries
+  adapters/   db, bus, routing/{osrm, matrix, points, service, breaker, fake(test only)}, clock
+  api/        FastAPI app, auth, idempotent commands, schemas, routes, WebSocket hub
+  workers/    relay, store, dispatch, scheduler, migrate, health
+map/          zone.json, tools.json (pinned images), manifest.json, profiles/ (two-wheeler + upstream car.lua)
+scripts/      check.py, dev.py, map.py, bench_routing.py
+tools/osmium/ tool-only image (Debian slim pinned by digest + osmium-tool=1.18.0-1)
 ```
 
-**Plug-in interfaces** (`backend/app/ports.py`): `EventBus` (Redis + in-memory), `Clock` (system + fake),
-`RoutingProvider` (fake straight-line now; OSRM later), `DispatchPolicy` (longest-idle now; smart dispatch later),
-`EtaEstimator` (baseline formula now; ML later). Business rules never import infrastructure or read the system clock
-(enforced by a test), so a later repeatable benchmark can run them with the in-memory bus and a fake clock.
+**Interfaces** (`backend/app/ports.py`): `RoutingProvider` (`OsrmRouting` live; `MatrixRouting` offline, no network;
+`FakeRouting` unit tests only), `Clock`, `EventBus`, `DispatchPolicy` (longest idle), `EtaEstimator` (baseline).
+`ROUTING_MODE=live` (default) or `benchmark` (matrices only, no network; for Step 3).
 
-### States
+## 4. How routing is used
 
-* **Order:** `CONFIRMED → PICKING → PACKED → PICKED_UP → DELIVERED`, or `CANCELLED` before `PICKED_UP`.
-* **Assignment:** `OFFERED → ACCEPTED → AT_STORE → COLLECTED → COMPLETED`, or `DECLINED` / `EXPIRED` / `CANCELLED`.
-* **Rider:** `OFF_DUTY`, `IDLE`, `BUSY` (from offer until completion/decline/expiry/cancel), `ON_BREAK`.
-* Collection needs order `PACKED` **and** assignment `AT_STORE` and changes both together.
-  Picking and rider assignment run in parallel.
+* **Fallback for travel time:** live OSRM → matching matrix → matching cached result → unavailable. *Matching* = same
+  map checksum, profile hash, OSRM version and image digest, ordered points and `closure_version` (fixed at 0).
+  **Dry data is never used for heavy rain.** All travel times come from OSRM's `table` service (live or the matrix
+  built from it), so live answers and fallback always agree; `route` is used only to draw lines.
+* **Circuit breaker per OSRM instance per process** (300 ms timeout, last 20 calls, ≥ 10, opens at ≥ 50 %, 10 s wait,
+  3 half-open trials). Timeouts, connection errors, 5xx and wrong data versions count as failures; a valid
+  "no route" or a bad request does not (logged).
+* **Unavailable:** "ETA unavailable", no new assignment and an ops alert; existing orders are kept. If the store
+  choice itself cannot be calculated, checkout reserves nothing and asks the customer to retry (HTTP 503).
+* **Route lines:** live OSRM or an exact matching cached shape; otherwise "Route line unavailable" (never a straight line).
+* **No locks during network calls.** Checkout and dispatch fetch road data first, then lock and recheck (order and
+  rider versions, travel condition, stock). Orders and offers store **base** road values for both profiles, so
+  acceptance, ETA updates and condition changes re-plan without any network call.
 
-### Events and reliability
+**Store choice:** among stores that can reserve every item, lowest planned road time to the customer; ties by
+distance, then store ID. If stock changed during routing, the next ranked store is tried (no overselling).
 
-Streams: `orders.events`, `picking.tasks`, `dispatch.requests`, `assignments.events`, `inventory.events`,
-`alerts.events`, plus `<stream>.dlq`. Reserved for later: `rider.telemetry`, `world.events`.
-Every event has `event_id, type, entity_type, entity_id, version, occurred_at, sim_time, run_id, trace_id, payload`
-(+ `order_id`, `rider_id`, `store_id`, `customer_id` when relevant).
+**Rider choice:** longest-idle eligible rider, one order per trip; candidates scored in one batched `table` call.
 
-| Mechanism | Where |
-| --- | --- |
-| Transactional outbox; relay may publish twice; published rows kept | `adapters/bus/outbox.py`, `workers/outbox_relay.py` |
-| Idempotent consumers: `(consumer_group, event_id)` stored with the result, commit, then `XACK` | `workers/base.py` |
-| Business-level dedupe (same task, new event id): unique picking task per order, partial unique active-assignment indexes | `services/store_ops.py`, `models.py` |
-| `XAUTOCLAIM` of idle pending messages; after 5 failed deliveries → `dead_letters` table + `<stream>.dlq` + alert (duplicates harmless) | `workers/base.py` |
-| Old events never undo newer state: handlers reload current rows under lock; early events are deferred (left pending) | services |
-| Lost Redis data: scheduler sweeps PostgreSQL every 30 s and republishes the next task; groups are recreated | `services/maintenance.py` |
-| Bounded exponential backoff with jitter, only for idempotent work | `workers/base.py`, frontend client |
-| `Idempotency-Key` required on order creation and every action; same key + different data → 409 | `api/deps.py` |
-| One copy of relay / dispatch / scheduler enforced with PostgreSQL advisory locks | `workers/base.py` |
-| Heartbeats for every process (also carry breaker state); `python -m app.workers.health <name>` | `workers/base.py`, `workers/health.py` |
+**Safety Guard:** cautious time = (max(rider→store, remaining picking) + store→customer + handover) × 1.25; planning
+cap 30 km/h (dry, light) or 20 km/h (heavy); rechecked on acceptance with the current condition; missing data → no
+assignment. Step 1 rules (4 h continuous work, 30 min break, 9 h shift, …) unchanged.
 
-Live updates: each API process tails streams with **its own XREAD cursor** (not a shared consumer group). Clients
-subscribe, buffer, fetch a snapshot, then apply only events with a **newer entity version**
-(`frontend/src/shared/live/merge.ts`). Scopes are enforced on the server for REST and WebSocket.
+**ETA:** max(remaining picking, rider arrival) + store→customer + handover, under the current condition. Before
+assignment the rider arrival is the assumed 3 minutes ("estimate"). After collection: planned travel from the store
+since collection + handover ("estimate", no live position). The first ETA is never overwritten; the routing source,
+data version and condition are saved with every ETA.
 
-### Stock, checkout, dispatch, Safety Guard, routing, ETA
+**Travel conditions** (assumptions, configurable; set by ops → *Service health* → **routing preview**, not full Rain Mode):
 
-* `available = on_hand − reserved`. Checkout tries stores by straight-line distance and picks the nearest that has
-  **all** items: one transaction, inventory rows locked in SKU order, reserve all or nothing (savepoint per store).
-  Collection reduces `on_hand` and `reserved`; cancellation before collection releases the reservation and cancels
-  any assignment and picking task. The missing-item choice is validated and saved only.
-* **Baseline dispatch:** longest-idle eligible rider, one order per trip. Riders are locked one at a time with
-  `SKIP LOCKED`, so parallel dispatches never double-book. Declines keep the rider's idle time and the order is never
-  offered to them again (Step 1). Offers expire after 120 s (configurable). "No rider" marks the order waiting in
-  PostgreSQL and acks — never a dead letter; a rider becoming available publishes new requests, and the scheduler is the backup.
-* **Safety Guard** (`domain/safety_guard.py`, checked at offer **and** at accept, fails closed): planning speed ≤ 30 km/h;
-  one order per trip; ≤ 4 h continuous work, then a 30-min break; ≤ 9 h shift including breaks; no offer on a break;
-  no offer if the cautious trip time (estimate × 1.25, incl. waiting and handover) would cross a limit; only a full
-  30-min break resets continuous work; a required break cannot end early; going off/on duty does not reset limits;
-  one shift per rider per calendar day (Asia/Kolkata). Active trips that cross a limit raise an ops alert and a
-  recorded violation; riders are never asked to speed up and see no countdowns.
-  *Assumptions:* idle on-duty time counts as work; shift time = on-duty time incl. breaks (off-duty pauses it).
-* **Routing:** fake provider = straight line × 1.3 at 20 km/h, labelled "temporary estimate"; wrapped in our own
-  circuit breaker (300 ms timeout, last 20 calls, ≥ 10 needed, opens at ≥ 50 % failures, 10 s open, 3 trial calls).
-  Fallback = cached route for the same origin, destination and settings; otherwise "ETA unavailable", assignment held, alert.
-  Dev control (ops, only with `DEV_CONTROLS=true`) forces fail/slow **inside each process that calls routing**.
-* **ETA** = max(picking 3 min, rider arrival) + travel to customer + 1 min handover. Before assignment the arrival is an
-  assumed 3 min and the ETA is labelled "estimate". It is recomputed on state changes; the **first ETA is stored separately**.
-
-## 4. Five-minute demo script
-
-1. `python3 scripts/dev.py up`, then open four tabs: `/ops`, `/rider`, `/customer`, `/store`.
-2. **Ops** → *Enter operations*. Point out the KPIs (no invented numbers: empty values show "—"),
-   *Service health* (5 processes with heartbeats, PostgreSQL/Redis, streams, breakers) and *Location view* (schematic).
-3. **Rider** → pick *Aarav (R01)* → *Go on duty*. Show the work and shift meters and the "assumed limits" note.
-4. **Customer** → pick *Demo Customer 01* → search "milk", add two products → *Cart*. Show the four missing-item choices
-   (pick *Ask me first* + backup) → *Place order*. The ETA card says **estimate (temporary estimate)**.
-5. **Ops**: the order appears live. **Rider**: the offer appears live (no countdown) → *Accept*.
-6. **Store** → choose the store shown in Ops → the ticket is in *New* → *Start picking*. Customer timeline moves live.
-7. **Rider** → *I'm at the store*. *Collect* is disabled: "The store has not packed this order yet."
-8. **Store**: tick every item (Mark packed is disabled until all are ticked) → *Mark packed*.
-   **Rider**: *Collect* unlocks live → *Collect order* → *Mark delivered*.
-9. **Customer**: status *Delivered* live, full timeline. **Ops**: Delivered 1, average delivery time, "Delivered by first ETA"
-   (labelled as a temporary measure, not the final SLA). **Store → Stock**: on hand dropped, reserved back to 0.
-10. Resilience (optional): Ops → *Service health* → *Force failure*, place another order: it is saved with
-    "ETA unavailable", the order waits with "Held: routing unavailable", and an alert appears; switch back to *Normal*.
-
-## 5. Tests
-
-`python3 scripts/dev.py test` starts the **test Redis container** (`redis-test`, port 6390, own volume) and uses the
-**`hyperspeed_test` database**. Tests may stop or wipe only that Redis; they refuse to run against a non-`_test` database.
-The Playwright test runs a separate stack on ports 8100/5174 against the test database.
-
-| # | Requirement | Test |
+| Condition | Road data | Adjustment |
 | --- | --- | --- |
-| 1 | Two checkouts compete for the last item | `integration/test_checkout_and_stock.py::test_1_…` |
-| 2 | Partly unavailable cart reserves nothing | `…::test_2_…` |
-| 3 | Repeated API command creates no duplicate (incl. concurrent, key reuse → 409) | `integration/test_api.py::test_3_…` |
-| 4 | Same event twice → one effect (also new event id, relay double publish) | `integration/test_events_and_dispatch.py::test_4_…`, `test_relay_publishing_twice_is_harmless` |
-| 5 | Parallel dispatch never double-books | `…::test_5_…` |
-| 6 | No rider → waiting → assigned when one is available | `…::test_6_…` |
-| 7 | Break and shift rules (fake clock) | `…::test_7_…`, `unit/test_safety_and_breaker.py` |
-| 8 | Cannot collect unpacked | `test_checkout_and_stock.py::test_8_…` |
-| 9 | Cancellation releases stock and rider; collected/delivered cannot be cancelled | `…::test_9_…` |
-| 10 | Stop Redis, place order, restart: order continues | `resilience/test_recovery.py::test_10_…` |
-| 11 | Wipe test Redis: unfinished work recovers, no duplicates | `…::test_11_…` |
-| 12 | Kill worker after commit, before ack: no duplicate | `…::test_12_…` (real subprocess, `os._exit`) |
-| 13 | Breaker: closed/open/half-open/re-open/close, timeouts, fallback; no cached route holds assignment | `unit/test_safety_and_breaker.py`, `test_api.py::test_13_…` |
-| 14 | Users cannot read or change others' data (REST + WebSocket scopes) | `test_api.py::test_14_…` |
-| 15 | One order across all four screens with live updates | `frontend/e2e/full-order.spec.ts` |
+| `DRY` | dry | time-of-day factor |
+| `LIGHT` | dry | time-of-day × 1.2 |
+| `HEAVY` | rain | time-of-day × 1.2, handover + 1 min |
 
-Also: seed twice (no duplicates, stock not reset), DLQ after 5 deliveries, Safety Guard re-check on accept,
-active-trip violation alert, stalled-work sweep, domain import/clock rule, live-merge logic (Vitest).
+Time-of-day factors (Asia/Kolkata, start included, end excluded): 08:00–11:00 = 1.3, 17:00–21:00 = 1.4, else 1.0.
+All adjustments happen in one place (`domain/travel.py: TravelRules.adjust`). A change is saved for all processes,
+published on `world.events`, ETAs are re-planned and ops is alerted if an accepted trip could now cross a safety
+limit (riders are never asked to speed up).
 
-## 6. Configuration
+**Riders' locations:** a saved point (start point) or last-known point (their last delivery point). No GPS, no
+animation, no invented movement; after a delivery the saved point becomes that delivery point.
 
-All settings live in `.env` (created by `setup` from `.env.example`; never committed). Ports are configurable and bound
-to `127.0.0.1`; `setup` picks a free port if one is busy and updates `.env`. City zone defaults to central Bengaluru
-(`CITY_*`). Safety, offer timeout and routing values are in `.env` / `backend/app/config.py`.
-`DEV_CONTROLS=true` enables the ops-only routing fault switch.
+## 5. Map data, profiles and OSRM
 
-## 7. Known limits (Step 1)
+| Item | Value |
+| --- | --- |
+| Source | Geofabrik India Southern Zone, `https://download.geofabrik.de/asia/india/southern-zone-latest.osm.pbf` |
+| Downloaded | 2026-11-26, 560,453,941 bytes; MD5 matches Geofabrik `a9e55b3a…e315`; SHA-256 `a4f1f263…c0ad`; OSM data as of 2026-11-25 21:22:46 UTC |
+| Zone | 10 × 10 km around 12.9716 N, 77.5946 E: bbox `77.548508,12.926381,77.640692,13.016819`. (The 8 × 8 km default left stores S1/S2 < 2 km from the edge; approved change.) Every store ≥ 2 km inside |
+| Clip | osmium 1.18.0, strategy `complete_ways`, 8 s → 8.0 MiB, SHA-256 `ec5ab0c1…1276` (869,109 nodes, 199,166 ways, 1,831 relations) |
+| OSRM | `ghcr.io/project-osrm/osrm-backend:v26.11.0-arm64-debian`, digest `sha256:d0aca1e4…160ce`, MLD |
+| Build | dry 3.0 s / 30.8 MiB, rain 3.4 s / 30.7 MiB (peak ≈ 200 MiB); data versions `ec5ab0c10d21-dry-ea7502d53c7d`, `…-rain-…` |
+| Points | 2,053 (3 stores, 20 customers, 30 rider starts, 2,000 generated, seed 20261126); 217 generated rejected and replaced; snap ≤ 100 m (median 11.8 m) in both profiles; 7 Step 1 demo points that were 102–222 m from a road were moved to their nearest road point (approved; originals kept, migration 0002 reversible) |
+| Matrices | 2,053 × 2,053 per profile, 441 table calls in ≈ 38 s each, 0 unreachable pairs; float32, 22.3 / 22.6 MiB compressed (32.2 MiB raw); 100 random pairs per profile equal live `table` within 0.0 s and ≤ 0.1 m |
+| Road layer | 24,428 ways, 4.4 MiB GeoJSON (0.6 MiB gzipped), served by FastAPI |
 
-* Single laptop = single point of failure; no Redis Sentinel, no replicas, no backups.
-* This step does **not** prove faster or safer delivery; there is no simulator or benchmark yet.
-* Routing is a straight-line estimate; riders are assumed to wait at their saved location (no movement, no return trip).
-* Store choice is by straight-line distance; one store per order; no stock transfers.
-* Missing-item preferences are only saved; no recovery flow yet. No payments.
-* Demo login (signed 15-minute tokens) is not production authentication.
-* Safety limits are assumptions in configuration, not verified legal limits.
-* "Delivered by first ETA" is a temporary measure, not the final SLA.
-* Live updates rely on one Redis; while Redis is down, screens fall back to periodic refresh and show "reconnecting".
+`map.py build`, `points` and `matrix` write into `.new` folders and replace the working data only after their own
+checks pass. Every build verifies the clipped file's SHA-256 first. On x86 machines set `OSRM_IMAGE` in `.env` to the
+amd64 tag of the same release (pin its digest the same way).
 
-## 8. What Step 2 needs
+**Two-wheeler profiles** (`map/profiles/`): generated from the pinned OSRM v26.11.0 `car.lua` by
+`make_base.py` (16 checked substitutions). Wrappers set the cap: **dry ≤ 30 km/h, rain ≤ 20 km/h**. The cap is applied
+after road-type defaults, `maxspeed` tags and surface limits and before routing weights are computed, so lower road
+limits stay lower and weights are consistent. **Access rules (project assumptions, not verified traffic law):**
 
-* Self-hosted **OSRM** (Docker) behind `RoutingProvider`, with the same breaker and cache.
-* The **simulator**: fake-clock world, rider movement and return trips on `rider.telemetry` / `world.events`,
-  synthetic demand, and a repeatable benchmark using the in-memory `EventBus`.
-* Baseline metrics captured from the simulator (delivery time, first-ETA accuracy, safety violations) so later
-  policies can be compared fairly.
-* Then: smart `DispatchPolicy`, batching, ML `EtaEstimator`, rider standby advice, Rain / Rider Shortage modes,
-  missing-item recovery and stock transfers.
+1. Access tags read in order `motorcycle` → `motor_vehicle` → `vehicle` → `access`. Allowed: `yes, motorcycle,
+   motor_vehicle, vehicle, permissive, designated, hov`. Blocked: `no, agricultural, forestry, emergency, psv, bus,
+   taxi, share_taxi, minibus, foot, emergency_vehicle, restricted, military, official`. Start/end of a trip only:
+   `private, delivery, destination, customers, permit, residents`.
+2. One-way: first of `oneway:motorcycle`, `oneway:motor_vehicle`, `oneway:vehicle`, `oneway`; roundabouts are one-way.
+3. Turn restrictions: `restriction:motorcycle`, `restriction:motor_vehicle`, `restriction:vehicle` and `restriction`; `except=motorcycle` honoured.
+4. Never routed: motorways, motorway links, footways, pedestrian roads, cycleways, paths, steps, bridleways,
+   corridors, platforms, elevators, escalators (whatever their access tags say); no ferries or shuttle trains.
+5. Avoided: `area=yes`, reversible one-ways, impassable, HOV-only, construction (except no/widening/minor), proposed.
+6. Barriers as in the car profile (bollards block; gates/lift gates pass with 60 s penalty).
+7. Physical limits: width 0.9 m, height 1.5 m, length 2.1 m, weight 250 kg.
+8. Speeds: road-type defaults (trunk 85, primary 65, secondary 55, tertiary 40, residential/unclassified 25,
+   service 15, living street 10 km/h), `maxspeed` × 0.8, surface limits — then capped at 30 / 20 km/h.
 
-## 9. Using your own PostgreSQL
+**Speed tests** read segment speeds from route annotations (m/s → km/h). OSRM stores durations rounded to 0.1 s, so
+inner segments pass at `duration ≥ distance / cap − 0.05 s`; the partial first/last segments of a route at −0.15 s
+(largest observed 0.123 s); route averages must be ≤ the cap with no tolerance.
 
-Set `POSTGRES_MODE=local` and point `DATABASE_URL` / `TEST_DATABASE_URL` at a project user and two project databases
-(`hyperspeed`, `hyperspeed_test`). `dev.py` never starts, stops or modifies other databases on a local server.
+**Licence and the exact map file.** OpenStreetMap data is © OpenStreetMap contributors under the
+[ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/); every map shows the attribution. Geofabrik's `latest`
+file changes daily, so the file used here is identified by its SHA-256 in `map/manifest.json`. To reproduce exactly:
+obtain `zone.osm.pbf` (8 MiB) from someone who has it — sharing it is allowed under the ODbL with attribution and
+share-alike for derived databases — put it at `data/map/clipped/zone.osm.pbf`, then run `map.py build`, `points`,
+`matrix`, `verify`; the build refuses any file whose checksum differs. Large map files are never committed.
+
+## 6. Five-minute demo
+
+1. `python3 scripts/dev.py up`; open `/ops`, `/rider`, `/customer`, `/store` in four tabs.
+2. **Ops** → *Enter operations* → *Location view*: road map with stores, all 30 riders at their saved points and the
+   routing panel (mode, condition, data and matrix versions, per-OSRM breaker state and latency).
+3. **Rider** → *Aarav (R01)* → *Go on duty*.
+4. **Customer** → *Demo Customer 01* → add two products → *Cart* → *Place order*. The ETA card says
+   "live road routing, dry conditions"; the *Delivery route* map shows the planned road route from the chosen store.
+5. **Rider**: the offer appears live with the planned route to the store and on to the customer → *Accept*.
+6. **Store** → the store shown in Ops → *Map* tab: the assigned rider at their saved point and both route legs.
+   Back to *Order queue* → *Start picking* → tick items → *Mark packed*.
+7. **Rider** → *I'm at the store* → *Collect order* → *Mark delivered*. The rider's saved point is now the delivery point.
+8. **Ops** → *Service health* → **routing preview** → *Heavy rain*: ETAs are re-planned with the 20 km/h rain data
+   and +1 minute handover; switch back to *Dry*.
+9. Resilience: *Force failure* → place another order: travel times come from the saved matrix ("saved road matrix"),
+   maps show "Route line unavailable"; switch back to *Normal*.
+
+## 7. Tests
+
+`python3 scripts/dev.py test` (latest run: **163 backend tests, 3 frontend tests, 2 end-to-end runs — all passing**).
+
+| Step 2 requirement | Test |
+| --- | --- |
+| 1 lng/lat never swapped | `tests/routing/test_live_speed_caps.py::test_longitude_latitude_order_is_correct` (+ single conversion functions `to_osrm`/`from_osrm`, `toLngLat`) |
+| 2 one-way and access on controlled fixtures | `tests/routing/test_profile_fixtures.py` (11 access/one-way, 8 exclusion, 4 restriction cases × dry/rain) |
+| 3 speed caps incl. defaults and `maxspeed` | `test_profile_fixtures.py::test_speed_defaults_maxspeed_and_cap` (14 × 2) and 200 real routes per profile |
+| 4 matrix mode repeatable, no network | `tests/integration/test_step2_routing.py::test_4_…` (fresh processes, different `PYTHONHASHSEED`, sockets blocked) |
+| 5 mismatched matrices rejected | `test_step2_routing.py::test_5_…` (8 identity fields, changed points, dry-for-rain, corrupt bytes) |
+| 6 conditions, factors once, boundaries | `test_step2_routing.py::test_6_…` |
+| 7 stopping each OSRM → its breaker + matrix; recovery | `test_step2_routing.py::test_7_…[dry/rain]` |
+| 8 no live and no matching data → no assignment | `test_step2_routing.py::test_8_…`, `test_api.py::test_13_and_step2_8_…` |
+| 9 valid no-route does not open the breaker | `test_step2_routing.py::test_9_…` |
+| 10 road-time store choice, no overselling | `test_step2_routing.py::test_10_…` (2 tests) |
+| 11 eligibility uses the full trip, fails closed | `test_step2_routing.py::test_11_…` (3 tests) |
+| 12 no access to other users' routes | `tests/integration/test_map_scopes.py` |
+| 13 one order, four screens, maps, live and fallback | `frontend/e2e/full-order.spec.ts` (two runs) |
+
+All Step 1 tests still pass; the only changed expectation is Step 1 test 13 (with live routing down an order now gets
+its travel time from the matching matrix instead of "ETA unavailable"). Step 1 tests 1–15 live in
+`tests/integration/test_checkout_and_stock.py` (1, 2, 8, 9), `test_api.py` (3, 13, 14),
+`test_events_and_dispatch.py` (4–7), `tests/resilience/test_recovery.py` (10–12), `tests/unit/` (7, 13) and the
+end-to-end spec (15).
+
+## 8. Routing latency (measured)
+
+Apple M1, 8 CPU threads, 8 GB RAM, macOS 26.5, Docker Desktop; OSRM v26.11.0 MLD; 6 s per cell; no errors.
+
+| Request | Concurrency | calls/s | p50 ms | p95 ms | p99 ms | max ms |
+| --- | --- | --- | --- | --- | --- | --- |
+| dispatch table (31 → 2), dry | 1 | 76 | 12.4 | 13.8 | 26.3 | 165.4 |
+| | 4 | 291 | 13.5 | 16.1 | 17.4 | 30.3 |
+| | 16 | 441 | 34.7 | 52.0 | 65.9 | 161.7 |
+| | 32 | 448 | 67.0 | 102.3 | 119.9 | 281.9 |
+| route shape, dry | 1 | 594 | 1.6 | 2.5 | 3.3 | 13.3 |
+| | 4 | 2,079 | 1.8 | 2.7 | 3.5 | 20.7 |
+| | 16 | 2,165 | 7.0 | 12.5 | 16.3 | 39.4 |
+| | 32 | 2,159 | 13.7 | 26.6 | 34.4 | 88.9 |
+
+Rain is within a few ms of dry (full table in `data/bench/`). All values stay below the 300 ms breaker timeout.
+**This measures routing only; it does not prove the dispatch target at 500+ active orders** (Step 3).
+
+## 9. Known limits
+
+* One laptop is a single point of failure; no replicas, backups or Redis Sentinel.
+* No simulator, rider movement, return trips, batching, smart dispatch, ML or Rain/Shortage Mode actions yet.
+* Map data may be incomplete or out of date; no live traffic, road closures or flooding (`closure_version` stays 0).
+* Travel condition factors and two-wheeler access rules are assumptions; speed checks cover planned travel only.
+* Rider positions are saved or last-known points, not GPS. ETAs after collection have no live position.
+* The OSRM image pin is arm64; x86 machines must pin the amd64 tag of the same release.
+* Demo login is not production authentication; synthetic data only.
+
+## 10. Next: Step 3 (not built)
+
+A repeatable city simulator (SimPy, in-memory storage, `MatrixRouting`, scenario tapes) with rider movement, 30+
+riders, thousands of daily orders, full-day baseline runs, an independent auditor and a live replay on the four screens.
+
+## 11. Using your own PostgreSQL
+
+Set `POSTGRES_MODE=local` and point `DATABASE_URL` / `TEST_DATABASE_URL` at a project user and two project
+databases (`hyperspeed`, `hyperspeed_test`). `dev.py` never starts, stops or modifies other databases.

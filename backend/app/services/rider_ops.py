@@ -12,7 +12,6 @@ from app.adapters.db.models import Assignment, Inventory, Order, Reservation, Ri
 from app.domain import events as E
 from app.domain import safety_guard
 from app.domain.errors import Conflict, NotFound, SafetyBlocked
-from app.domain.safety_guard import TripPlan
 from app.domain.states import (
     AssignmentStatus,
     OrderStatus,
@@ -23,6 +22,9 @@ from app.domain.states import (
 )
 from app.services.common import (
     audit,
+    base_to_store,
+    dist_to_store,
+    plan_trip,
     bump,
     emit_order,
     ledger_of,
@@ -32,7 +34,7 @@ from app.services.common import (
     request_dispatch_for_waiting,
     set_rider_status,
 )
-from app.services.dispatch import pick_wait_s
+from app.services.travel import current_condition
 
 
 def _rider(session: Session, rider_id: str) -> Rider:
@@ -168,9 +170,10 @@ def accept(session: Session, ctx, rider_id: str, assignment_id) -> AcceptResult:
     now = ctx.clock.now()
     if a.expires_at <= now:
         raise Conflict("This offer has expired.", code="OFFER_EXPIRED")
-    trip = TripPlan(distance_km=a.plan_distance_km, to_store_s=a.plan_to_store_s,
-                    wait_at_store_s=pick_wait_s(ctx, o, a.plan_to_store_s), to_customer_s=a.plan_to_customer_s,
-                    handover_s=a.plan_handover_s, orders=1)
+    # re-plan the full road trip with the CURRENT travel condition from stored base values (no network call)
+    state = current_condition(session, lock=True)
+    profile = ctx.planner.profile(state)
+    trip = plan_trip(ctx, o, base_to_store(a, profile), dist_to_store(a, profile), state, now)
     decision = safety_guard.check(ctx.limits, ledger_of(r), trip, now, phase="accept")
     if not decision.allowed:
         _set_assignment(a, AssignmentStatus.CANCELLED, ctx)
@@ -183,9 +186,12 @@ def accept(session: Session, ctx, rider_id: str, assignment_id) -> AcceptResult:
         return AcceptResult(a, False, list(decision.reasons))
     _set_assignment(a, AssignmentStatus.ACCEPTED, ctx)
     a.accepted_at = now
+    a.plan_to_store_s, a.plan_wait_s, a.plan_to_customer_s = trip.to_store_s, trip.wait_at_store_s, trip.to_customer_s
+    a.plan_handover_s, a.plan_cautious_s, a.plan_distance_km = trip.handover_s, decision.cautious_trip_s, trip.distance_km
+    a.condition, a.condition_version = state.condition, state.version
     o.rider_assigned_at = now
     bump(o, ctx)
-    refresh_eta(session, ctx, o, a)
+    refresh_eta(session, ctx, o, a, state=state)
     _emit_assignment(session, ctx, a, o, "AssignmentAccepted")
     emit_order(session, ctx, o, "OrderRiderAssigned", {"rider_id": rider_id, "rider_name": r.name})
     audit(session, ctx, f"rider:{rider_id}", "assignment.accept", "assignment", a.id)
@@ -262,7 +268,13 @@ def deliver(session: Session, ctx, rider_id: str, assignment_id) -> Assignment:
     a.end_reason = "completed"
     o.status, o.delivered_at = OrderStatus.DELIVERED.value, now
     bump(o, ctx)
-    # Step 1 simplification: rider is immediately IDLE at their saved location (no return travel)
+    # Step 2: the rider's saved point becomes the delivery point (no animation, no invented movement;
+    # return travel comes with the simulator). Then IDLE there.
+    dest = ctx.points.get(o.delivery_point_id) if o.delivery_point_id else None
+    if dest is not None:
+        r.point_id, r.lat, r.lng = dest.point_id, dest.lat, dest.lng
+    else:
+        r.point_id, r.lat, r.lng = None, o.delivery_lat, o.delivery_lng
     _release_rider(session, ctx, r, "delivered", reset_idle=True)
     _emit_assignment(session, ctx, a, o, "AssignmentCompleted")
     emit_order(session, ctx, o, "OrderStatusChanged")

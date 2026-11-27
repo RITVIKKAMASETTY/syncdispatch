@@ -451,3 +451,21 @@ table.t tr.hl td { background: #fffbea; }
   h1 { font-size: 20px; }
 }
 @media (min-width: 641px) { .show-sm { display: none !important; } }
+
+/* ---------------- road map (Step 2) ---------------- */
+.roadmap { position: relative; border-radius: 14px; overflow: hidden; border: 1px solid var(--line); background: #eef0f6; }
+.roadmap-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.roadmap .maplibregl-map.roadmap-canvas { position: absolute; }
+.roadmap-overlay {
+  position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: 6px; text-align: center;
+  color: var(--ink-2); font-size: 14px; background: rgba(238, 240, 246, 0.85); padding: 16px;
+}
+.roadmap-overlay.error { color: var(--bad); }
+.roadmap .maplibregl-ctrl-attrib { font-size: 11px; }
+.hs-marker { cursor: default; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35); }
+.hs-marker-store {
+  width: 30px; height: 30px; border-radius: 9px; background: var(--night); color: var(--accent); display: grid;
+  place-items: center; font-weight: 800; font-size: 11px; border: 2px solid #fff;
+}
+.hs-marker-rider { width: 16px; height: 16px; border-radius: 50%; border: 3px solid #fff; background: var(--brand); }
+.hs-marker-delivery { width: 16px; height: 16px; border-radius: 50%; border: 3px solid #fff; background: var(--info); }

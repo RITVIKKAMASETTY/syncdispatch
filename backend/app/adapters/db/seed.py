@@ -94,7 +94,33 @@ def build_products(target: int = 200) -> list[dict]:
     return rows
 
 
-def seed(session: Session, s: Settings) -> dict:
+# Step 2 (approved 2026-11-26): these Step 1 demo points fell more than 100 m from any road a two-wheeler
+# may use, so they were moved to their nearest routable road point (OSRM nearest, dry profile).
+# The original coordinates are kept in orig_lat/orig_lng; migration 0002 applies the same change to
+# existing databases and its downgrade restores the originals. Applied AFTER all random draws, so no
+# other seeded value changes. Only valid for the default Bengaluru zone (seed 42).
+ROAD_SNAP_OVERRIDES: dict[str, tuple[float, float]] = {
+    "S2": (12.9671, 77.615973),     # was (12.967983, 77.616724), 127.2 m from road
+    "C06": (12.972535, 77.586864),  # was (12.973186, 77.588062), 148.6 m from road
+    "C10": (12.978796, 77.559893),  # was (12.979297, 77.560983), 130.6 m from road
+    "C19": (12.945512, 77.616468),  # was (12.945009, 77.614978), 171.0 m from road
+    "R15": (12.952945, 77.586778),  # was (12.951413, 77.585463), 221.5 m from road
+    "R22": (12.990733, 77.585616),  # was (12.990596, 77.58469), 101.6 m from road
+    "R24": (12.95202, 77.58311),    # was (12.951353, 77.584672), 184.8 m from road
+}
+
+
+def _apply_road_snaps(rows: list[dict], s: Settings) -> None:
+    if (s.seed, s.city_center_lat, s.city_center_lng, s.city_radius_km) != (42, 12.9716, 77.5946, 4.0):
+        return  # overrides were computed for the default zone only
+    for r in rows:
+        if r["id"] in ROAD_SNAP_OVERRIDES:
+            r["orig_lat"], r["orig_lng"] = r["lat"], r["lng"]
+            r["lat"], r["lng"] = ROAD_SNAP_OVERRIDES[r["id"]]
+
+
+def generate(s: Settings) -> dict:
+    """All synthetic seed rows, from one fixed random stream (order of draws must not change)."""
     rng = random.Random(s.seed)
     center = GeoPoint(s.city_center_lat, s.city_center_lng)
     rad = s.city_radius_km
@@ -131,12 +157,26 @@ def seed(session: Session, s: Settings) -> dict:
         p = offset(GeoPoint(st["lat"], st["lng"]), rng.uniform(-0.9, 0.9), rng.uniform(-0.9, 0.9))
         riders.append({"id": f"R{i + 1:02d}", "name": f"{FIRST[i]} (demo rider)", "lat": p.lat, "lng": p.lng,
                        "status": "OFF_DUTY", "version": 1, "shift_seconds": 0.0, "work_seconds": 0.0,
-                       "break_required": False})
+                       "break_required": False, "point_id": f"RS-R{i + 1:02d}"})
 
+    for rows in (stores, customers, riders):
+        _apply_road_snaps(rows, s)
+    return {"stores": stores, "products": products, "inventory": inventory, "customers": customers, "riders": riders}
+
+
+def demo_points(s: Settings) -> dict:
+    """Locations of the demo stores, customers and rider starting points (used by scripts/map.py points)."""
+    g = generate(s)
+    return {k: [{"id": r["id"], "name": r["name"], "lat": r["lat"], "lng": r["lng"]} for r in g[k]]
+            for k in ("stores", "customers", "riders")}
+
+
+def seed(session: Session, s: Settings) -> dict:
+    g = generate(s)
     counts = {}
-    for model, rows, key in ((Store, stores, "stores"), (Product, products, "products"),
-                             (Customer, customers, "customers"), (Rider, riders, "riders"),
-                             (Inventory, inventory, "inventory")):
+    for model, rows, key in ((Store, g["stores"], "stores"), (Product, g["products"], "products"),
+                             (Customer, g["customers"], "customers"), (Rider, g["riders"], "riders"),
+                             (Inventory, g["inventory"], "inventory")):
         pk = list(model.__table__.primary_key.columns)[0]
         res = session.execute(insert(model).values(rows).on_conflict_do_nothing().returning(pk))
         counts[key] = {"wanted": len(rows), "inserted": len(res.all())}

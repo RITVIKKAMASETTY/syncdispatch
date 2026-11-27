@@ -1,14 +1,14 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, newKey } from "../../shared/api/client";
-import type { OpsHealth, OpsMap, OpsOverview, Order } from "../../shared/api/types";
+import type { OpsHealth, OpsOverview, Order } from "../../shared/api/types";
 import { LoginGate } from "../../shared/components/LoginGate";
-import { SchematicMap } from "../../shared/components/SchematicMap";
 import { Shell } from "../../shared/components/Shell";
 import * as I from "../../shared/components/icons";
 import { useToast } from "../../shared/components/toast";
 import { Button, Card, Chip, Empty, ErrorState, Kpi, Loading } from "../../shared/components/ui";
 import { useLive } from "../../shared/live/useLive";
+import { RoadMap, type RoadMapData } from "../../shared/map/RoadMap";
 import {
   DASH, ago, assignmentLabel, clock, duration, orderLabel, orderTone, riderLabel, riderTone, shortId, waitLabel,
 } from "../../shared/util/format";
@@ -22,7 +22,7 @@ export default function OpsApp() {
 }
 
 const OV = ["ops", "overview"];
-const MAP = ["ops", "map"];
+const MAP = ["ops", "road-map"];
 const HEALTH = ["ops", "health"];
 
 function OpsHome() {
@@ -58,7 +58,7 @@ function OpsHome() {
         </div>
         {tab === "live" && ov.data && <LiveTab ov={ov.data} />}
         {tab === "health" && <HealthTab q={health} />}
-        {tab === "map" && <MapTab />}
+        {tab === "map" && <MapTab health={health.data} />}
       </Shell>
     </div>
   );
@@ -203,6 +203,11 @@ function HealthTab({ q }: { q: ReturnType<typeof useQuery<OpsHealth>> }) {
     onSuccess: () => { qc.invalidateQueries({ queryKey: HEALTH }); toast("Routing fault mode updated", "ok"); },
     onError: (e) => toast((e as Error).message, "bad"),
   });
+  const condition = useMutation({
+    mutationFn: (c: string) => api.cmd("/ops/dev/travel-condition", "ops", { condition: c }),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: HEALTH }); toast("Travel condition updated (routing preview)", "ok"); },
+    onError: (e) => toast((e as Error).message, "bad"),
+  });
   const resolve = useMutation({
     mutationFn: (id: number) => api.cmd(`/ops/alerts/${id}/resolve`, "ops", {}),
     onSuccess: () => qc.invalidateQueries({ queryKey: HEALTH }),
@@ -257,9 +262,15 @@ function HealthTab({ q }: { q: ReturnType<typeof useQuery<OpsHealth>> }) {
       <div className="stack">
         <Card title="Routing circuit breakers" icon={<I.Shield size={18} />}>
           {h.breakers.length === 0 ? <p className="small muted">No process has reported a breaker yet.</p> : h.breakers.map((b) => (
-            <div key={b.process} className="proc" data-testid="breaker">
+            <div key={b.process + b.instance} className="proc" data-testid="breaker">
               <span className={`dot ${b.state === "CLOSED" ? "" : "bad"}`} style={b.state === "HALF_OPEN" ? { background: "var(--warn)" } : undefined} />
-              <span className="small"><b>{b.process.split("@")[0]}</b> <span className="muted">{b.failures_in_window}/{b.calls_in_window} failed · {b.fallbacks} cached · {b.unavailable} unavailable</span></span>
+              <span className="small">
+                <b>{b.process.split("@")[0]}</b> → OSRM {b.instance}{" "}
+                <span className="muted">
+                  {b.failures_in_window}/{b.calls_in_window} failed · p50 {b.latency_p50_ms ?? DASH} ms · p95 {b.latency_p95_ms ?? DASH} ms
+                  {" · "}{Object.entries(b.sources).map(([k, v]) => `${k} ${v}`).join(", ") || "no calls yet"}
+                </span>
+              </span>
               <Chip tone={b.state === "CLOSED" ? "ok" : b.state === "OPEN" ? "bad" : "warn"}>{b.state.replace("_", "-")}</Chip>
             </div>
           ))}
@@ -277,6 +288,19 @@ function HealthTab({ q }: { q: ReturnType<typeof useQuery<OpsHealth>> }) {
                 </div>
               </div>
               <p className="tiny muted" style={{ marginTop: 6 }}>Applied inside every process that makes routing calls (API and dispatch worker) within about a second.</p>
+              <div className="section-title" style={{ marginTop: 12 }}>Development control · travel condition (routing preview, not full Rain Mode)</div>
+              <div className="row wrap" style={{ marginTop: 8 }}>
+                <div className="seg">
+                  {(["DRY", "LIGHT", "HEAVY"] as const).map((c) => (
+                    <button key={c} className={h.routing.condition === c ? "on" : ""} onClick={() => condition.mutate(c)} data-testid={`condition-${c}`}>
+                      {c === "DRY" ? "Dry" : c === "LIGHT" ? "Light rain" : "Heavy rain"}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <p className="tiny muted" style={{ marginTop: 6 }}>
+                Now {h.routing.condition} (version {h.routing.condition_version}). Heavy rain uses the 20 km/h rain road data. ETAs and active trips are re-planned.
+              </p>
             </>
           )}
         </Card>
@@ -298,13 +322,48 @@ function HealthTab({ q }: { q: ReturnType<typeof useQuery<OpsHealth>> }) {
   );
 }
 
-function MapTab() {
-  const m = useQuery({ queryKey: MAP, queryFn: () => api.get<OpsMap>("/ops/map", "ops"), refetchInterval: 15_000 });
+function MapTab({ health }: { health: OpsHealth | undefined }) {
+  const m = useQuery({ queryKey: MAP, queryFn: () => api.get<RoadMapData>("/ops/road-map", "ops"), refetchInterval: 15_000,
+    placeholderData: (p) => p });
+  const rt = health?.routing;
   return (
-    <Card title="Schematic location view" icon={<I.Map size={18} />} actions={<span className="small muted">Not a road map. Real maps come later.</span>}>
-      {m.isPending && <Loading label="Loading locations" />}
-      {m.isError && <ErrorState error={m.error} onRetry={() => m.refetch()} />}
-      {m.data && <SchematicMap data={m.data} />}
-    </Card>
+    <div className="ops-grid">
+      <Card title="Road map" icon={<I.Map size={18} />} actions={<span className="small muted">planned routes · saved / last-known rider points</span>}>
+        {m.isPending && <Loading label="Loading road map" />}
+        {m.isError && <ErrorState error={m.error} onRetry={() => m.refetch()} title="Map unavailable" />}
+        {m.data && <RoadMap role="ops" data={m.data} height={560} testId="road-map-ops" />}
+        {m.data?.routes_truncated && <p className="tiny muted">Showing the first 80 route legs.</p>}
+      </Card>
+      <Card title="Routing" icon={<I.Gauge size={18} />}>
+        {!rt ? <Loading label="Loading routing status" /> : (
+          <div className="stack-sm small" data-testid="routing-status">
+            <div className="row between"><span className="muted">Mode</span><b>{rt.mode}</b></div>
+            <div className="row between"><span className="muted">Travel condition</span>
+              <b>{rt.condition} (v{rt.condition_version}) · {rt.condition_label}</b></div>
+            <div className="row between"><span className="muted">Closure version</span><b>{rt.closure_version}</b></div>
+            <div className="row between"><span className="muted">Road data (dry)</span><span className="mono tiny">{rt.data_versions.dry ?? DASH}</span></div>
+            <div className="row between"><span className="muted">Road data (rain)</span><span className="mono tiny">{rt.data_versions.rain ?? DASH}</span></div>
+            <div className="row between"><span className="muted">Matrix (fallback)</span>
+              <span className="mono tiny">{rt.matrix_versions ? `dry ${rt.matrix_versions.dry?.slice(-12)} · rain ${rt.matrix_versions.rain?.slice(-12)}` : "not loaded"}</span></div>
+            <div className="row between"><span className="muted">Map data as of</span><span>{rt.map_source_osm_timestamp ?? DASH}</span></div>
+            <hr className="divider" />
+            {health!.breakers.map((b) => (
+              <div key={b.process + b.instance} className="row between">
+                <span>{b.process.split("@")[0]} → {b.instance}</span>
+                <span className="row">
+                  <span className="muted tiny">p50 {b.latency_p50_ms ?? DASH} / p95 {b.latency_p95_ms ?? DASH} ms</span>
+                  <Chip tone={b.state === "CLOSED" ? "ok" : b.state === "OPEN" ? "bad" : "warn"}>{b.state.replace("_", "-")}</Chip>
+                </span>
+              </div>
+            ))}
+            <hr className="divider" />
+            <div className="section-title">Open alerts</div>
+            {health!.alerts.length === 0 ? <span className="muted">None.</span> : health!.alerts.slice(0, 5).map((a) => (
+              <div key={a.id} className="tiny">{a.message}</div>))}
+            <p className="tiny muted">Map data © OpenStreetMap contributors (ODbL). It may be incomplete or out of date; there is no live traffic.</p>
+          </div>
+        )}
+      </Card>
+    </div>
   );
 }

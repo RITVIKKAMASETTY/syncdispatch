@@ -1,21 +1,27 @@
 """FastAPI application: REST commands and queries under /api/v1, health checks, WebSocket."""
 from __future__ import annotations
 
+import json
 import uuid
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 import structlog
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi import Depends, Response
+from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import FileResponse, JSONResponse
 from sqlalchemy import text
 
 from app.adapters.bus.redis_streams import make_redis
 from app.adapters.db.session import get_sessionmaker
 from app.api import ws
 from app.api.routes import auth, customer, ops, rider, store
-from app.api.schemas import HealthOut
+from app.api.auth import Principal, current_principal
+from app.api.schemas import ErrorResponse, HealthOut
 from app.config import get_settings
+from app.adapters.routing.service import RoutingUnavailable
 from app.domain.errors import DomainError
 from app.logging import configure_logging, get_logger
 from app.services.context import build_context
@@ -35,7 +41,7 @@ async def lifespan(app: FastAPI):
     app.state.hub.start()
 
     def info():
-        return {"breaker": ctx.router.snapshot(), **app.state.hub.info()}
+        return {"routing": ctx.routing.snapshot(), **app.state.hub.info()}
     hb = Heartbeat(ctx, "api", info).start()
     log.info("api_started", dev_controls=s.dev_controls)
     yield
@@ -49,6 +55,9 @@ app = FastAPI(
     description="Quick-commerce simulation, Step 1. Synthetic data only. Demo login is NOT production authentication.",
     lifespan=lifespan,
 )
+
+
+app.add_middleware(GZipMiddleware, minimum_size=2048)  # the road layer is ~4.4 MB raw, ~0.6 MB gzipped
 
 
 @app.middleware("http")
@@ -73,6 +82,14 @@ def _err(status: int, code: str, message: str, details: dict | None = None, trac
 async def domain_error(request: Request, exc: DomainError):
     log.info("domain_error", code=exc.code, message=exc.message, path=request.url.path)
     return _err(exc.http_status, exc.code, exc.message, exc.details, getattr(request.state, "trace_id", None))
+
+
+@app.exception_handler(RoutingUnavailable)
+async def routing_unavailable(request: Request, exc: RoutingUnavailable):
+    log.warning("routing_unavailable", path=request.url.path, error=str(exc))
+    return _err(503, "ROUTING_UNAVAILABLE",
+                "Travel times are unavailable right now, so nothing was reserved. Please try again in a moment.",
+                None, getattr(request.state, "trace_id", None))
 
 
 @app.exception_handler(HTTPException)
@@ -111,6 +128,20 @@ def health_ready(request: Request):
         checks["redis"] = f"error: {type(exc).__name__}"
     ok = all(v == "ok" for v in checks.values())
     return JSONResponse({"status": "ok" if ok else "degraded", "checks": checks}, status_code=200 if ok else 503)
+
+
+@app.get("/api/v1/map/roads", tags=["map"], responses={401: {"model": ErrorResponse}, 503: {"model": ErrorResponse}})
+def road_layer(request: Request, principal: Principal = Depends(current_principal)):
+    """Local road base layer (GeoJSON from the clipped OSM zone). Any signed-in role. (c) OpenStreetMap contributors."""
+    s = get_settings()
+    f = Path(s.data_dir) / "map" / "roads.geojson"
+    if not f.exists():
+        return _err(503, "MAP_NOT_BUILT", "The road layer is not built (python3 scripts/map.py build).")
+    etag = '"' + json.loads((Path(s.map_dir) / "manifest.json").read_text())["roads"]["sha256"][:32] + '"'
+    if request.headers.get("if-none-match") == etag:
+        return Response(status_code=304, headers={"ETag": etag})
+    return FileResponse(f, media_type="application/geo+json",
+                        headers={"ETag": etag, "Cache-Control": "private, max-age=3600"})
 
 
 API = "/api/v1"

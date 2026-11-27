@@ -197,9 +197,22 @@ def data_services_up(include_test: bool = False):
     if include_test:
         services.append("redis-test")
         profiles += ["--profile", "test"]
+    if osrm_built():
+        services += ["osrm-dry", "osrm-rain"]
+        profiles += ["--profile", "osrm"]
+        if include_test:
+            services += ["osrm-dry-test", "osrm-rain-test"]
+            profiles += ["--profile", "osrm-test"]
+    else:
+        say("road routing data not built yet (python3 scripts/map.py build); OSRM services not started")
     say(f"starting Docker data services: {', '.join(services)}")
     compose(*profiles, "up", "-d", "--wait", *services)
     ensure_databases()
+
+
+def osrm_built() -> bool:
+    """OSRM datasets exist (built by scripts/map.py build). Maps are never rebuilt on start."""
+    return all((ROOT / "data" / "osrm" / p / "zone.osrm.mldgr").exists() for p in ("dry", "rain"))
 
 
 def ensure_databases():
@@ -389,7 +402,8 @@ def cmd_down():
                 pass
         pidfile.unlink(missing_ok=True)
     say("stopping this project's Docker services (volumes are kept)")
-    compose("--profile", "postgres", "--profile", "test", "stop", check=False)
+    compose("--profile", "postgres", "--profile", "test", "--profile", "osrm", "--profile", "osrm-test", "stop",
+            check=False)
     say("done. Your local PostgreSQL (if any) was not touched.")
 
 
@@ -420,7 +434,8 @@ def cmd_reset():
 def test_env() -> dict:
     env = read_env()
     return {"DATABASE_URL": env["TEST_DATABASE_URL"], "REDIS_URL": env["TEST_REDIS_URL"], "RUN_ID": "test",
-            "LOG_LEVEL": "WARNING", "DEV_CONTROLS": "true"}
+            "LOG_LEVEL": "WARNING", "DEV_CONTROLS": "true",
+            "OSRM_DRY_PORT": env.get("TEST_OSRM_DRY_PORT", "5111"), "OSRM_RAIN_PORT": env.get("TEST_OSRM_RAIN_PORT", "5112")}
 
 
 def cmd_test(args: list[str]):

@@ -58,6 +58,74 @@
     }
    }
   },
+  "/api/v1/map/roads": {
+   "get": {
+    "tags": [
+     "map"
+    ],
+    "summary": "Road Layer",
+    "description": "Local road base layer (GeoJSON from the clipped OSM zone). Any signed-in role. (c) OpenStreetMap contributors.",
+    "operationId": "road_layer_api_v1_map_roads_get",
+    "parameters": [
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "401": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Unauthorized"
+     },
+     "503": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Service Unavailable"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/auth/demo-subjects": {
    "get": {
     "tags": [
@@ -518,6 +586,95 @@
     }
    }
   },
+  "/api/v1/customer/orders/{order_id}/map": {
+   "get": {
+    "tags": [
+     "customer"
+    ],
+    "summary": "Order Map",
+    "description": "Own order only: the store, the delivery point and the planned delivery route.",
+    "operationId": "order_map_api_v1_customer_orders__order_id__map_get",
+    "parameters": [
+     {
+      "name": "order_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Order Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RoadMapOut"
+        }
+       }
+      }
+     },
+     "400": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Bad Request"
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Not Found"
+     },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Conflict"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Unprocessable Content"
+     }
+    }
+   }
+  },
   "/api/v1/customer/orders/{order_id}/cancel": {
    "post": {
     "tags": [
@@ -671,6 +828,56 @@
        "application/json": {
         "schema": {
          "$ref": "#/components/schemas/StoreQueue"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/store/map": {
+   "get": {
+    "tags": [
+     "store"
+    ],
+    "summary": "Store Map",
+    "description": "Own store only: assigned riders' saved / last-known points and their active routes.",
+    "operationId": "store_map_api_v1_store_map_get",
+    "parameters": [
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RoadMapOut"
         }
        }
       }
@@ -1120,6 +1327,56 @@
        "application/json": {
         "schema": {
          "$ref": "#/components/schemas/RiderMe"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/rider/map": {
+   "get": {
+    "tags": [
+     "rider"
+    ],
+    "summary": "Rider Map",
+    "description": "Own offer / task only: planned route to the store, then to the customer.",
+    "operationId": "rider_map_api_v1_rider_map_get",
+    "parameters": [
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RoadMapOut"
         }
        }
       }
@@ -2045,6 +2302,56 @@
     }
    }
   },
+  "/api/v1/ops/road-map": {
+   "get": {
+    "tags": [
+     "ops"
+    ],
+    "summary": "Road Map",
+    "description": "Everything: stores, riders' saved / last-known points, active customer points and planned routes.",
+    "operationId": "road_map_api_v1_ops_road_map_get",
+    "parameters": [
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/RoadMapOut"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/ops/orders/{order_id}": {
    "get": {
     "tags": [
@@ -2407,6 +2714,112 @@
     }
    }
   },
+  "/api/v1/ops/dev/travel-condition": {
+   "post": {
+    "tags": [
+     "ops"
+    ],
+    "summary": "Travel Condition",
+    "description": "Development only: ROUTING PREVIEW of travel conditions (DRY / LIGHT / HEAVY). Not complete Rain Mode.\nSaved for all processes and published on world.events; ETAs and active trips are then re-planned.",
+    "operationId": "travel_condition_api_v1_ops_dev_travel_condition_post",
+    "parameters": [
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     },
+     {
+      "name": "Idempotency-Key",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Idempotency-Key"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TravelConditionIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/OkOut"
+        }
+       }
+      }
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Forbidden"
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Not Found"
+     },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Conflict"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/ops/dev/routing-fault": {
    "post": {
     "tags": [
@@ -2623,6 +3036,10 @@
       "type": "string",
       "title": "Process"
      },
+     "instance": {
+      "type": "string",
+      "title": "Instance"
+     },
      "state": {
       "type": "string",
       "title": "State"
@@ -2639,24 +3056,59 @@
       "type": "number",
       "title": "Failure Rate"
      },
-     "fallbacks": {
-      "type": "integer",
-      "title": "Fallbacks"
+     "latency_p50_ms": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Latency P50 Ms"
      },
-     "unavailable": {
-      "type": "integer",
-      "title": "Unavailable"
+     "latency_p95_ms": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Latency P95 Ms"
+     },
+     "sources": {
+      "additionalProperties": {
+       "type": "integer"
+      },
+      "type": "object",
+      "title": "Sources"
+     },
+     "last_error": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Last Error"
      }
     },
     "type": "object",
     "required": [
      "process",
+     "instance",
      "state",
      "calls_in_window",
      "failures_in_window",
      "failure_rate",
-     "fallbacks",
-     "unavailable"
+     "latency_p50_ms",
+     "latency_p95_ms",
+     "sources",
+     "last_error"
     ],
     "title": "BreakerOut"
    },
@@ -2827,12 +3279,17 @@
      "routing_fault": {
       "type": "string",
       "title": "Routing Fault"
+     },
+     "travel_condition": {
+      "type": "string",
+      "title": "Travel Condition"
      }
     },
     "type": "object",
     "required": [
      "enabled",
-     "routing_fault"
+     "routing_fault",
+     "travel_condition"
     ],
     "title": "DevControlsOut"
    },
@@ -3183,6 +3640,161 @@
     ],
     "title": "MapPoint"
    },
+   "MapPointOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "store",
+       "rider",
+       "delivery"
+      ],
+      "title": "Kind"
+     },
+     "lat": {
+      "type": "number",
+      "title": "Lat"
+     },
+     "lng": {
+      "type": "number",
+      "title": "Lng"
+     },
+     "label": {
+      "type": "string",
+      "title": "Label"
+     },
+     "status": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Status"
+     },
+     "name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Name"
+     },
+     "order_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Order Id"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "kind",
+     "lat",
+     "lng",
+     "label"
+    ],
+    "title": "MapPointOut"
+   },
+   "MapRouteOut": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "to_store",
+       "to_customer"
+      ],
+      "title": "Kind"
+     },
+     "order_id": {
+      "type": "string",
+      "title": "Order Id"
+     },
+     "available": {
+      "type": "boolean",
+      "title": "Available"
+     },
+     "source": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source"
+     },
+     "profile": {
+      "type": "string",
+      "title": "Profile"
+     },
+     "points": {
+      "items": {
+       "items": {
+        "type": "number"
+       },
+       "type": "array"
+      },
+      "type": "array",
+      "title": "Points"
+     },
+     "duration_s": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Duration S"
+     },
+     "distance_m": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Distance M"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "kind",
+     "order_id",
+     "available",
+     "source",
+     "profile",
+     "points",
+     "duration_s",
+     "distance_m"
+    ],
+    "title": "MapRouteOut"
+   },
    "Metrics": {
     "properties": {
      "active": {
@@ -3306,6 +3918,9 @@
       "type": "array",
       "title": "Breakers"
      },
+     "routing": {
+      "$ref": "#/components/schemas/RoutingStatusOut"
+     },
      "alerts": {
       "items": {
        "$ref": "#/components/schemas/AlertOut"
@@ -3328,6 +3943,7 @@
      "dead_letters",
      "outbox_unpublished",
      "breakers",
+     "routing",
      "alerts",
      "dev_controls"
     ],
@@ -4157,6 +4773,82 @@
     ],
     "title": "RiderRef"
    },
+   "RoadMapOut": {
+    "properties": {
+     "condition": {
+      "type": "string",
+      "title": "Condition"
+     },
+     "condition_version": {
+      "type": "integer",
+      "title": "Condition Version"
+     },
+     "profile": {
+      "type": "string",
+      "title": "Profile"
+     },
+     "attribution": {
+      "type": "string",
+      "title": "Attribution"
+     },
+     "note": {
+      "type": "string",
+      "title": "Note"
+     },
+     "points": {
+      "items": {
+       "$ref": "#/components/schemas/MapPointOut"
+      },
+      "type": "array",
+      "title": "Points"
+     },
+     "routes": {
+      "items": {
+       "$ref": "#/components/schemas/MapRouteOut"
+      },
+      "type": "array",
+      "title": "Routes"
+     },
+     "eta_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Eta At"
+     },
+     "eta_label": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Eta Label"
+     },
+     "routes_truncated": {
+      "type": "boolean",
+      "title": "Routes Truncated",
+      "default": false
+     }
+    },
+    "type": "object",
+    "required": [
+     "condition",
+     "condition_version",
+     "profile",
+     "attribution",
+     "note",
+     "points",
+     "routes"
+    ],
+    "title": "RoadMapOut"
+   },
    "RoutingFaultIn": {
     "properties": {
      "mode": {
@@ -4174,6 +4866,74 @@
      "mode"
     ],
     "title": "RoutingFaultIn"
+   },
+   "RoutingStatusOut": {
+    "properties": {
+     "mode": {
+      "type": "string",
+      "title": "Mode"
+     },
+     "condition": {
+      "type": "string",
+      "title": "Condition"
+     },
+     "condition_version": {
+      "type": "integer",
+      "title": "Condition Version"
+     },
+     "closure_version": {
+      "type": "integer",
+      "title": "Closure Version"
+     },
+     "condition_label": {
+      "type": "string",
+      "title": "Condition Label"
+     },
+     "data_versions": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "type": "object",
+      "title": "Data Versions"
+     },
+     "matrix_versions": {
+      "anyOf": [
+       {
+        "additionalProperties": {
+         "type": "string"
+        },
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Matrix Versions"
+     },
+     "map_source_osm_timestamp": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Map Source Osm Timestamp"
+     }
+    },
+    "type": "object",
+    "required": [
+     "mode",
+     "condition",
+     "condition_version",
+     "closure_version",
+     "condition_label",
+     "data_versions",
+     "matrix_versions",
+     "map_source_osm_timestamp"
+    ],
+    "title": "RoutingStatusOut"
    },
    "StoreLoad": {
     "properties": {
@@ -4542,6 +5302,25 @@
      "state"
     ],
     "title": "TimelineEntry"
+   },
+   "TravelConditionIn": {
+    "properties": {
+     "condition": {
+      "type": "string",
+      "enum": [
+       "DRY",
+       "LIGHT",
+       "HEAVY"
+      ],
+      "title": "Condition"
+     }
+    },
+    "type": "object",
+    "required": [
+     "condition"
+    ],
+    "title": "TravelConditionIn",
+    "description": "Routing preview only - not complete Rain Mode."
    },
    "ValidationError": {
     "properties": {

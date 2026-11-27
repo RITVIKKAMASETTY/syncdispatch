@@ -20,7 +20,6 @@ from app.adapters.db.models import (
     Rider,
     Store,
 )
-from app.adapters.routing.fake import TEMPORARY_LABEL
 from app.domain import safety_guard
 from app.domain.errors import NotFound
 from app.domain.states import (
@@ -84,6 +83,17 @@ def _assignments_for(session: Session, order_ids: list) -> dict:
     return out
 
 
+SOURCE_TEXT = {"live": "live road routing", "matrix": "saved road matrix", "cache": "cached road route"}
+
+
+def route_label(o: Order) -> str:
+    info = o.eta_info or {}
+    if not info.get("source"):
+        return "travel time unavailable"
+    cond = info.get("condition", "DRY").lower()
+    return f"{SOURCE_TEXT.get(info['source'], info['source'])}, {cond} conditions"
+
+
 def order_out(o: Order, store: Store | None, a_r: tuple | None, products: dict, picking: PickingTask | None,
               now: datetime) -> dict:
     a, r = a_r if a_r else (None, None)
@@ -99,7 +109,7 @@ def order_out(o: Order, store: Store | None, a_r: tuple | None, products: dict, 
                    "picked": i.picked} for i in o.items],
         "missing_item_mode": o.missing_item_mode, "missing_item_backup": o.missing_item_backup,
         "eta_at": _iso(o.eta_at), "eta_label": o.eta_label, "first_eta_at": _iso(o.first_eta_at),
-        "first_eta_label": o.first_eta_label, "route_label": TEMPORARY_LABEL,
+        "first_eta_label": o.first_eta_label, "route_label": route_label(o),
         "created_at": _iso(o.created_at), "delivered_at": _iso(o.delivered_at), "cancelled_at": _iso(o.cancelled_at),
         "cancel_reason": o.cancel_reason,
         "waiting_since": _iso(o.dispatch_waiting_since), "waiting_reason": o.dispatch_wait_reason,

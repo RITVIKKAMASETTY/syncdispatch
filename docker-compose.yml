@@ -52,6 +52,76 @@ services:
       retries: 30
     restart: unless-stopped
 
+  # ---- Step 2: road routing (OSRM, MLD). Datasets built by scripts/map.py build. ----
+  osrm-dry:
+    image: ${OSRM_IMAGE:-ghcr.io/project-osrm/osrm-backend:v26.11.0-arm64-debian@sha256:d0aca1e4183ddb2ec4af56a6b5bfc9a2c47acac2baf30b8a907e4a2e937160ce}
+    profiles: ["osrm"]
+    command: ["osrm-routed", "--algorithm", "mld", "--max-table-size", "${OSRM_MAX_TABLE_SIZE:-250}",
+              "--ip", "0.0.0.0", "--port", "5000", "/data/zone.osrm"]
+    volumes:
+      - ./data/osrm/dry:/data:ro
+    ports:
+      - "127.0.0.1:${OSRM_DRY_PORT:-5101}:5000"
+    healthcheck:
+      # the image has no curl/wget: ask OSRM for a real nearest-road answer over bash /dev/tcp
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/5000 && printf 'GET /nearest/v1/driving/77.5946,12.9716 HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q '\"code\":\"Ok\"' <&3"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  osrm-rain:
+    image: ${OSRM_IMAGE:-ghcr.io/project-osrm/osrm-backend:v26.11.0-arm64-debian@sha256:d0aca1e4183ddb2ec4af56a6b5bfc9a2c47acac2baf30b8a907e4a2e937160ce}
+    profiles: ["osrm"]
+    command: ["osrm-routed", "--algorithm", "mld", "--max-table-size", "${OSRM_MAX_TABLE_SIZE:-250}",
+              "--ip", "0.0.0.0", "--port", "5000", "/data/zone.osrm"]
+    volumes:
+      - ./data/osrm/rain:/data:ro
+    ports:
+      - "127.0.0.1:${OSRM_RAIN_PORT:-5102}:5000"
+    healthcheck:
+      # the image has no curl/wget: ask OSRM for a real nearest-road answer over bash /dev/tcp
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/5000 && printf 'GET /nearest/v1/driving/77.5946,12.9716 HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q '\"code\":\"Ok\"' <&3"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  # Separate OSRM copies for automated tests. Tests may stop ONLY these.
+  osrm-dry-test:
+    image: ${OSRM_IMAGE:-ghcr.io/project-osrm/osrm-backend:v26.11.0-arm64-debian@sha256:d0aca1e4183ddb2ec4af56a6b5bfc9a2c47acac2baf30b8a907e4a2e937160ce}
+    profiles: ["osrm-test"]
+    command: ["osrm-routed", "--algorithm", "mld", "--max-table-size", "${OSRM_MAX_TABLE_SIZE:-250}",
+              "--ip", "0.0.0.0", "--port", "5000", "/data/zone.osrm"]
+    volumes:
+      - ./data/osrm/dry:/data:ro
+    ports:
+      - "127.0.0.1:${TEST_OSRM_DRY_PORT:-5111}:5000"
+    healthcheck:
+      # the image has no curl/wget: ask OSRM for a real nearest-road answer over bash /dev/tcp
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/5000 && printf 'GET /nearest/v1/driving/77.5946,12.9716 HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q '\"code\":\"Ok\"' <&3"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  osrm-rain-test:
+    image: ${OSRM_IMAGE:-ghcr.io/project-osrm/osrm-backend:v26.11.0-arm64-debian@sha256:d0aca1e4183ddb2ec4af56a6b5bfc9a2c47acac2baf30b8a907e4a2e937160ce}
+    profiles: ["osrm-test"]
+    command: ["osrm-routed", "--algorithm", "mld", "--max-table-size", "${OSRM_MAX_TABLE_SIZE:-250}",
+              "--ip", "0.0.0.0", "--port", "5000", "/data/zone.osrm"]
+    volumes:
+      - ./data/osrm/rain:/data:ro
+    ports:
+      - "127.0.0.1:${TEST_OSRM_RAIN_PORT:-5112}:5000"
+    healthcheck:
+      # the image has no curl/wget: ask OSRM for a real nearest-road answer over bash /dev/tcp
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/5000 && printf 'GET /nearest/v1/driving/77.5946,12.9716 HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q '\"code\":\"Ok\"' <&3"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
 volumes:
   redis-data:
   redis-test-data:

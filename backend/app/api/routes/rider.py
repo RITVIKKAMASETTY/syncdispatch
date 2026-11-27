@@ -6,8 +6,8 @@ from sqlalchemy.orm import Session
 
 from app.api.auth import Principal, require
 from app.api.deps import get_ctx, get_session, idempotency_key, run_command
-from app.api.schemas import AcceptOut, ErrorResponse, RiderMe
-from app.services import queries, rider_ops
+from app.api.schemas import AcceptOut, ErrorResponse, RiderMe, RoadMapOut
+from app.services import map_views, queries, rider_ops
 
 router = APIRouter(prefix="/rider", tags=["rider"])
 rider = require("rider")
@@ -17,6 +17,12 @@ ERR = {404: {"model": ErrorResponse}, 409: {"model": ErrorResponse}}
 @router.get("/me", response_model=RiderMe)
 def me(p: Principal = Depends(rider), session: Session = Depends(get_session), ctx=Depends(get_ctx)):
     return queries.rider_me(session, ctx, p.subject)
+
+
+@router.get("/map", response_model=RoadMapOut)
+def rider_map(p: Principal = Depends(rider), session: Session = Depends(get_session), ctx=Depends(get_ctx)):
+    """Own offer / task only: planned route to the store, then to the customer."""
+    return map_views.rider_map(session, ctx, p.subject)
 
 
 def _cmd(request, ctx, p, key, body, action):

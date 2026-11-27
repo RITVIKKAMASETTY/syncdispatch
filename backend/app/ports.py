@@ -17,27 +17,61 @@ class Clock(Protocol):
 
 @dataclass(frozen=True)
 class GeoPoint:
+    """A location. Latitude first everywhere in HyperSpeed; only the OSRM adapter converts to lng,lat.
+    point_id names a known, road-snapped point (stores, customers, rider points, delivery points)."""
     lat: float
     lng: float
+    point_id: str | None = None
 
 
 @dataclass(frozen=True)
-class Route:
-    distance_km: float
+class RoadLeg:
+    """BASE road values (never adjusted for conditions) for one origin -> destination."""
     duration_s: float
-    provider: str
-    label: str
-    cached: bool = False
+    distance_m: float
+    source: str  # "live" | "matrix" | "cache"
+    data_version: str
+
+
+class NoRoute:
+    """A valid answer: the road network has no route (never confused with 'routing unavailable')."""
+    _inst = None
+
+    def __new__(cls):
+        if cls._inst is None:
+            cls._inst = super().__new__(cls)
+        return cls._inst
+
+    def __repr__(self) -> str:
+        return "NO_ROUTE"
+
+
+NO_ROUTE = NoRoute()
+
+# A table cell: RoadLeg, NO_ROUTE, or None (= no usable data: routing unavailable for that pair)
+Cell = "RoadLeg | NoRoute | None"
+
+
+@dataclass(frozen=True)
+class RouteShape:
+    coords: tuple[tuple[float, float], ...]  # (lat, lng) pairs
+    duration_s: float
+    distance_m: float
+    source: str  # "live" | "cache"
+    data_version: str
 
 
 class RoutingProvider(Protocol):
+    """Road routing for one base profile ("dry" or "rain")."""
     name: str
 
-    def settings_key(self) -> str:
-        """Identifies routing settings, used in the route cache key."""
+    def table(self, profile: str, origins: Sequence[GeoPoint], dests: Sequence[GeoPoint]) -> list[list[object]]:
+        """Rows = origins, columns = dests; each cell a RoadLeg or NO_ROUTE. Raises on unavailability."""
         ...
 
-    def route(self, origin: GeoPoint, dest: GeoPoint) -> Route: ...
+    def route(self, profile: str, a: GeoPoint, b: GeoPoint) -> "RouteShape | NoRoute": ...
+
+    def snap(self, profile: str, p: GeoPoint) -> tuple[GeoPoint, float]: ...
 
 
 @dataclass(frozen=True)
@@ -109,8 +143,9 @@ class EtaInput:
     picking_started_at: datetime | None
     packed: bool
     rider_arrival_s: float | None  # None = not assigned yet
-    travel_to_customer_s: float | None  # None = routing unavailable
+    travel_to_customer_s: float | None  # PLANNED (condition-adjusted); None = routing unavailable
     collected_at: datetime | None
+    handover_s: float | None = None  # condition-specific; None = estimator default
 
 
 @dataclass(frozen=True)

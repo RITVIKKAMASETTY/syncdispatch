@@ -9,7 +9,7 @@ from app.services import maintenance as M
 from app.workers.base import Heartbeat, SingletonLock
 from app.workers.runtime import boot, engine
 
-GROUPS = ((E.PICKING, E.STORE_GROUP), (E.DISPATCH, E.DISPATCH_GROUP))
+GROUPS = ((E.PICKING, E.STORE_GROUP), (E.DISPATCH, E.DISPATCH_GROUP), (E.WORLD, E.DISPATCH_GROUP))
 
 
 class Scheduler:

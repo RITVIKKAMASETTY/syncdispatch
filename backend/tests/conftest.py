@@ -25,6 +25,10 @@ os.environ["DATABASE_URL"] = os.environ.get("TEST_DATABASE_URL") or _env["TEST_D
 os.environ["REDIS_URL"] = os.environ.get("TEST_REDIS_URL") or _env["TEST_REDIS_URL"]
 os.environ.setdefault("RUN_ID", "test")
 os.environ["DEV_CONTROLS"] = "true"
+# road routing in tests: the TEST OSRM copies only (tests may stop these, never the demo ones)
+os.environ["OSRM_DRY_PORT"] = os.environ.get("TEST_OSRM_DRY_PORT") or _env.get("TEST_OSRM_DRY_PORT", "5111")
+os.environ["OSRM_RAIN_PORT"] = os.environ.get("TEST_OSRM_RAIN_PORT") or _env.get("TEST_OSRM_RAIN_PORT", "5112")
+os.environ.setdefault("ROUTING_MODE", "live")
 os.environ.setdefault("LOG_LEVEL", "WARNING")
 assert os.environ["DATABASE_URL"].rsplit("/", 1)[-1].endswith("_test"), "refusing to run tests on a non-test DB"
 assert os.environ["REDIS_URL"] != _env.get("REDIS_URL"), "refusing to run tests on the demo Redis"

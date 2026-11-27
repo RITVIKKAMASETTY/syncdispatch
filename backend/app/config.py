@@ -45,7 +45,24 @@ class Settings(BaseSettings):
     max_shift_minutes: int = 540
     caution_factor: float = 1.25
 
-    # routing (fake provider) and circuit breaker
+    # road routing (Step 2). live = OSRM with matrix/cache fallback; benchmark = matrices only, no network
+    routing_mode: str = "live"
+    osrm_dry_port: int = 5101
+    osrm_rain_port: int = 5102
+    osrm_host: str = "127.0.0.1"
+    osrm_http_timeout_s: float = 2.0
+    osrm_max_table_size: int = 250
+    map_dir: str = str(REPO_ROOT / "map")
+    data_dir: str = str(REPO_ROOT / "data")
+
+    # travel conditions: ASSUMED values (routing preview, not full Rain Mode)
+    travel_tod_windows: str = "08:00-11:00=1.3,17:00-21:00=1.4"
+    travel_light_multiplier: float = 1.2
+    travel_heavy_multiplier: float = 1.2
+    travel_heavy_extra_handover_s: float = 60.0
+    max_planning_speed_rain_kmh: float = 20.0
+
+    # fake straight-line routing (unit tests only) and circuit breaker
     routing_detour_factor: float = 1.3
     routing_speed_kmh: float = 20.0
     routing_timeout_ms: int = 300
@@ -76,6 +93,10 @@ class Settings(BaseSettings):
     # test-only fault injection: name of a consumer group that should crash
     # (os._exit) after committing but before XACK. Never set this in .env.
     hs_fault_crash_after_commit: str = Field(default="", alias="HS_FAULT_CRASH_AFTER_COMMIT")
+
+
+def osrm_urls(s: "Settings") -> dict[str, str]:
+    return {"dry": f"http://{s.osrm_host}:{s.osrm_dry_port}", "rain": f"http://{s.osrm_host}:{s.osrm_rain_port}"}
 
 
 @lru_cache

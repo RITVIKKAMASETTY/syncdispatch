@@ -10,6 +10,7 @@ import * as I from "../../shared/components/icons";
 import { useToast } from "../../shared/components/toast";
 import { Button, Chip, ErrorState, InlineError, Loading, Progress } from "../../shared/components/ui";
 import { useLive } from "../../shared/live/useLive";
+import { RoadMap, type RoadMapData } from "../../shared/map/RoadMap";
 import { duration, initials, riderLabel, riderTone, shortId } from "../../shared/util/format";
 
 export default function RiderApp() {
@@ -154,6 +155,7 @@ function RiderBody({ me }: { me: RiderMe }) {
 
       {me.offer && <OfferCard t={me.offer} />}
       {me.active && <ActiveTask t={me.active} />}
+      {(me.offer || me.active) && <TaskMap riderId={r.id} t={(me.active ?? me.offer)!} />}
       {!me.offer && !me.active && onDuty && r.status === "IDLE" && (
         <section className="card" style={{ textAlign: "center" }}>
           <div className="state" style={{ padding: 20 }}>
@@ -186,6 +188,22 @@ function RiderBody({ me }: { me: RiderMe }) {
         </section>
       )}
     </div>
+  );
+}
+
+function TaskMap({ riderId, t }: { riderId: string; t: Task }) {
+  const q = useQuery({
+    queryKey: ["rider", riderId, "map", t.assignment_id, t.status],
+    queryFn: () => api.get<RoadMapData>("/rider/map", "rider"),
+    placeholderData: (p) => p,
+  });
+  return (
+    <section className="card" data-testid="rider-map">
+      <div className="card-head"><h3>Planned route</h3><span className="tiny muted">your saved point · no live tracking</span></div>
+      {q.isPending && <Loading label="Loading map" />}
+      {q.isError && <ErrorState error={q.error} onRetry={() => q.refetch()} title="Map unavailable" />}
+      {q.data && <RoadMap role="rider" data={q.data} height={280} testId="road-map-rider" />}
+    </section>
   );
 }
 

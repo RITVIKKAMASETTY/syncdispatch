@@ -30,11 +30,14 @@ class Pipeline:
 
 
 def place(sf, ctx, customer="C01", location=None, items=None, mode="SEND_REST", backup=None):
+    """Same order as the API: road routing first (outside the transaction), then the stock transaction."""
+    loc = location or customer
+    prep = checkout.prepare(ctx, loc)
     with sf() as s, s.begin():
         o = checkout.place_order(s, ctx, customer, CheckoutInput(
-            location_id=location or customer,
+            location_id=loc,
             items=[CartLine(sku, qty) for sku, qty in (items or {}).items()],
-            missing_item_mode=mode, missing_item_backup=backup))
+            missing_item_mode=mode, missing_item_backup=backup), prep)
         return o.id, o.store_id
 
 

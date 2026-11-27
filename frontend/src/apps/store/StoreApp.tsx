@@ -9,6 +9,7 @@ import * as I from "../../shared/components/icons";
 import { useToast } from "../../shared/components/toast";
 import { Button, Chip, Empty, ErrorState, Loading, Progress } from "../../shared/components/ui";
 import { useLive } from "../../shared/live/useLive";
+import { RoadMap, type RoadMapData } from "../../shared/map/RoadMap";
 import { ago, assignmentLabel, clock, shortId, waitLabel } from "../../shared/util/format";
 
 export default function StoreApp() {
@@ -21,7 +22,7 @@ export default function StoreApp() {
 
 function StoreHome() {
   const s = useSession("store")!;
-  const [tab, setTab] = useState<"queue" | "stock">("queue");
+  const [tab, setTab] = useState<"queue" | "stock" | "map">("queue");
   const toast = useToast();
   const queueKey = ["store", s.subjectId, "queue"];
   const [flash, setFlash] = useState<Set<string>>(new Set());
@@ -32,7 +33,8 @@ function StoreHome() {
     snapshotKeys: [queueKey],
     versionsFrom: (get) =>
       ((get(queueKey) as StoreQueue | undefined)?.orders ?? []).map((o) => ({ entity_type: "order", entity_id: o.id, version: o.version })),
-    invalidate: (ev) => (ev.entity_type === "store_inventory" ? [["store", s.subjectId, "inventory"]] : [queueKey, ["store", s.subjectId, "inventory"]]),
+    invalidate: (ev) => (ev.entity_type === "store_inventory" ? [["store", s.subjectId, "inventory"]]
+      : [queueKey, ["store", s.subjectId, "inventory"], ["store", s.subjectId, "map"]]),
     onEvent: (ev) => {
       if (ev.type === "OrderConfirmed") toast(`New order ${shortId(String(ev.order_id))}`, "ok");
       if (ev.order_id) {
@@ -52,8 +54,11 @@ function StoreHome() {
       <div className="tabs">
         <button className={tab === "queue" ? "on" : ""} onClick={() => setTab("queue")}><I.Box size={16} /> Order queue</button>
         <button className={tab === "stock" ? "on" : ""} onClick={() => setTab("stock")} data-testid="tab-stock"><I.Store size={16} /> Stock</button>
+        <button className={tab === "map" ? "on" : ""} onClick={() => setTab("map")} data-testid="tab-map"><I.Map size={16} /> Map</button>
       </div>
-      {tab === "queue" ? <Queue storeId={s.subjectId} flash={flash} /> : <Stock storeId={s.subjectId} />}
+      {tab === "queue" && <Queue storeId={s.subjectId} flash={flash} />}
+      {tab === "stock" && <Stock storeId={s.subjectId} />}
+      {tab === "map" && <StoreMap storeId={s.subjectId} />}
     </Shell>
   );
 }
@@ -190,6 +195,30 @@ function PickRow({ o, itemId, storeId, name, qty, picked, sub }: {
       </span>
       <span className="qty">× {qty}</span>
     </label>
+  );
+}
+
+function StoreMap({ storeId }: { storeId: string }) {
+  const q = useQuery({ queryKey: ["store", storeId, "map"], queryFn: () => api.get<RoadMapData>("/store/map", "store"),
+    refetchInterval: 30_000, placeholderData: (p) => p });
+  if (q.isPending) return <Loading label="Loading map" />;
+  if (q.isError) return <ErrorState error={q.error} onRetry={() => q.refetch()} title="Map unavailable" />;
+  const riders = q.data.points.filter((p) => p.kind === "rider");
+  return (
+    <div className="stack">
+      <RoadMap role="store" data={q.data} height={460} testId="road-map-store" />
+      {riders.length === 0 ? <Empty title="No assigned riders right now" icon={<I.Bike size={24} />}>
+        Riders appear here at their saved or last-known point once an order from this store is assigned.</Empty> : (
+        <div className="table-wrap">
+          <table className="t">
+            <thead><tr><th>Rider</th><th>Task</th><th>Shown at</th></tr></thead>
+            <tbody>{riders.map((r) => (
+              <tr key={r.id}><td className="small"><b>{r.id}</b> {r.name}</td><td className="small">{(r.status ?? "").replace("_", " ").toLowerCase()}</td>
+                <td className="small muted">{r.label}</td></tr>))}</tbody>
+          </table>
+        </div>
+      )}
+    </div>
   );
 }
 

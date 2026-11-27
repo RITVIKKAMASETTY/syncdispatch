@@ -1,0 +1,14 @@
+{
+  "osrm": {
+    "image": "ghcr.io/project-osrm/osrm-backend:v26.11.0-arm64-debian",
+    "digest": "sha256:d0aca1e4183ddb2ec4af56a6b5bfc9a2c47acac2baf30b8a907e4a2e937160ce",
+    "version": "v26.11.0",
+    "max_table_size": 250
+  },
+  "osmium": {
+    "image": "hyperspeed-osmium:1.18.0-1",
+    "dockerfile": "tools/osmium/Dockerfile",
+    "base_digest": "debian@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0",
+    "package": "osmium-tool=1.18.0-1"
+  }
+}

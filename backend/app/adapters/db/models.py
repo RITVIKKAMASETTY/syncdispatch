@@ -36,6 +36,8 @@ class Store(Base):
     name: Mapped[str] = mapped_column(String(120))
     lat: Mapped[float] = mapped_column(Float)
     lng: Mapped[float] = mapped_column(Float)
+    orig_lat: Mapped[float | None] = mapped_column(Float)  # before road snap (Step 2)
+    orig_lng: Mapped[float | None] = mapped_column(Float)
     version: Mapped[int] = mapped_column(Integer, default=1)
 
 
@@ -46,6 +48,8 @@ class Customer(Base):
     area: Mapped[str] = mapped_column(String(120))
     lat: Mapped[float] = mapped_column(Float)
     lng: Mapped[float] = mapped_column(Float)
+    orig_lat: Mapped[float | None] = mapped_column(Float)  # before road snap (Step 2)
+    orig_lng: Mapped[float | None] = mapped_column(Float)
 
 
 class Product(Base):
@@ -104,6 +108,15 @@ class Order(Base):
     cancelled_at: Mapped[datetime | None] = mapped_column(TS)
     cancel_reason: Mapped[str | None] = mapped_column(String(120))
     trace_id: Mapped[str] = mapped_column(String(64))
+    # Step 2: road routing. BASE road values (not condition-adjusted) for both profiles, store -> customer.
+    delivery_point_id: Mapped[str | None] = mapped_column(String(16))
+    base_to_customer_dry_s: Mapped[float | None] = mapped_column(Float)
+    base_to_customer_rain_s: Mapped[float | None] = mapped_column(Float)
+    dist_to_customer_dry_m: Mapped[float | None] = mapped_column(Float)
+    dist_to_customer_rain_m: Mapped[float | None] = mapped_column(Float)
+    routing_info: Mapped[dict] = mapped_column(JSONB, default=dict)  # per profile: source, data_version
+    eta_info: Mapped[dict] = mapped_column(JSONB, default=dict)  # condition, versions, source, factor of current ETA
+    first_eta_info: Mapped[dict | None] = mapped_column(JSONB)  # same, frozen with the first ETA
     items: Mapped[list["OrderItem"]] = relationship(
         back_populates="order", order_by="OrderItem.sku", lazy="selectin"
     )
@@ -159,6 +172,8 @@ class Rider(Base):
     name: Mapped[str] = mapped_column(String(120))
     lat: Mapped[float] = mapped_column(Float)
     lng: Mapped[float] = mapped_column(Float)
+    orig_lat: Mapped[float | None] = mapped_column(Float)  # before road snap (Step 2)
+    orig_lng: Mapped[float | None] = mapped_column(Float)
     status: Mapped[str] = mapped_column(String(16), index=True)
     version: Mapped[int] = mapped_column(Integer, default=1)
     idle_since: Mapped[datetime | None] = mapped_column(TS)
@@ -168,6 +183,8 @@ class Rider(Base):
     segment_started_at: Mapped[datetime | None] = mapped_column(TS)
     break_required: Mapped[bool] = mapped_column(Boolean, default=False)
     updated_at: Mapped[datetime | None] = mapped_column(TS)
+    # Step 2: the rider's saved / last-known point (a known road point id). Not live GPS.
+    point_id: Mapped[str | None] = mapped_column(String(16))
 
 
 class Assignment(Base):
@@ -193,6 +210,15 @@ class Assignment(Base):
     completed_at: Mapped[datetime | None] = mapped_column(TS)
     ended_at: Mapped[datetime | None] = mapped_column(TS)
     end_reason: Mapped[str | None] = mapped_column(String(60))
+    # Step 2: base road values for both profiles (rider point -> store); store -> customer is on the order
+    base_to_store_dry_s: Mapped[float | None] = mapped_column(Float)
+    base_to_store_rain_s: Mapped[float | None] = mapped_column(Float)
+    dist_to_store_dry_m: Mapped[float | None] = mapped_column(Float)
+    dist_to_store_rain_m: Mapped[float | None] = mapped_column(Float)
+    rider_point_id: Mapped[str | None] = mapped_column(String(16))
+    condition: Mapped[str | None] = mapped_column(String(8))
+    condition_version: Mapped[int | None] = mapped_column(Integer)
+    routing_info: Mapped[dict] = mapped_column(JSONB, default=dict)
     __table_args__ = (
         Index("uq_assignments_active_rider", "rider_id", unique=True, postgresql_where=text(ACTIVE_ASSIGNMENT_SQL)),
         Index("uq_assignments_active_order", "order_id", unique=True, postgresql_where=text(ACTIVE_ASSIGNMENT_SQL)),
@@ -277,6 +303,35 @@ class RouteCache(Base):
     provider: Mapped[str] = mapped_column(String(40))
     label: Mapped[str] = mapped_column(String(60))
     created_at: Mapped[datetime] = mapped_column(TS)
+
+
+class RouteShapeCache(Base):
+    """Exact cached road geometry for display: same profile, data version, closure version and points."""
+    __tablename__ = "route_shapes"
+    key: Mapped[str] = mapped_column(String(240), primary_key=True)
+    profile: Mapped[str] = mapped_column(String(8))
+    data_version: Mapped[str] = mapped_column(String(80))
+    closure_version: Mapped[int] = mapped_column(Integer)
+    coords: Mapped[list] = mapped_column(JSONB)  # [[lat, lng], ...]
+    duration_s: Mapped[float] = mapped_column(Float)
+    distance_m: Mapped[float] = mapped_column(Float)
+    created_at: Mapped[datetime] = mapped_column(TS)
+
+
+class TravelCondition(Base):
+    """The one shared travel condition (routing preview). Row id is always 1. closure_version stays 0 in Step 2."""
+    __tablename__ = "travel_conditions"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    condition: Mapped[str] = mapped_column(String(8))
+    version: Mapped[int] = mapped_column(Integer)
+    closure_version: Mapped[int] = mapped_column(Integer, default=0)
+    updated_at: Mapped[datetime] = mapped_column(TS)
+    updated_by: Mapped[str] = mapped_column(String(80))
+    __table_args__ = (
+        CheckConstraint("id = 1", name="ck_travel_conditions_single_row"),
+        CheckConstraint("condition IN ('DRY','LIGHT','HEAVY')", name="ck_travel_conditions_condition"),
+        CheckConstraint("closure_version = 0", name="ck_travel_conditions_closure_v0"),
+    )
 
 
 class ProcessHeartbeat(Base):

@@ -38,6 +38,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/map/roads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Road Layer
+         * @description Local road base layer (GeoJSON from the clipped OSM zone). Any signed-in role. (c) OpenStreetMap contributors.
+         */
+        get: operations["road_layer_api_v1_map_roads_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/demo-subjects": {
         parameters: {
             query?: never;
@@ -141,6 +161,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/customer/orders/{order_id}/map": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Order Map
+         * @description Own order only: the store, the delivery point and the planned delivery route.
+         */
+        get: operations["order_map_api_v1_customer_orders__order_id__map_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/customer/orders/{order_id}/cancel": {
         parameters: {
             query?: never;
@@ -167,6 +207,26 @@ export interface paths {
         };
         /** Queue */
         get: operations["queue_api_v1_store_queue_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/store/map": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Store Map
+         * @description Own store only: assigned riders' saved / last-known points and their active routes.
+         */
+        get: operations["store_map_api_v1_store_map_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -252,6 +312,26 @@ export interface paths {
         };
         /** Me */
         get: operations["me_api_v1_rider_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/rider/map": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Rider Map
+         * @description Own offer / task only: planned route to the store, then to the customer.
+         */
+        get: operations["rider_map_api_v1_rider_map_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -447,6 +527,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ops/road-map": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Road Map
+         * @description Everything: stores, riders' saved / last-known points, active customer points and planned routes.
+         */
+        get: operations["road_map_api_v1_ops_road_map_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ops/orders/{order_id}": {
         parameters: {
             query?: never;
@@ -515,6 +615,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ops/dev/travel-condition": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Travel Condition
+         * @description Development only: ROUTING PREVIEW of travel conditions (DRY / LIGHT / HEAVY). Not complete Rain Mode.
+         *     Saved for all processes and published on world.events; ETAs and active trips are then re-planned.
+         */
+        post: operations["travel_condition_api_v1_ops_dev_travel_condition_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ops/dev/routing-fault": {
         parameters: {
             query?: never;
@@ -570,6 +691,8 @@ export interface components {
         BreakerOut: {
             /** Process */
             process: string;
+            /** Instance */
+            instance: string;
             /** State */
             state: string;
             /** Calls In Window */
@@ -578,10 +701,16 @@ export interface components {
             failures_in_window: number;
             /** Failure Rate */
             failure_rate: number;
-            /** Fallbacks */
-            fallbacks: number;
-            /** Unavailable */
-            unavailable: number;
+            /** Latency P50 Ms */
+            latency_p50_ms: number | null;
+            /** Latency P95 Ms */
+            latency_p95_ms: number | null;
+            /** Sources */
+            sources: {
+                [key: string]: number;
+            };
+            /** Last Error */
+            last_error: string | null;
         };
         /** CancelIn */
         CancelIn: {
@@ -640,6 +769,8 @@ export interface components {
             enabled: boolean;
             /** Routing Fault */
             routing_fault: string;
+            /** Travel Condition */
+            travel_condition: string;
         };
         /** ErrorBody */
         ErrorBody: {
@@ -790,6 +921,52 @@ export interface components {
              */
             store_id: string;
         };
+        /** MapPointOut */
+        MapPointOut: {
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "store" | "rider" | "delivery";
+            /** Lat */
+            lat: number;
+            /** Lng */
+            lng: number;
+            /** Label */
+            label: string;
+            /** Status */
+            status?: string | null;
+            /** Name */
+            name?: string | null;
+            /** Order Id */
+            order_id?: string | null;
+        };
+        /** MapRouteOut */
+        MapRouteOut: {
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "to_store" | "to_customer";
+            /** Order Id */
+            order_id: string;
+            /** Available */
+            available: boolean;
+            /** Source */
+            source: string | null;
+            /** Profile */
+            profile: string;
+            /** Points */
+            points: number[][];
+            /** Duration S */
+            duration_s: number | null;
+            /** Distance M */
+            distance_m: number | null;
+        };
         /** Metrics */
         Metrics: {
             /** Active */
@@ -837,6 +1014,7 @@ export interface components {
             outbox_unpublished: number;
             /** Breakers */
             breakers: components["schemas"]["BreakerOut"][];
+            routing: components["schemas"]["RoutingStatusOut"];
             /** Alerts */
             alerts: components["schemas"]["AlertOut"][];
             dev_controls: components["schemas"]["DevControlsOut"];
@@ -1085,6 +1263,32 @@ export interface components {
             /** Lng */
             lng: number;
         };
+        /** RoadMapOut */
+        RoadMapOut: {
+            /** Condition */
+            condition: string;
+            /** Condition Version */
+            condition_version: number;
+            /** Profile */
+            profile: string;
+            /** Attribution */
+            attribution: string;
+            /** Note */
+            note: string;
+            /** Points */
+            points: components["schemas"]["MapPointOut"][];
+            /** Routes */
+            routes: components["schemas"]["MapRouteOut"][];
+            /** Eta At */
+            eta_at?: string | null;
+            /** Eta Label */
+            eta_label?: string | null;
+            /**
+             * Routes Truncated
+             * @default false
+             */
+            routes_truncated: boolean;
+        };
         /** RoutingFaultIn */
         RoutingFaultIn: {
             /**
@@ -1092,6 +1296,29 @@ export interface components {
              * @enum {string}
              */
             mode: "none" | "fail" | "slow";
+        };
+        /** RoutingStatusOut */
+        RoutingStatusOut: {
+            /** Mode */
+            mode: string;
+            /** Condition */
+            condition: string;
+            /** Condition Version */
+            condition_version: number;
+            /** Closure Version */
+            closure_version: number;
+            /** Condition Label */
+            condition_label: string;
+            /** Data Versions */
+            data_versions: {
+                [key: string]: string;
+            };
+            /** Matrix Versions */
+            matrix_versions: {
+                [key: string]: string;
+            } | null;
+            /** Map Source Osm Timestamp */
+            map_source_osm_timestamp: string | null;
         };
         /** StoreLoad */
         StoreLoad: {
@@ -1222,6 +1449,17 @@ export interface components {
              */
             state: "done" | "current" | "pending" | "skipped" | "cancelled";
         };
+        /**
+         * TravelConditionIn
+         * @description Routing preview only - not complete Rain Mode.
+         */
+        TravelConditionIn: {
+            /**
+             * Condition
+             * @enum {string}
+             */
+            condition: "DRY" | "LIGHT" | "HEAVY";
+        };
         /** ValidationError */
         ValidationError: {
             /** Location */
@@ -1312,6 +1550,55 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthOut"];
+                };
+            };
+        };
+    };
+    road_layer_api_v1_map_roads_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -1590,6 +1877,66 @@ export interface operations {
             };
         };
     };
+    order_map_api_v1_customer_orders__order_id__map_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoadMapOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     cancel_api_v1_customer_orders__order_id__cancel_post: {
         parameters: {
             query?: never;
@@ -1673,6 +2020,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StoreQueue"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    store_map_api_v1_store_map_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoadMapOut"];
                 };
             };
             /** @description Validation Error */
@@ -1901,6 +2279,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RiderMe"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    rider_map_api_v1_rider_map_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoadMapOut"];
                 };
             };
             /** @description Validation Error */
@@ -2436,6 +2845,37 @@ export interface operations {
             };
         };
     };
+    road_map_api_v1_ops_road_map_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoadMapOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     order_api_v1_ops_orders__order_id__get: {
         parameters: {
             query?: never;
@@ -2605,6 +3045,69 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OkOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    travel_condition_api_v1_ops_dev_travel_condition_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TravelConditionIn"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

@@ -30,6 +30,7 @@ class TripPlan:
     to_customer_s: float
     handover_s: float
     orders: int = 1
+    speed_cap_kmh: float | None = None  # condition-specific planning cap (dry/light 30, heavy 20)
 
     @property
     def estimate_s(self) -> float:
@@ -79,9 +80,12 @@ def _check(limits, ledger, trip, now, *, phase) -> GuardDecision:
     if trip.orders > limits.max_orders_per_trip:
         reasons.append("too_many_orders_per_trip")
 
+    cap = limits.max_planning_speed_kmh
+    if trip.speed_cap_kmh is not None:
+        cap = min(cap, trip.speed_cap_kmh)
     if trip.moving_s > 0:
         implied_kmh = trip.distance_km / (trip.moving_s / 3600.0)
-        if implied_kmh > limits.max_planning_speed_kmh + 1e-9:
+        if implied_kmh > cap + 1e-9:
             reasons.append("plan_exceeds_max_speed")
     elif trip.distance_km > 0:
         reasons.append("plan_exceeds_max_speed")

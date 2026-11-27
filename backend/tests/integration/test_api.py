@@ -7,7 +7,7 @@ from sqlalchemy import func, select
 
 from app.adapters.db.models import Alert, Assignment, Order
 from app.api.main import app
-from tests.conftest import common_sku, new_key, set_stock
+from tests.conftest import common_sku, new_key, set_stock, stock
 from tests.helpers import Pipeline
 
 
@@ -155,27 +155,37 @@ def test_14_websocket_scopes(client, sf):
         assert ws.receive_json()["type"] == "ready"
 
 
-def test_13_no_cached_route_holds_assignment_and_alerts(client, sf, redis_bus):
+def test_13_and_step2_8_fallback_then_no_data_holds_assignment(client, sf, redis_bus):
+    """Step 2: live routing forced down -> matching matrix supplies travel time (ETA says so).
+    Matrix also missing and no matching cache -> checkout reserves nothing (503) and dispatch holds the
+    existing order with an alert (required test 8: no new assignment without live or matching saved data)."""
     sku = stocked(sf)
     ctx = app.state.ctx
     ops, rider = login(client, "ops", "ops"), login(client, "rider", "R09")
     post(client, "/api/v1/rider/duty/on", rider)
     assert post(client, "/api/v1/ops/dev/routing-fault", ops, {"mode": "fail"}).status_code == 200
+    saved_matrix = ctx.routing.matrix
     try:
         o = post(client, "/api/v1/customer/orders", login(client, "customer", "C11"),
                  {"location_id": "C11", "items": [{"sku": sku, "qty": 1}], "missing_item_mode": "SEND_REST"})
-        assert o.status_code == 201, o.text  # the order is still saved
-        assert o.json()["eta_label"] == "unavailable" and o.json()["eta_at"] is None
+        assert o.status_code == 201, o.text
+        assert o.json()["eta_at"] is not None and o.json()["route_label"].startswith("saved road matrix")
+        ctx.routing.matrix = None  # no matching saved matrix any more; nothing cached for these pairs
+        before = stock(sf, "S1", sku), stock(sf, "S2", sku), stock(sf, "S3", sku)
+        r = post(client, "/api/v1/customer/orders", login(client, "customer", "C12"),
+                 {"location_id": "C12", "items": [{"sku": sku, "qty": 1}], "missing_item_mode": "SEND_REST"})
+        assert r.status_code == 503 and r.json()["error"]["code"] == "ROUTING_UNAVAILABLE"
+        assert (stock(sf, "S1", sku), stock(sf, "S2", sku), stock(sf, "S3", sku)) == before  # nothing reserved
         drain(redis_bus)
         with ctx.session_factory() as s:
             order = s.get(Order, __import__("uuid").UUID(o.json()["id"]))
             assert order.dispatch_wait_reason == "ROUTING_UNAVAILABLE"
             assert s.execute(select(func.count()).select_from(Assignment)).scalar() == 0
-            kinds = set(s.execute(select(Alert.kind)).scalars())
-            assert {"routing_unavailable", "assignment_held_routing"} <= kinds
+            assert "assignment_held_routing" in set(s.execute(select(Alert.kind)).scalars())
         h = client.get("/api/v1/ops/health", headers=ops).json()
-        assert h["dev_controls"]["routing_fault"] == "fail"
+        assert h["dev_controls"]["routing_fault"] == "fail" and h["routing"]["condition"] == "DRY"
     finally:
+        ctx.routing.matrix = saved_matrix
         post(client, "/api/v1/ops/dev/routing-fault", ops, {"mode": "none"})
 
 

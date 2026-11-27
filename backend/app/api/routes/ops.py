@@ -12,11 +12,13 @@ from sqlalchemy.orm import Session
 from app.adapters.db.models import Alert, DevControl, Order, ProcessHeartbeat
 from app.api.auth import Principal, require
 from app.api.deps import get_ctx, get_session, idempotency_key, run_command
-from app.api.schemas import CancelIn, ErrorResponse, OkOut, OpsHealth, OpsMap, OpsOverview, OrderOut, RoutingFaultIn
+from app.api.schemas import (CancelIn, ErrorResponse, OkOut, OpsHealth, OpsMap, OpsOverview, OrderOut,
+                             RoadMapOut, RoutingFaultIn, TravelConditionIn)
 from app.domain import events as E
 from app.domain.errors import NotFound
-from app.services import cancellation, queries
+from app.services import cancellation, map_views, queries
 from app.services.common import audit
+from app.services.travel import current_condition, set_condition
 
 router = APIRouter(prefix="/ops", tags=["ops"])
 ops = require("ops")
@@ -31,6 +33,12 @@ def overview(_: Principal = Depends(ops), session: Session = Depends(get_session
 @router.get("/map", response_model=OpsMap)
 def map_view(_: Principal = Depends(ops), session: Session = Depends(get_session)):
     return queries.ops_map(session)
+
+
+@router.get("/road-map", response_model=RoadMapOut)
+def road_map(_: Principal = Depends(ops), session: Session = Depends(get_session), ctx=Depends(get_ctx)):
+    """Everything: stores, riders' saved / last-known points, active customer points and planned routes."""
+    return map_views.ops_road_map(session, ctx)
 
 
 @router.get("/orders/{order_id}", response_model=OrderOut, responses=ERR)
@@ -58,12 +66,17 @@ def health(request: Request, _: Principal = Depends(ops), session: Session = Dep
         procs.append({"process_id": hb.process_id, "name": hb.name, "pid": hb.pid, "started_at": hb.started_at.isoformat(),
                       "last_beat_at": hb.last_beat_at.isoformat(), "age_s": round(age, 1), "healthy": age <= stale,
                       "info": hb.info or {}})
-        b = (hb.info or {}).get("breaker")
-        if b and age <= stale:
-            breakers.append({"process": hb.process_id, "state": b.get("state", "?"),
-                             "calls_in_window": b.get("calls_in_window", 0), "failures_in_window": b.get("failures_in_window", 0),
-                             "failure_rate": b.get("failure_rate", 0.0), "fallbacks": b.get("fallbacks", 0),
-                             "unavailable": b.get("unavailable", 0)})
+        rt = (hb.info or {}).get("routing")
+        if rt and age <= stale:
+            for inst, d in rt.get("instances", {}).items():
+                b = d.get("breaker", {})
+                breakers.append({"process": hb.process_id, "instance": inst, "state": b.get("state", "?"),
+                                 "calls_in_window": b.get("calls_in_window", 0),
+                                 "failures_in_window": b.get("failures_in_window", 0),
+                                 "failure_rate": b.get("failure_rate", 0.0),
+                                 "latency_p50_ms": d.get("latency_ms", {}).get("p50"),
+                                 "latency_p95_ms": d.get("latency_ms", {}).get("p95"),
+                                 "sources": d.get("sources", {}), "last_error": d.get("last_error")})
     r = request.app.state.redis
     redis_ok, streams, dlq = True, [], []
     try:
@@ -81,11 +94,26 @@ def health(request: Request, _: Principal = Depends(ops), session: Session = Dep
         redis_ok = False
     c = queries.counts_for_health(session)
     fault = session.get(DevControl, "routing_fault")
+    state = current_condition(session)
+    snap = ctx.routing.snapshot()
+    manifest_ts = None
+    try:
+        import json
+        from pathlib import Path
+        manifest_ts = json.loads((Path(ctx.settings.map_dir) / "manifest.json").read_text())["clipped"].get(
+            "source_osm_timestamp")
+    except Exception:
+        pass
     return {
         "generated_at": now.isoformat(), "db_ok": True, "redis_ok": redis_ok, "processes": procs,
         "streams": streams, "dlq": dlq, "dead_letters": c["dead_letters"], "outbox_unpublished": c["outbox_unpublished"],
         "breakers": breakers, "alerts": queries.open_alerts(session),
-        "dev_controls": {"enabled": ctx.settings.dev_controls, "routing_fault": fault.value if fault else "none"},
+        "routing": {"mode": snap["mode"], "condition": state.condition, "condition_version": state.version,
+                    "closure_version": state.closure_version, "condition_label": "routing preview",
+                    "data_versions": {k: v["data_version"] for k, v in snap["instances"].items()},
+                    "matrix_versions": snap["matrix"], "map_source_osm_timestamp": manifest_ts},
+        "dev_controls": {"enabled": ctx.settings.dev_controls, "routing_fault": fault.value if fault else "none",
+                         "travel_condition": state.condition},
     }
 
 
@@ -120,6 +148,23 @@ def resolve_alert(alert_id: int, request: Request, p: Principal = Depends(ops), 
             a.resolved_at = c.clock.now()
         return {"ok": True}
     return run_command(request, ctx, p, key, {"alert_id": alert_id}, fn)
+
+
+@router.post("/dev/travel-condition", response_model=OkOut, responses=ERR)
+def travel_condition(body: TravelConditionIn, request: Request, p: Principal = Depends(ops),
+                     key: str = Depends(idempotency_key), ctx=Depends(get_ctx)):
+    """Development only: ROUTING PREVIEW of travel conditions (DRY / LIGHT / HEAVY). Not complete Rain Mode.
+    Saved for all processes and published on world.events; ETAs and active trips are then re-planned."""
+    if not ctx.settings.dev_controls:
+        raise HTTPException(403, detail={"code": "DEV_CONTROLS_DISABLED",
+                                         "message": "Development controls are disabled (set DEV_CONTROLS=true in .env)."})
+
+    def fn(s, c):
+        st = set_condition(s, c, body.condition, p.key)
+        audit(s, c, p.key, "dev.travel_condition", "travel_condition", "1", {"condition": st.condition,
+                                                                             "version": st.version})
+        return {"ok": True}
+    return run_command(request, ctx, p, key, body.model_dump(), fn)
 
 
 @router.post("/dev/routing-fault", response_model=OkOut, responses=ERR)
