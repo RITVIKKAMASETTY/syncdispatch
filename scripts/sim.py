@@ -275,7 +275,7 @@ def cmd_ablation():
 
 def cmd_freeze_evaluation():
     from app.sim.evaluation import freeze
-    rec = freeze(arg("--policy", "smart"), arg("--scenarios", "S1,S2,S3,S4,S5").split(","),
+    rec = freeze(arg("--policy", "smart"), arg("--scenarios", "S1,S2,S3,S4,S5,S6").split(","),
                  seeds_arg(arg("--seeds", "1000-1009")), arg("--approved-by", "unspecified"))
     print(json.dumps({k: rec[k] for k in ("policy", "scenarios", "seeds", "commit", "code_sha256")}, indent=1))
     print("frozen: sim/evaluation-freeze.json (commit it before running evaluate)")
