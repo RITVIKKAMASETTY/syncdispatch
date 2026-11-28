@@ -292,7 +292,10 @@ def cmd_evaluate():
     if folder.exists():
         raise SystemExit(f"{folder.relative_to(ROOT)} exists: results are never overwritten (use --rerun or a new --label)")
     folder.mkdir(parents=True)
-    a, b = _pairs("baseline", rec["policy"], rec["scenarios"], rec["seeds"], int(arg("--jobs", 4)), final=True,
+    scen = arg("--scenarios", ",".join(rec["scenarios"])).split(",")
+    if not set(scen) <= set(rec["scenarios"]):
+        raise SystemExit(f"--scenarios must be a subset of the frozen scenarios {rec['scenarios']}")
+    a, b = _pairs("baseline", rec["policy"], scen, rec["seeds"], int(arg("--jobs", 4)), final=True,
                   out_root=str(folder / "runs"))
     comp = paired(a, b)
     (folder / "freeze.json").write_text(json.dumps(rec, indent=1))

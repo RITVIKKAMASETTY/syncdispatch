@@ -1,6 +1,7 @@
-# Step 4 frozen evaluation plan (DRAFT: awaiting user approval)
+# Step 4 frozen evaluation plan (APPROVED by the user on 2026-11-28)
 
-Nothing in this plan has been run. The final-evaluation seeds 1000–1009 have never been used or inspected.
+Approved before the final-evaluation seeds 1000–1009 were used or inspected. S1–S5 are evaluated in one
+run (`--label final`), S6 separately (`--label s6 --scenarios S6`).
 
 ## What is frozen before opening the final seeds
 
