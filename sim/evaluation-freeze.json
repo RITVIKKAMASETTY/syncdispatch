@@ -1,0 +1,41 @@
+{
+ "policy": "smart",
+ "baseline": "baseline",
+ "scenarios": [
+  "S1",
+  "S2",
+  "S3",
+  "S4",
+  "S5"
+ ],
+ "seeds": [
+  1000,
+  1001,
+  1002,
+  1003,
+  1004,
+  1005,
+  1006,
+  1007,
+  1008,
+  1009
+ ],
+ "primary_scenario": "S3",
+ "commit": "e114f465634ac11c5b9d68f37f4fd21aa3253e88",
+ "approved_by": "User (approved the plan on 2026-11-28)",
+ "files": {
+  "sim/config.json": "4fed739ab83ff6dd66142999ccb61a3ad6d069a8de3bdfbc5e9ad1b9505f1ee2",
+  "sim/smart-dispatch.json": "eba3e7c1c1199846e656cf488fee00ba1c7f86ecf1e3fb3df843ce6f14dfa34d",
+  "sim/frozen-baseline.json": "66030bebafa5a58f7f525ec23a4b40c7412bebdc45a97da74bd5485fcc282c00",
+  "sim/evaluation-plan.md": "2810925e49b5f06b53d0beb1cca397dfb1f42054be4f21aa598fd77eae96f2bb",
+  "map/manifest.json": "4213a6b83a95a4cab53d5c0c0a583c91a59438383f0c25ed322a41cfea66acd2",
+  "backend/requirements.lock": "1c82ce71397ab935e2f150d827c4ddf143edae86b4d445d10fe9a9fb69111368",
+  "backend/requirements-dev.lock": "6b863fcfff46dc9704994b6091d0a9d286490ad4f271c9c4a2825135b33cd7d5",
+  "frontend/package-lock.json": "47a71feb691b214050c4eb2f913f56df62e95321e24490a26e64f1407d192247"
+ },
+ "code_sha256": "960317945ce563929d51df000cdfd6d6435c54005cb2cae6ecc97a5b88915bfa",
+ "matrices": {
+  "dry": "065fa49c75a6ca6fe2495f3e44d4cc49b2266d9dfc7b47acf4f9c8cdbab3271c",
+  "rain": "427820b4fda3b355ef9ef1e83c35ecc949d29137ad350dd9ade96975bee8ee91"
+ }
+}
