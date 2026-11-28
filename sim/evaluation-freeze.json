@@ -6,7 +6,8 @@
   "S2",
   "S3",
   "S4",
-  "S5"
+  "S5",
+  "S6"
  ],
  "seeds": [
   1000,
@@ -21,7 +22,7 @@
   1009
  ],
  "primary_scenario": "S3",
- "commit": "e114f465634ac11c5b9d68f37f4fd21aa3253e88",
+ "commit": "74f2c84fde53aac83d3dba785fff10c907a452a7",
  "approved_by": "User (approved the plan on 2026-11-28)",
  "files": {
   "sim/config.json": "4fed739ab83ff6dd66142999ccb61a3ad6d069a8de3bdfbc5e9ad1b9505f1ee2",
@@ -33,7 +34,7 @@
   "backend/requirements-dev.lock": "6b863fcfff46dc9704994b6091d0a9d286490ad4f271c9c4a2825135b33cd7d5",
   "frontend/package-lock.json": "47a71feb691b214050c4eb2f913f56df62e95321e24490a26e64f1407d192247"
  },
- "code_sha256": "960317945ce563929d51df000cdfd6d6435c54005cb2cae6ecc97a5b88915bfa",
+ "code_sha256": "6bf8b2a2c4b10f229c40bdd982a2688eacbf63200e23cc9f22292fa5ee033d68",
  "matrices": {
   "dry": "065fa49c75a6ca6fe2495f3e44d4cc49b2266d9dfc7b47acf4f9c8cdbab3271c",
   "rain": "427820b4fda3b355ef9ef1e83c35ecc949d29137ad350dd9ade96975bee8ee91"
