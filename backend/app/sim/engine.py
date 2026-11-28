@@ -43,6 +43,8 @@ from app.sim.memory import MemoryAssignmentBook, MemoryStockLedger
 from app.sim.policies import CandidateView, OrderView, PolicyView
 from app.sim.rng import clipped_lognormal, stream
 from app.sim.tape import Tape, planned_pick_s
+from app.domain import dispatch_plan as dpl
+from app.domain.store_selection import RoadTimeStoreSelection, StoreCandidate
 
 SEVERITY = {"DRY": 0, "LIGHT": 1, "HEAVY": 2}
 FINAL = {"DELIVERED", "REFUSED_STOCK", "REFUSED_CAPACITY", "CANCELLED"}
@@ -177,6 +179,17 @@ class Engine:
         self._dispatch_pending = False
         self.max_active = (0, 0.0)
         self.roads = RoadLookup(matrix, self.stores)
+        # Step 4: a planning-cycle policy (SmartDispatchPolicy) and/or a different store choice. The baseline has
+        # neither, so its code paths below are exactly the Step 3 ones.
+        self.cycle = bool(getattr(policy, "cycle", False))
+        sp = getattr(policy, "store_policy", None)
+        self.store_policy = None if sp is None or isinstance(sp, RoadTimeStoreSelection) else sp
+        self.smart_cfg = getattr(policy, "cfg", None) or {}
+        self.explanations: dict[str, dict] = {}
+        self.trip_size: dict[str, int] = {}
+        self.excluded: dict[str, set] = {}
+        self._seen: set[str] = set()
+        self.cycle_stats = {"cycles": 0, "max_compute_s": 0.0, "splits": {}, "rain_alerts": 0}
 
     # ------------------------------------------------------------------ helpers
     def log(self, _type: str, **data) -> None:
@@ -225,6 +238,8 @@ class Engine:
         env.process(self._feed_weather())
         env.process(self._picker_windows())
         env.process(self._sweeper())
+        if self.cycle:
+            env.process(self._cycle_timer())
         env.run(until=tape.hard_stop_s)
         self._finish()
 
@@ -309,7 +324,7 @@ class Engine:
         eligible = [x for x in ranked if x.store_id in fillable]
         if not eligible:
             return self._final(o, "REFUSED_STOCK", reason="no single store can reserve the whole cart")
-        store = eligible[0].store_id
+        store = eligible[0].store_id if self.store_policy is None else self._choose_store(o, eligible, prof)
         decision, trip = self._capacity(o, store)
         o.capacity = {"outcome": decision.outcome.value, "load": decision.load, "reasons": list(decision.reasons),
                       "quoted_eta_s": decision.quoted_eta_s, "feasible_rider": decision.feasible_rider,
@@ -498,7 +513,7 @@ class Engine:
     def request_dispatch(self) -> None:
         if not self._dispatch_pending:
             self._dispatch_pending = True
-            self.env.process(self._dispatch_pass())
+            self.env.process(self._plan_cycle() if self.cycle else self._dispatch_pass())
 
     def _pick_remaining_est(self, o: SimOrder) -> float:
         if o.status in (OrderStatus.PACKED.value, OrderStatus.PICKED_UP.value):
@@ -672,3 +687,219 @@ def make_engine_config(cfg: dict, limits: SafetyLimits, rules: TravelRules) -> E
     return EngineConfig(limits=limits, rules=rules, travel=cfg["travel"], cfg=cfg,
                         capacity=cap.CapacityRules(window_s=c["window_s"], accept_max=c["accept_max"],
                                                    warn_max=c["warn_max"], max_quote_s=c["max_quote_s"]))
+
+
+# ====================================================================== Step 4: planning-cycle policies
+def _engine_step4():
+    """Methods used only by planning-cycle policies / the Step 4 store choice (the baseline never calls them)."""
+
+    def _choose_store(self, o, eligible, prof):
+        """Step 4 store choice among stores that can reserve the whole cart (shared rule in domain.store_selection)."""
+        snaps = self._rider_snaps()
+        handover = self.ec.rules.handover_s(self.cond)
+        cands = []
+        for x in eligible:
+            arr = None
+            for r in snaps:
+                b = (0.0, 0.0) if r.location == x.store_id else self.base(prof, r.location, x.store_id)
+                if b is not None:
+                    a = r.free_in_s + (self.planned(b[0], t=self.env.now + r.free_in_s) if b[0] else 0.0)
+                    arr = a if arr is None else min(arr, a)
+            cands.append(StoreCandidate(x.store_id, x.planned_s, x.distance_m, self._pick_ready_est(x.store_id, o),
+                                        arr, handover))
+        return self.store_policy.rank(cands)[0].store_id
+
+    def _rider_snaps(self):
+        now = self.env.now
+        window = self.smart_cfg.get("planning_window_s", 600)
+        out = []
+        for r in sorted(self.riders.values(), key=lambda x: x.id):
+            if r.ended or r.ledger is None or r.status == RiderStatus.OFF_DUTY or now >= r.shift_end:
+                continue
+            if r.status == RiderStatus.IDLE and r.proc is None:
+                free, loc, idle = 0.0, r.point, True
+            elif r.status in (RiderStatus.BUSY, RiderStatus.RETURNING):
+                left = r.free_at_t - now
+                free, loc, idle = (left if left > 0 else 60.0), r.next_free_point, False  # overrunning: +1 min
+            elif r.status == RiderStatus.ON_BREAK and r.break_end_t is not None:
+                free, loc, idle = max(0.0, r.break_end_t - now), r.point, False
+            else:
+                continue
+            if free > window:
+                continue
+            on = now - (r.on_t if r.on_t is not None else now)
+            busy = sum(r.time[k] for k in ("to_store", "wait", "delivery", "handover", "return"))
+            share = min(1.0, busy / on) if on > 60 else 0.5
+            out.append(dpl.RiderSnap(r.id, free, loc, idle, r.ledger, self.dt(r.shift_end), share, r.break_after))
+        return out
+
+    def _order_snaps(self):
+        now = self.env.now
+        out = []
+        for o in self.waiting:
+            if o.status == OrderStatus.PACKED.value:
+                ready, packed_for = 0.0, now - o.packed_t
+            else:
+                ready, packed_for = max(30.0, self._pick_remaining_est(o)), None  # never read the hidden finish
+            out.append(dpl.OrderSnap(o.id, o.store, o.point, now - o.t, ready, packed_for,
+                                     frozenset(self.excluded.get(o.id, ()))))
+        return out
+
+    def _cycle_timer(self):
+        every = self.smart_cfg.get("cycle_timer_s", 5)
+        while True:
+            yield self.env.timeout(every)
+            if self.waiting:
+                self.request_dispatch()
+
+    def _plan_cycle(self):
+        from app.sim.smart_policy import PlanView
+        yield self.env.timeout(0)
+        self._dispatch_pending = False
+        if not self.waiting:
+            return
+        t0 = wallclock.perf_counter()
+        ctx = dpl.PlanCtx(self.dt(), self.cond, self.ec.rules, self.ec.limits, self.ec.cfg["metrics"]["service_window_s"],
+                          self.roads.leg, self.roads.return_leg, self.ec.break_policy)
+        res = self.policy.plan(PlanView(ctx, tuple(self._order_snaps()), tuple(self._rider_snaps()), self.env.now))
+        compute = wallclock.perf_counter() - t0
+        self.cycle_stats["cycles"] += 1
+        self.cycle_stats["max_compute_s"] = max(self.cycle_stats["max_compute_s"], compute)
+        offered = {x for off in res.offers for x in off.orders}
+        for oid in res.considered:  # first decision per order (offer or recorded deliberate wait), and each offer
+            if oid not in self._seen or oid in offered:
+                self._seen.add(oid)
+                self.latency.append((self.env.now, oid, compute, 0.0))
+        for off in res.offers:
+            self._assign_trip(off)
+
+    def _assign_trip(self, off):
+        r = self.riders[off.rider_id]
+        os_ = [self.orders[x] for x in off.orders]
+        if r.status != RiderStatus.IDLE or r.proc is not None or r.ended or any(o not in self.waiting for o in os_):
+            return  # state changed inside the cycle: the next cycle plans again
+        plan = off.calc.plan
+        dec = safety_guard.check(self.ec.limits, r.ledger, plan, self.dt(), phase="offer",
+                                 available_until=self.dt(r.shift_end))
+        if not dec.allowed:
+            return
+        trip = f"T-{os_[0].id}"
+        for o in os_:
+            self.book.open(f"A-{o.id}", o.id, r.id, trip_id=trip)  # shared contract: one trip per rider
+            self.waiting.remove(o)
+        self._set_status(r, RiderStatus.BUSY, "offer")
+        pd = {k: getattr(plan, k) for k in ("to_store_s", "wait_at_store_s", "to_customer_s", "handover_s",
+                                            "return_s", "distance_km", "return_km")}
+        for o in os_:
+            o.assignment, o.rider, o.offer_t = f"A-{o.id}", r.id, (o.offer_t if o.offer_t is not None else self.env.now)
+            self.trip_size[o.id] = len(os_)
+            self.explanations[o.id] = off.explanation
+            self.log("OFFER", assignment=o.assignment, order=o.id, rider=r.id, cautious_s=round(dec.cautious_trip_s, 3),
+                     plan=pd, cap_kmh=plan.speed_cap_kmh, condition=self.cond, trip=trip, orders=list(off.orders),
+                     store=o.store)
+        recheck = safety_guard.check(self.ec.limits, r.ledger, plan, self.dt(), phase="accept",
+                                     available_until=self.dt(r.shift_end))
+        if not recheck.allowed:
+            for o in reversed(os_):
+                self.book.close(o.assignment)
+                self.log("ACCEPT_BLOCKED", assignment=o.assignment, reasons=list(recheck.reasons))
+                self.excluded.setdefault(o.id, set()).add(r.id)
+                o.assignment = o.rider = None
+                self.waiting.appendleft(o)
+            self._set_status(r, RiderStatus.IDLE, "accept_blocked")
+            return
+        for o in os_:
+            assignment_transition("OFFERED", "ACCEPTED")
+            self.log("ACCEPT", assignment=o.assignment, order=o.id, rider=r.id)
+        ret = self.return_target(os_[-1].point)
+        r.order, r.free_at_t = os_[0].id, self.env.now + plan.estimate_s
+        r.next_free_point = ret.store_id if ret else os_[0].store
+        r.proc = self.env.process(self._trip_multi(r, os_, trip))
+
+    def _unassign(self, o, reason: str) -> None:
+        """Split a pair BEFORE collection: this order goes back to waiting and is planned again (safely)."""
+        self.book.close(o.assignment)
+        self.log("UNASSIGN", assignment=o.assignment, order=o.id, rider=o.rider, reason=reason)
+        self.cycle_stats["splits"][reason] = self.cycle_stats["splits"].get(reason, 0) + 1
+        o.assignment = o.rider = None
+        self.trip_size[o.id] = 1
+        self.waiting.appendleft(o)
+        self.request_dispatch()
+
+    def _trip_multi(self, r, orders, trip):
+        env = self.env
+        store = orders[0].store
+        took = yield from self._leg(r, r.point, store, "to_store", orders[0].id)
+        r.time["to_store"] += took
+        r.point = store
+        for o in orders:
+            assignment_transition("ACCEPTED", "AT_STORE")
+            o.at_store_t = env.now
+            self.log("AT_STORE", assignment=o.assignment, order=o.id, rider=r.id)
+        t0 = env.now
+        if len(orders) == 2 and self.cond == "HEAVY":  # heavy rain: no batch; split before collection
+            keep = orders[0] if orders[0].packed_event.triggered or not orders[1].packed_event.triggered else orders[1]
+            drop = orders[1] if keep is orders[0] else orders[0]
+            self._unassign(drop, "heavy_rain_before_collection")
+            orders = [keep]
+        if len(orders) == 2:
+            pend = [o for o in orders if not o.packed_event.triggered]
+            if len(pend) == 2:
+                yield simpy.AnyOf(env, [o.packed_event for o in pend])
+            pend = [o for o in orders if not o.packed_event.triggered]
+            if pend:  # one bag is packed: wait for the other at most the hold limit
+                other = pend[0]
+                hold = self.smart_cfg.get("batching", {}).get("packed_hold_limit_s", 180)
+                yield simpy.AnyOf(env, [other.packed_event, env.timeout(hold)])
+                if not other.packed_event.triggered:
+                    self._unassign(other, "bag_not_ready_within_hold_limit")
+                    orders = [o for o in orders if o is not other]
+        for o in orders:
+            if not o.packed_event.triggered:
+                yield o.packed_event
+        r.time["wait"] += env.now - t0
+        for o in orders:  # both bags are collected together
+            assignment_transition("AT_STORE", "COLLECTED")
+            order_transition(o.status, OrderStatus.PICKED_UP)
+            lines = self.stock.consume(o.id)
+            o.status, o.collected_t = OrderStatus.PICKED_UP.value, env.now
+            self.log("COLLECT", assignment=o.assignment, order=o.id, rider=r.id, store=store, lines=lines, trip=trip)
+        prev = store
+        alerted = False
+        for o in orders:
+            if len(orders) == 2 and self.cond == "HEAVY" and not alerted:  # after collection: re-plan, never faster
+                self.log("BATCH_RAIN_ALERT", trip=trip, rider=r.id, orders=[x.id for x in orders])
+                self.cycle_stats["rain_alerts"] += 1
+                alerted = True
+            took = yield from self._leg(r, prev, o.point, "to_customer", o.id)
+            r.time["delivery"] += took
+            r.point = o.point
+            handover = self.ec.rules.handover_s(self.cond) * o.handover_factor
+            yield env.timeout(handover)
+            r.time["handover"] += handover
+            assignment_transition("COLLECTED", "COMPLETED")
+            order_transition(o.status, OrderStatus.DELIVERED)
+            o.status = o.outcome = OrderStatus.DELIVERED.value
+            o.delivered_t = env.now
+            self.book.close(o.assignment)
+            r.trips += 1
+            self.log("DELIVER", assignment=o.assignment, order=o.id, rider=r.id, handover_s=round(handover, 3),
+                     from_attempt_s=round(o.delivered_t - o.t, 3))
+            prev = o.point
+        self._set_status(r, RiderStatus.RETURNING, "returning")
+        target = self.return_target(prev)
+        dest = target.store_id if target else store
+        r.next_free_point = dest
+        took = yield from self._leg(r, prev, dest, "return", orders[-1].id)
+        r.time["return"] += took
+        r.point, r.order, r.proc = dest, None, None
+        self._set_status(r, RiderStatus.IDLE, "arrived_at_store")
+        r.idle_since_t = env.now
+        self._safe_point(r)
+
+    for _n, _f in list(locals().items()):
+        if callable(_f) and _n.startswith("_") and _n != "_n":
+            setattr(Engine, _n, _f)
+
+
+_engine_step4()

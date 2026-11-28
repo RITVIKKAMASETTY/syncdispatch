@@ -168,8 +168,8 @@ function RiderBody({ me }: { me: RiderMe }) {
         </section>
       )}
 
-      {me.offer && <OfferCard t={me.offer} />}
-      {me.active && <ActiveTask t={me.active} />}
+      {me.offer && <OfferCard t={me.offer} batch={me.offer_batch ?? []} />}
+      {me.active && <ActiveTask t={me.active} batch={me.active_batch ?? []} />}
       {(me.offer || me.active) && <TaskMap riderId={r.id} t={(me.active ?? me.offer)!} />}
       {!me.offer && !me.active && onDuty && r.status === "IDLE" && (
         <section className="card" style={{ textAlign: "center" }}>
@@ -234,7 +234,25 @@ function Trip({ t }: { t: Task }) {
   );
 }
 
-function OfferCard({ t }: { t: Task }) {
+// Step 4: a batch shows BOTH drops of the rider's own offered or accepted trip (never anyone else's).
+function BatchDrops({ t, batch }: { t: Task; batch: Task[] }) {
+  if (!batch.length) return null;
+  const drops = [t, ...batch].sort((a, b) => (a.drop_index ?? 1) - (b.drop_index ?? 1));
+  return (
+    <div className="stack-sm" data-testid="batch-drops">
+      <div className="section-title">Batch · {drops.length} drops from one store, in this order</div>
+      {drops.map((d) => (
+        <div key={d.assignment_id} className="row between small" style={{ padding: "4px 0", borderBottom: "1px solid var(--line-2)" }}>
+          <span><b>Drop {d.drop_index ?? 1}</b> · {d.delivery_label}</span>
+          <span className="muted">{d.items.reduce((s, i) => s + i.qty, 0)} units · {d.order_status.replace("_", " ").toLowerCase()}</span>
+        </div>
+      ))}
+      <p className="tiny muted">Both bags are collected together. Ride safely; there is no countdown.</p>
+    </div>
+  );
+}
+
+function OfferCard({ t, batch = [] }: { t: Task; batch?: Task[] }) {
   const cmd = useRiderCmd();
   const [acceptKey] = useState(newKey);
   const [declineKey] = useState(newKey);
@@ -250,7 +268,8 @@ function OfferCard({ t }: { t: Task }) {
         <div className="stat-mini"><div className="v">{t.items.reduce((s, i) => s + i.qty, 0)}</div><div className="k">units</div></div>
         <div className="stat-mini"><div className="v">{Math.round(t.plan.to_store_min + t.plan.to_customer_min)}</div><div className="k">min ride</div></div>
       </div>
-      <p className="tiny muted">Distances and times are a {t.plan.label}. One order per trip.</p>
+      <BatchDrops t={t} batch={batch} />
+      <p className="tiny muted">Distances and times are a {t.plan.label}. {batch.length ? "Accepting takes the whole batch." : "One order on this trip."}</p>
       <div className="row">
         <Button block loading={cmd.isPending} onClick={() => cmd.mutate({ path: `/rider/assignments/${t.assignment_id}/decline`, key: declineKey })} data-testid="decline-offer">
           Decline
@@ -270,7 +289,7 @@ const STEPS = [
   { s: "COMPLETED", label: "Done" },
 ];
 
-function ActiveTask({ t }: { t: Task }) {
+function ActiveTask({ t, batch = [] }: { t: Task; batch?: Task[] }) {
   const cmd = useRiderCmd();
   const idx = STEPS.findIndex((x) => x.s === t.status);
   const [keys] = useState(() => ({ arrive: newKey(), collect: newKey(), deliver: newKey() }));
@@ -287,6 +306,7 @@ function ActiveTask({ t }: { t: Task }) {
         ))}
       </div>
       <Trip t={t} />
+      <BatchDrops t={t} batch={batch} />
       <div className="small">
         {t.items.map((i, n) => <span key={n}>{i.name} × {i.qty}{n < t.items.length - 1 ? " · " : ""}</span>)}
       </div>
@@ -297,7 +317,7 @@ function ActiveTask({ t }: { t: Task }) {
       )}
       {t.status === "AT_STORE" && (
         <>
-          <Button variant="primary" size="lg" block disabled={!t.can_collect} loading={cmd.isPending} onClick={() => go("collect")} data-testid="collect">
+          <Button variant="primary" size="lg" block disabled={!t.can_collect || batch.some((b) => b.status === "AT_STORE" && !b.can_collect)} loading={cmd.isPending} onClick={() => go("collect")} data-testid="collect">
             <I.Box size={18} /> Collect order
           </Button>
           {!t.can_collect && (

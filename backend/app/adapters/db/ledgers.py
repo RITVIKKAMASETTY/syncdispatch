@@ -95,7 +95,8 @@ class SqlStockLedger:
 
 
 class SqlAssignmentBook:
-    """Uniqueness is enforced by the partial unique indexes on assignments (rider and order)."""
+    """Uniqueness is enforced by partial unique indexes: one active assignment per order; one active trip per
+    rider (trips); one active trip-less assignment per rider (Steps 1-3 rows)."""
 
     def __init__(self, session: Session, clock=None):
         self.s, self.clock = session, clock
@@ -109,19 +110,62 @@ class SqlAssignmentBook:
             raise DoubleBooking(str(e.orig).splitlines()[0]) from e
         return a
 
-    def open(self, assignment_id: str, order_id, rider_id: str) -> None:
+    def open_trip_row(self, trip, assignments: list[Assignment]) -> list[Assignment]:
+        """Step 4: one trip (1-2 orders) for one rider. The trips index allows one ACTIVE trip per rider; the
+        per-order index allows one active assignment per order; the trip CHECK allows at most 2 orders."""
+        if not 1 <= len(assignments) <= 2:
+            raise DoubleBooking("a trip holds 1 or 2 orders")
+        try:
+            with self.s.begin_nested():
+                self.s.add(trip)
+                self.s.flush()
+                for a in assignments:
+                    a.trip_id = trip.id
+                    self.s.add(a)
+                self.s.flush()
+        except IntegrityError as e:
+            raise DoubleBooking(str(e.orig).splitlines()[0]) from e
+        return assignments
+
+    def open(self, assignment_id: str, order_id, rider_id: str, trip_id: str | None = None) -> None:
         now = self.clock.now()
-        self.open_row(Assignment(
+        a = Assignment(
             id=uuid.UUID(str(assignment_id)), order_id=_oid(order_id), rider_id=rider_id,
             status=AssignmentStatus.OFFERED.value, policy="contract", plan_distance_km=0, plan_to_store_s=0,
             plan_wait_s=0, plan_to_customer_s=0, plan_handover_s=0, plan_cautious_s=0, route_label="contract",
-            offered_at=now, expires_at=now + timedelta(minutes=2)))
+            offered_at=now, expires_at=now + timedelta(minutes=2))
+        if trip_id is None:
+            self.open_row(a)
+            return
+        from app.adapters.db.models import Order, Trip
+        tid = uuid.uuid5(uuid.NAMESPACE_URL, f"hyperspeed-trip:{trip_id}")
+        t = self.s.get(Trip, tid, with_for_update=True)
+        if t is None:
+            store = self.s.get(Order, a.order_id).store_id
+            self.open_trip_row(Trip(id=tid, rider_id=rider_id, store_id=store, status="ACTIVE", order_count=1,
+                                    sequence=[str(a.order_id)], plan={}, created_at=now), [a])
+            return
+        if t.rider_id != rider_id or t.status != "ACTIVE":
+            raise DoubleBooking(f"trip {trip_id} belongs to another rider or has ended")
+        if t.order_count >= 2:
+            raise DoubleBooking(f"trip {trip_id} already holds 2 orders")
+        try:
+            with self.s.begin_nested():
+                t.order_count += 1
+                t.sequence = [*t.sequence, str(a.order_id)]
+                a.trip_id = t.id
+                self.s.add(a)
+                self.s.flush()
+        except IntegrityError as e:
+            raise DoubleBooking(str(e.orig).splitlines()[0]) from e
 
     def close(self, assignment_id: str) -> None:
         a = self.s.get(Assignment, uuid.UUID(str(assignment_id)), with_for_update=True)
         if a is not None and a.status in ACTIVE:
             a.status, a.version = AssignmentStatus.CANCELLED.value, a.version + 1
             self.s.flush()
+            if a.trip_id is not None:
+                end_trip_if_done(self.s, a.trip_id, self.clock.now() if self.clock else None)
 
     def active_for_rider(self, rider_id: str) -> str | None:
         a = self.s.execute(select(Assignment.id).where(Assignment.rider_id == rider_id,
@@ -132,6 +176,19 @@ class SqlAssignmentBook:
         a = self.s.execute(select(Assignment.id).where(Assignment.order_id == _oid(order_id),
                                                        Assignment.status.in_(ACTIVE))).scalar()
         return str(a) if a else None
+
+
+def end_trip_if_done(session: Session, trip_id, now) -> None:
+    """A trip ends when none of its assignments is active any more (frees the rider's one-trip slot)."""
+    from app.adapters.db.models import Trip
+    t = session.get(Trip, trip_id, with_for_update=True)
+    if t is None or t.status != "ACTIVE":
+        return
+    left = session.execute(select(Assignment.id).where(Assignment.trip_id == trip_id,
+                                                       Assignment.status.in_(ACTIVE))).first()
+    if left is None:
+        t.status, t.ended_at = "ENDED", now
+        session.flush()
 
 
 class SqlProcessedLog:

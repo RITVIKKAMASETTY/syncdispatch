@@ -14,7 +14,7 @@ from app.adapters.db.models import Alert, DevControl, Order, ProcessHeartbeat
 from app.api.auth import Principal, require
 from app.api.deps import get_ctx, get_session, idempotency_key, run_command
 from app.api.schemas import (CancelIn, ErrorResponse, OkOut, OpsHealth, OpsMap, OpsOverview, OrderOut,
-                             RoadMapOut, RoutingFaultIn, TravelConditionIn)
+                             RoadMapOut, RoutingFaultIn, TravelConditionIn, ExplanationOut)
 from app.domain import events as E
 from app.domain.errors import NotFound
 from app.services import cancellation, map_views, queries
@@ -51,6 +51,20 @@ def order(order_id: str, _: Principal = Depends(ops), session: Session = Depends
     if o is None:
         raise NotFound("Order not found.")
     return queries.orders_out(session, [o], ctx.clock.now())[0]
+
+
+@router.get("/orders/{order_id}/explanation", response_model=ExplanationOut, responses=ERR)
+def order_explanation(order_id: str, _: Principal = Depends(ops), session: Session = Depends(get_session)):
+    """Why this decision? Selected store, rider and trip, predicted times, per-order delay, score parts, Safety Guard
+    result, main rejected choices, matching method / fallback and policy version (Step 4 smart dispatch)."""
+    try:
+        oid = uuid.UUID(order_id)
+    except ValueError:
+        raise NotFound("Order not found.")
+    e = queries.explanation(session, oid)
+    if e is None:
+        raise NotFound("No explanation recorded for this order (baseline dispatch, or not offered yet).")
+    return e
 
 
 @router.get("/health", response_model=OpsHealth)

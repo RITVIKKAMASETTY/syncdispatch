@@ -70,7 +70,9 @@ function Queue({ storeId, flash }: { storeId: string; flash: Set<string> }) {
   const orders = q.data.orders;
   const lanes = [
     { id: "CONFIRMED", title: "New", icon: <I.Bolt size={16} />, list: orders.filter((o) => o.status === "CONFIRMED") },
-    { id: "PICKING", title: "Picking", icon: <I.Bag size={16} />, list: orders.filter((o) => o.status === "PICKING") },
+    // packing priority (Step 4): bags whose rider arrives soonest first; picking itself stays first-come
+    { id: "PICKING", title: "Picking · pack first at top", icon: <I.Bag size={16} />, list: orders.filter((o) => o.status === "PICKING")
+      .sort((a, b) => (a.assignment?.rider_arrival_at ?? "~") .localeCompare(b.assignment?.rider_arrival_at ?? "~") || a.created_at.localeCompare(b.created_at)) },
     { id: "PACKED", title: "Packed", icon: <I.Box size={16} />, list: orders.filter((o) => o.status === "PACKED") },
   ];
   const out = orders.filter((o) => o.status === "PICKED_UP");
@@ -105,6 +107,8 @@ function RiderStatus({ o }: { o: Order }) {
   if (a && ["OFFERED", "ACCEPTED", "AT_STORE"].includes(a.status))
     return <Chip tone={a.status === "AT_STORE" ? "ok" : a.status === "ACCEPTED" ? "brand" : "info"} dot>
       <I.Bike size={12} /> {a.status === "OFFERED" ? "Offer sent" : `${a.rider_name.replace(" (demo rider)", "")} · ${assignmentLabel(a.status)}`}
+      {a.rider_arrival_at && a.status !== "AT_STORE" ? ` · arrives ~${clock(a.rider_arrival_at)}` : ""}
+      {(a.trip_orders ?? 1) > 1 ? " · batch: pack both bags" : ""}
     </Chip>;
   if (o.waiting_since) return <Chip tone="warn" dot title={`Waiting since ${clock(o.waiting_since)}`}>{waitLabel(o.waiting_reason)}</Chip>;
   return <Chip>Finding rider</Chip>;

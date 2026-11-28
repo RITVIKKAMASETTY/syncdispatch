@@ -139,6 +139,33 @@ def _load(session: Session, rider_id: str, assignment_id) -> tuple[Order, Assign
     return o, a, r
 
 
+def _peers(session: Session, a: Assignment) -> list[tuple[Order, Assignment]]:
+    """Step 4: the OTHER active assignments of the same trip (locked: order, then assignment)."""
+    if a.trip_id is None:
+        return []
+    rows = session.execute(select(Assignment).where(Assignment.trip_id == a.trip_id, Assignment.id != a.id,
+                                                    Assignment.status.in_([s.value for s in (
+                                                        AssignmentStatus.OFFERED, AssignmentStatus.ACCEPTED,
+                                                        AssignmentStatus.AT_STORE, AssignmentStatus.COLLECTED)]))
+                           .order_by(Assignment.order_id)).scalars().all()
+    out = []
+    for x in rows:
+        o = session.get(Order, x.order_id, with_for_update=True)
+        out.append((o, session.get(Assignment, x.id, with_for_update=True, populate_existing=True)))
+    return out
+
+
+def _trip_plan(session: Session, a: Assignment):
+    from app.adapters.db.models import Trip
+    from app.domain.safety_guard import TripPlan
+    t = session.get(Trip, a.trip_id) if a.trip_id else None
+    if t is None or not t.plan:
+        return None
+    f = {k: t.plan[k] for k in ("distance_km", "to_store_s", "wait_at_store_s", "to_customer_s", "handover_s",
+                                "orders", "speed_cap_kmh", "return_s", "return_km") if k in t.plan}
+    return TripPlan(**f)
+
+
 def _emit_assignment(session, ctx, a: Assignment, o: Order, type_: str, extra: dict | None = None):
     emit(session, ctx, E.ASSIGNMENTS, type_, entity_type="assignment", entity_id=a.id, version=a.version,
          payload={"status": a.status, **(extra or {})}, order_id=o.id, rider_id=a.rider_id,
@@ -176,6 +203,8 @@ def accept(session: Session, ctx, rider_id: str, assignment_id) -> AcceptResult:
     now = ctx.clock.now()
     if a.expires_at <= now:
         raise Conflict("This offer has expired.", code="OFFER_EXPIRED")
+    if a.trip_id is not None:
+        return _accept_trip(session, ctx, rider_id, o, a, r, now)
     # re-plan the full road trip with the CURRENT travel condition from stored base values (no network call)
     state = current_condition(session, lock=True)
     profile = ctx.planner.profile(state)
@@ -208,12 +237,55 @@ def accept(session: Session, ctx, rider_id: str, assignment_id) -> AcceptResult:
     return AcceptResult(a, True, [])
 
 
+def _accept_trip(session: Session, ctx, rider_id: str, o: Order, a: Assignment, r: Rider, now) -> AcceptResult:
+    """Step 4: accepting one order of a batch accepts the whole trip; the Safety Guard re-checks the FULL trip
+    (both drops, handovers, return, scheduled shift end) with the rider's current work and shift time."""
+    group = [(o, a)] + _peers(session, a)
+    plan = _trip_plan(session, a)
+    decision = safety_guard.check(ctx.limits, ledger_of(r), plan, now, phase="accept", available_until=r.shift_end_at)
+    if not decision.allowed:
+        for oo, aa in group:
+            _set_assignment(aa, AssignmentStatus.CANCELLED, ctx)
+            aa.end_reason = "safety_guard_on_accept:" + ",".join(decision.reasons)
+            _emit_assignment(session, ctx, aa, oo, "AssignmentCancelled", {"reasons": list(decision.reasons)})
+            request_dispatch(session, ctx, oo, "safety_guard_on_accept")
+        _end_trip(session, ctx, a)
+        _release_rider(session, ctx, r, "safety_guard_on_accept", reset_idle=False)
+        return AcceptResult(a, False, list(decision.reasons))
+    state = current_condition(session, lock=True)
+    for oo, aa in group:
+        if aa.status != AssignmentStatus.OFFERED:
+            continue
+        _set_assignment(aa, AssignmentStatus.ACCEPTED, ctx)
+        aa.accepted_at = now
+        aa.plan_cautious_s = decision.cautious_trip_s
+        oo.rider_assigned_at = now
+        bump(oo, ctx)
+        refresh_eta(session, ctx, oo, aa, state=state)
+        _emit_assignment(session, ctx, aa, oo, "AssignmentAccepted", {"trip_id": str(a.trip_id)})
+        emit_order(session, ctx, oo, "OrderRiderAssigned", {"rider_id": rider_id, "rider_name": r.name})
+    audit(session, ctx, f"rider:{rider_id}", "trip.accept", "trip", a.trip_id, {"orders": [str(x.id) for x, _ in group]})
+    return AcceptResult(a, True, [])
+
+
+def _end_trip(session: Session, ctx, a: Assignment) -> None:
+    if a.trip_id is not None:
+        from app.adapters.db.ledgers import end_trip_if_done
+        end_trip_if_done(session, a.trip_id, ctx.clock.now())
+
+
 def decline(session: Session, ctx, rider_id: str, assignment_id) -> Assignment:
     o, a, r = _load(session, rider_id, assignment_id)
     if a.status != AssignmentStatus.OFFERED:
         raise Conflict("Only an offer you have not accepted can be declined.", code="OFFER_NOT_OPEN")
+    for oo, aa in _peers(session, a):  # declining a batch declines the whole trip (no penalty)
+        _set_assignment(aa, AssignmentStatus.DECLINED, ctx)
+        aa.end_reason = "declined"
+        _emit_assignment(session, ctx, aa, oo, "AssignmentDeclined")
+        request_dispatch(session, ctx, oo, "declined")
     _set_assignment(a, AssignmentStatus.DECLINED, ctx)
     a.end_reason = "declined"
+    _end_trip(session, ctx, a)
     _release_rider(session, ctx, r, "declined", reset_idle=False)
     _emit_assignment(session, ctx, a, o, "AssignmentDeclined")
     request_dispatch(session, ctx, o, "declined")
@@ -224,6 +296,14 @@ def decline(session: Session, ctx, rider_id: str, assignment_id) -> Assignment:
 
 def arrive(session: Session, ctx, rider_id: str, assignment_id) -> Assignment:
     o, a, r = _load(session, rider_id, assignment_id)
+    for oo, aa in _peers(session, a):  # one arrival for the whole trip
+        if aa.status == AssignmentStatus.ACCEPTED:
+            _set_assignment(aa, AssignmentStatus.AT_STORE, ctx)
+            aa.at_store_at = ctx.clock.now()
+            bump(oo, ctx)
+            refresh_eta(session, ctx, oo, aa)
+            _emit_assignment(session, ctx, aa, oo, "AssignmentAtStore")
+            emit_order(session, ctx, oo, "OrderRiderAtStore", {"rider_id": rider_id})
     _set_assignment(a, AssignmentStatus.AT_STORE, ctx)
     a.at_store_at = ctx.clock.now()
     bump(o, ctx)
@@ -239,6 +319,19 @@ def collect(session: Session, ctx, rider_id: str, assignment_id) -> Assignment:
     ok, why = can_collect(o.status, a.status)
     if not ok:
         raise Conflict(why, code="CANNOT_COLLECT")
+    peers = _peers(session, a)
+    if peers:  # a batch is collected together: every bag must be packed first
+        for oo, aa in peers:
+            pok, pwhy = can_collect(oo.status, aa.status)
+            if not pok:
+                raise Conflict("Both bags of this batch must be packed before collection. " + pwhy,
+                               code="BATCH_NOT_READY")
+        for oo, aa in peers:
+            _collect_one(session, ctx, rider_id, oo, aa)
+    return _collect_one(session, ctx, rider_id, o, a)
+
+
+def _collect_one(session: Session, ctx, rider_id: str, o: Order, a: Assignment) -> Assignment:
     order_transition(o.status, OrderStatus.PICKED_UP)
     _set_assignment(a, AssignmentStatus.COLLECTED, ctx)
     now = ctx.clock.now()
@@ -267,13 +360,16 @@ def deliver(session: Session, ctx, rider_id: str, assignment_id) -> Assignment:
     a.end_reason = "completed"
     o.status, o.delivered_at = OrderStatus.DELIVERED.value, now
     bump(o, ctx)
+    more = [x for x in _peers(session, a) if x[1].status == AssignmentStatus.COLLECTED]
     # The rider's saved point becomes the delivery point (no invented movement).
     dest = ctx.points.get(o.delivery_point_id) if o.delivery_point_id else None
     if dest is not None:
         r.point_id, r.lat, r.lng = dest.point_id, dest.lat, dest.lng
     else:
         r.point_id, r.lat, r.lng = None, o.delivery_lat, o.delivery_lng
-    if ctx.settings.rider_return_to_store:
+    if more:
+        pass  # Step 4 batch: the next drop follows; the rider stays on this trip (no return yet)
+    elif ctx.settings.rider_return_to_store:
         # Step 3 baseline: ride back to the nearest store by road; eligible again only on arrival there
         target = _nearest_store_by_road(session, ctx, dest or GeoPoint(o.delivery_lat, o.delivery_lng))
         set_rider_status(session, ctx, r, RiderStatus.RETURNING, reason="returning_to_store")
@@ -284,7 +380,9 @@ def deliver(session: Session, ctx, rider_id: str, assignment_id) -> Assignment:
         _release_rider(session, ctx, r, "delivered", reset_idle=True)
     _emit_assignment(session, ctx, a, o, "AssignmentCompleted")
     emit_order(session, ctx, o, "OrderStatusChanged")
-    request_dispatch_for_waiting(session, ctx, "rider_free")
+    _end_trip(session, ctx, a)
+    if not more:
+        request_dispatch_for_waiting(session, ctx, "rider_free")
     audit(session, ctx, f"rider:{rider_id}", "assignment.deliver", "assignment", a.id)
     return a
 
@@ -329,8 +427,15 @@ def expire_offer(session: Session, ctx, assignment_id) -> bool:
     o, a, r = _load(session, peek.rider_id, assignment_id)
     if a.status != AssignmentStatus.OFFERED or a.expires_at > ctx.clock.now():
         return False
+    for oo, aa in _peers(session, a):
+        if aa.status == AssignmentStatus.OFFERED:
+            _set_assignment(aa, AssignmentStatus.EXPIRED, ctx)
+            aa.end_reason = "expired"
+            _emit_assignment(session, ctx, aa, oo, "AssignmentExpired")
+            request_dispatch(session, ctx, oo, "offer_expired")
     _set_assignment(a, AssignmentStatus.EXPIRED, ctx)
     a.end_reason = "expired"
+    _end_trip(session, ctx, a)
     _release_rider(session, ctx, r, "offer_expired", reset_idle=False)
     _emit_assignment(session, ctx, a, o, "AssignmentExpired")
     request_dispatch(session, ctx, o, "offer_expired")

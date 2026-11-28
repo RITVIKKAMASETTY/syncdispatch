@@ -149,6 +149,7 @@ class RiderActor:
     leg_version: int = 0
     assignment: str | None = None
     order: str | None = None
+    drops: list = field(default_factory=list)  # Step 4: [(assignment id, order uuid)] still to deliver, in order
 
 
 @dataclass
@@ -446,6 +447,11 @@ class Driver:
         if not (self.ok(res) and res[1].get("accepted")):
             self.reconcile_rider(r.id)  # blocked by the Safety Guard on acceptance, expired or cancelled
             return
+        me = res[1].get("me") or {}
+        tasks = [t for t in [me.get("active")] + list(me.get("active_batch") or []) if t]
+        tasks.sort(key=lambda t: t.get("drop_index", 1))
+        r.drops = [(t["assignment_id"], t["order_id"]) for t in tasks] or [(aid, order_uuid)]
+        aid, order_uuid = r.drops[0]
         lo = self.by_uuid.get(order_uuid)
         if lo is None:
             return self.reconcile_rider(r.id)
@@ -474,7 +480,7 @@ class Driver:
         r.inflight = False
         if not self.ok(res):
             return self.reconcile_rider(r.id)
-        lo = self.by_uuid[r.order]
+        lo = self.by_uuid[r.order]  # one collection covers every bag of the trip
         self.start_leg(r, "to_customer", lo.store, lo.point, lo.uuid, self.t(), self.handover)
 
     def handover(self, r: RiderActor) -> None:
@@ -498,6 +504,14 @@ class Driver:
         me = res[1]
         lo = self.by_uuid[r.order]
         r.status = me["rider"]["status"]
+        r.drops = [d for d in r.drops if d[0] != aid]
+        if r.drops:  # Step 4 batch: ride on to the next drop (same trip, no return yet)
+            r.assignment, r.order = r.drops[0]
+            nxt = self.by_uuid.get(r.order)
+            if nxt is None:
+                return self.reconcile_rider(r.id)
+            self.start_leg(r, "to_customer", lo.point, nxt.point, nxt.uuid, self.t(), self.handover)
+            return
         r.assignment = None
         if r.status == "RETURNING":
             dest = me["rider"].get("return_store_id") or lo.store
@@ -575,15 +589,21 @@ class Driver:
                                     Order.status).join(Order, Order.id == Assignment.order_id)
                              .where(Assignment.status.in_(("OFFERED", "AT_STORE")), Assignment.run_id == self.run_id)).all()
             tc = s.get(TravelCondition, 1)
+        at_store: dict[str, list] = {}
+        for aid, rid, oid, ast, ost in rows:
+            if ast == "AT_STORE":
+                at_store.setdefault(rid, []).append((str(aid), str(oid), ost))
         for aid, rid, oid, ast, ost in rows:
             r = self.riders.get(rid)
             if r is None or r.inflight or self.is_manual("rider", rid):
                 continue
             if ast == "OFFERED":
                 self.accept(r, str(aid), str(oid))  # simulated riders accept eligible offers at once
-            elif ast == "AT_STORE" and ost == "PACKED":
-                r.assignment, r.order = str(aid), str(oid)
-                self.collect(r, str(aid))
+            elif ast == "AT_STORE" and all(x[2] == "PACKED" for x in at_store.get(rid, [])):
+                here = {x[0] for x in at_store[rid]}  # drops still on this trip (a split may have removed one)
+                r.drops = [d for d in r.drops if d[0] in here] or [(x[0], x[1]) for x in at_store[rid]]
+                r.assignment, r.order = r.drops[0]
+                self.collect(r, r.assignment)
         if tc is not None and tc.version != self.cond_version:
             worse = self.cond_version is not None and SEVERITY[tc.condition] > SEVERITY[self.cond]
             self.cond, self.cond_version = tc.condition, tc.version

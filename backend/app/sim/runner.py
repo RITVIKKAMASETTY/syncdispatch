@@ -21,6 +21,7 @@ from app.sim import metrics as M
 from app.sim.audit import audit
 from app.sim.engine import Engine, make_engine_config
 from app.sim.policies import POLICIES
+from app.sim.smart_policy import SMART_CONFIG, make_policy
 from app.sim.report import render_report
 from app.sim.tape import Tape, build_tape
 from app.sim.world import ROOT, build_world, load_config, map_inputs
@@ -56,9 +57,9 @@ def seed_class(seed: int, cfg: dict) -> str:
     return "other"
 
 
-def check_seed(seed: int, cfg: dict, allow_training: bool = False) -> None:
+def check_seed(seed: int, cfg: dict, allow_training: bool = False, allow_final: bool = False) -> None:
     c = seed_class(seed, cfg)
-    if c == "final_evaluation":
+    if c == "final_evaluation" and not allow_final:  # only `scripts/sim.py evaluate` after a frozen, approved plan
         raise SystemExit(f"seed {seed} is reserved for FINAL evaluation (1000-1009); it is not used or inspected in Step 3")
     if c == "training" and not allow_training:
         raise SystemExit(f"seed {seed} is reserved for model training (100-199); pass --training to use it")
@@ -86,7 +87,7 @@ def records(e: Engine) -> dict:
                "at_store_t": o.at_store_t, "collected_t": o.collected_t, "delivered_t": o.delivered_t,
                "first_eta_t": o.first_eta_t, "rider": o.rider, "capacity_outcome": o.capacity.get("outcome"),
                "capacity_load": o.capacity.get("load"), "quoted_eta_s": o.capacity.get("quoted_eta_s"),
-               "features": o.features} for o in sorted(e.orders.values(), key=lambda x: (x.t, x.id))]
+               "features": o.features, "trip_size": e.trip_size.get(o.id, 1 if o.offer_t is not None else 0)} for o in sorted(e.orders.values(), key=lambda x: (x.t, x.id))]
     riders = [{"id": r.id, "absent": r.absent, "template": r.template, "start_store": r.start_store,
                "shift_start": r.shift_start, "shift_end": r.shift_end, "on_t": r.on_t, "off_t": r.off_t,
                "km": r.km, "trips": r.trips, "time": dict(r.time)} for r in sorted(e.riders.values(), key=lambda x: x.id)]
@@ -122,9 +123,9 @@ def hourly(rec: dict, e: Engine) -> list[dict]:
 
 def run_one(scenario: str, seed: int, policy: str = "baseline", roster: int | None = None,
             out_root: Path | None = None, save: bool = True, allow_training: bool = False,
-            config_path: Path | None = None) -> dict:
+            config_path: Path | None = None, smart_config: Path | None = None, allow_final: bool = False) -> dict:
     cfg, cfg_sha = load_config(config_path)
-    check_seed(seed, cfg, allow_training)
+    check_seed(seed, cfg, allow_training, allow_final)
     roster = roster or frozen_roster()
     if roster is None:
         raise SystemExit("no roster size: pass --roster N or freeze the baseline first (scripts/sim.py freeze)")
@@ -137,7 +138,10 @@ def run_one(scenario: str, seed: int, policy: str = "baseline", roster: int | No
     from dataclasses import replace as _replace
     limits = _replace(limits, planning_reserve_s=float(cfg.get("safety", {}).get("planning_reserve_s", 0.0)))
     ec = make_engine_config(cfg, limits, rules_from(s))
-    e = Engine(tape, ec, matrix, POLICIES[policy]())
+    # Step 4: trips may hold 2 orders (shared Safety Guard limit); the baseline never plans more than 1
+    ec = _replace(ec, limits=_replace(ec.limits, max_orders_per_trip=2))
+    pol = make_policy(policy, smart_config) if policy not in POLICIES else POLICIES[policy]()
+    e = Engine(tape, ec, matrix, pol)
     t0 = time.perf_counter()
     e.run()
     wall = time.perf_counter() - t0
@@ -171,6 +175,9 @@ def run_one(scenario: str, seed: int, policy: str = "baseline", roster: int | No
         "stress_bypass_capacity": tape.stress_bypass_capacity, "max_active_orders": e.max_active[0],
         "max_active_at_s": e.max_active[1], "audit_valid": aud["valid"], "stock_conservation": conservation,
         "every_attempt_has_outcome": outcomes_ok, "tape_notes": tape.notes, "disruptions": tape.disruptions,
+        "policy_stats": getattr(pol, "stats", None), "cycle_stats": e.cycle_stats if e.cycle else None,
+        "smart_config_sha256": sha_file(smart_config or SMART_CONFIG) if policy not in POLICIES else None,
+        "smart_config": getattr(pol, "cfg", None),
     }
     result = {"manifest": manifest, "kpis": k, "audit": aud, "hourly": hourly(rec, e)}
     if save:
@@ -190,6 +197,10 @@ def run_one(scenario: str, seed: int, policy: str = "baseline", roster: int | No
                                       "initial": tape.initial_stock[st].get(sku, 0)}
                                      for st, lines in e.stock.snapshot().items() for sku, v in lines.items()])
         export_training(out, tape, rec, cfg)
+        if e.explanations:  # Step 4: one bounded explanation per offered order
+            (out / "explanations.jsonl.gz").write_bytes(gzip.compress("".join(
+                json.dumps({"order": k, **v}, sort_keys=True) + "\n" for k, v in sorted(e.explanations.items())).encode(),
+                6, mtime=0))
         (out / "report.html").write_text(render_report(result))
         result["dir"] = str(out)
     return result

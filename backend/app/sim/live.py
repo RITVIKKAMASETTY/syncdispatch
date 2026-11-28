@@ -84,7 +84,7 @@ def read_clock(db_url: str) -> dict | None:
 
 
 def launch(scenario: str, seed: int, speed: float, e2e: bool = False, open_browser: bool = True,
-           paused: bool = False) -> None:
+           paused: bool = False, policy: str = "baseline") -> None:
     dev = _dev()
     dev.require_env()
     dev.require_venv()
@@ -111,6 +111,7 @@ def launch(scenario: str, seed: int, speed: float, e2e: bool = False, open_brows
         "SIM_SERVICE_WINDOW_S": str(cfg["metrics"]["service_window_s"]),
         "LOG_LEVEL": "WARNING" if e2e else env.get("LOG_LEVEL", "INFO"),
         "SIM_API_URL": f"http://127.0.0.1:{api_port}", "SIM_AUTOSTART": "false" if paused else "true",
+        "DISPATCH_POLICY": policy,
     }
     stop = threading.Event()
     signal.signal(signal.SIGINT, lambda *_: stop.set())

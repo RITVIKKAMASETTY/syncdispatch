@@ -1,0 +1,48 @@
+{
+  "policy_version": "smart-1",
+  "_note": "Step 4 SmartDispatchPolicy settings. Every weight and limit is a configurable ASSUMPTION. Kept separate from sim/config.json so the frozen baseline (and its tape checksums) never change. Times in seconds; score terms in seconds-equivalent (lower is better).",
+  "features": {
+    "store_choice": true,
+    "matching": true,
+    "just_in_time": true,
+    "batching": true
+  },
+  "planning_window_s": 600,
+  "shortlist_riders": 10,
+  "cycle_timer_s": 5,
+  "max_orders_per_trip": 2,
+  "batching": {
+    "max_added_delay_s": {"DRY": 180, "LIGHT": 120, "HEAVY": null},
+    "min_saving_s": 120,
+    "packed_hold_limit_s": 180,
+    "pair_candidates_per_order": 6,
+    "max_ready_gap_s": 180
+  },
+  "just_in_time": {
+    "offer_response_s": 15,
+    "buffer_s": 30
+  },
+  "score": {
+    "w_delivery": 1.0,
+    "w_late": 3.0,
+    "w_busy": 0.5,
+    "w_bag_wait": 0.2,
+    "w_rider_wait": 0.3,
+    "w_balance": 120.0,
+    "w_switch": 60.0
+  },
+  "priority": {
+    "unassigned_base": 1000000.0,
+    "w_age_per_s": 5.0,
+    "urgent_bonus": 100000.0,
+    "urgent_bag_wait_s": 600
+  },
+  "limits": {
+    "max_trips_in_match": 250,
+    "max_riders_in_match": 150,
+    "greedy_above_cells": 160000
+  },
+  "explanations": {
+    "rejected_kept": 3
+  }
+}

@@ -117,6 +117,10 @@ def order_out(o: Order, store: Store | None, a_r: tuple | None, products: dict, 
         "assignment": None if a is None else {
             "id": str(a.id), "status": a.status, "version": a.version, "rider_id": r.id, "rider_name": r.name,
             "offered_at": _iso(a.offered_at), "expires_at": _iso(a.expires_at), "accepted_at": _iso(a.accepted_at),
+            # Step 4: expected rider arrival at the store (planned) and batch size only - never the other order
+            "rider_arrival_at": _iso((a.accepted_at or a.offered_at) + timedelta(seconds=a.plan_to_store_s))
+            if a.status in ("OFFERED", "ACCEPTED") else None,
+            "trip_orders": len((a.routing_info or {}).get("trip_sequence") or [1]),
         },
         "cancellable": o.status in CANCELLABLE_ORDER_STATUSES,
         "timeline": timeline(o),
@@ -226,6 +230,10 @@ def task_out(session: Session, a: Assignment, o: Order, store: Store) -> dict:
                  "to_customer_min": round(a.plan_to_customer_s / 60, 1), "label": a.route_label},
         "can_collect": ok, "collect_blocked_reason": None if ok else why,
         "end_reason": a.end_reason,
+        "trip_id": str(a.trip_id) if a.trip_id else None,
+        "drop_index": ((a.routing_info or {}).get("trip_sequence") or [str(o.id)]).index(str(o.id)) + 1
+        if str(o.id) in ((a.routing_info or {}).get("trip_sequence") or [str(o.id)]) else 1,
+        "trip_orders": len((a.routing_info or {}).get("trip_sequence") or [str(o.id)]),
     }
 
 
@@ -242,13 +250,19 @@ def rider_me(session: Session, ctx, rider_id: str) -> dict:
         .order_by(Assignment.offered_at.desc()).limit(8)
     ).all()
     offer = active = None
-    recent = []
+    offer_batch, active_batch, recent = [], [], []
+    trip_of = {}
     for a, o, s in rows:
         t = task_out(session, a, o, s)
+        trip_of[t["assignment_id"]] = a.trip_id
         if a.status == AssignmentStatus.OFFERED and offer is None:
             offer = t
+        elif a.status == AssignmentStatus.OFFERED and a.trip_id is not None and a.trip_id == trip_of.get(offer["assignment_id"]):
+            offer_batch.append(t)  # Step 4: the other drop of the SAME offered trip (own trip only)
         elif a.status in ACTIVE and active is None:
             active = t
+        elif a.status in ACTIVE and a.trip_id is not None and active and a.trip_id == trip_of.get(active["assignment_id"]):
+            active_batch.append(t)
         else:
             recent.append(t)
     alerts = session.execute(select(Alert).where(Alert.rider_id == rider_id, Alert.resolved_at.is_(None))
@@ -271,6 +285,7 @@ def rider_me(session: Session, ctx, rider_id: str) -> dict:
             "note": "Assumed project limits, not verified legal limits.",
         },
         "offer": offer, "active": active, "recent": recent[:5],
+        "offer_batch": offer_batch, "active_batch": active_batch,
         "alerts": [{"id": x.id, "kind": x.kind, "severity": x.severity, "message": x.message,
                     "created_at": _iso(x.created_at)} for x in alerts],
     }
@@ -366,3 +381,13 @@ def counts_for_health(session: Session) -> dict:
                                               .where(Outbox.published_at.is_(None))).scalar(),
         "dead_letters": session.execute(select(func.count()).select_from(DeadLetter)).scalar(),
     }
+
+
+def explanation(session: Session, order_id) -> dict | None:
+    """Step 4: the latest bounded decision explanation for one order (operations only)."""
+    from app.adapters.db.models import DecisionExplanation
+    row = session.execute(select(DecisionExplanation).where(DecisionExplanation.order_id == order_id)
+                          .order_by(DecisionExplanation.id.desc()).limit(1)).scalars().first()
+    return None if row is None else {"order_id": str(order_id), "created_at": _iso(row.created_at),
+                                     "assignment_id": str(row.assignment_id) if row.assignment_id else None,
+                                     "explanation": row.explanation}

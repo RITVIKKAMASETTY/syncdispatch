@@ -5,7 +5,8 @@ domain rule: it has its own limits, transition tables and arithmetic. Any violat
 (the run is kept and the failure explained, never deleted).
 
 Checks: planned and simulated leg speeds, continuous work / breaks / shift length, no offer during a break,
-one active trip per rider, one active assignment per order, stock never negative or double-sold, valid state
+one active trip per rider (a trip holds at most 2 orders from ONE store, offered together, never in heavy rain,
+collected together, nothing added after leaving the store), one active assignment per order, stock never negative or double-sold, valid state
 changes, and every order attempt having exactly one final outcome (or being reported as unfinished).
 """
 from __future__ import annotations
@@ -36,8 +37,11 @@ def audit(events: list, limits: dict | None = None) -> dict:
     shift: dict[str, float] = defaultdict(float)
     max_work: dict[str, float] = defaultdict(float)
     max_shift: dict[str, float] = defaultdict(float)
-    active_rider: dict[str, str] = {}
+    active_rider: dict[str, dict] = {}  # rider -> {"trip": id, "orders": set, "t": offer time}
     active_order: dict[str, str] = {}
+    trip_collect: dict[str, set] = defaultdict(set)  # trip -> collect times
+    trip_departed: set[str] = set()
+    order_trip: dict[str, str] = {}
     order_events: dict[str, list[str]] = defaultdict(list)
     finals: dict[str, list[str]] = defaultdict(list)
     attempts: list[str] = []
@@ -71,6 +75,8 @@ def audit(events: list, limits: dict | None = None) -> dict:
             close_segment(r, t)
             rider_state[r] = d["to"]
         elif typ == "LEG_START":
+            if d.get("kind") == "to_customer" and d.get("order") in order_trip:
+                trip_departed.add(order_trip[d["order"]])  # nothing may join this trip any more
             for label, secs, cap in (("planned", d["planned_s"], CAP_BY_CONDITION[d["condition"]]),
                                      ("simulated", d["actual_s"], CAP_BY_PROFILE[d["profile"]])):
                 if secs > 0 and d["dist_m"] / secs * 3.6 > cap + SPEED_TOL_KMH:
@@ -88,20 +94,43 @@ def audit(events: list, limits: dict | None = None) -> dict:
                 bad("speed", t, leg="offer_return_plan", rider=r)
             if rider_state[r] == "ON_BREAK":
                 bad("offer_during_break", t, rider=r, order=o)
-            if r in active_rider:
-                bad("rider_double_assignment", t, rider=r, orders=[active_rider[r], o])
+            trip = d.get("trip") or f"solo:{o}"  # baseline: every offer is its own one-order trip
+            cur = active_rider.get(r)
+            if cur is not None:
+                if cur["trip"] != trip:
+                    bad("rider_double_assignment", t, rider=r, orders=sorted(cur["orders"]) + [o])
+                elif len(cur["orders"]) >= 2:
+                    bad("batch_too_large", t, rider=r, trip=trip)
+                elif trip in trip_departed or cur["t"] != t:
+                    bad("batch_added_after_offer_or_departure", t, rider=r, trip=trip, order=o)
+                else:
+                    other = next(iter(cur["orders"]))
+                    if reserved_by.get(other, ("?",))[0] != reserved_by.get(o, ("!",))[0]:
+                        bad("batch_mixed_stores", t, trip=trip)
+                    if d.get("condition") == "HEAVY":
+                        bad("batch_in_heavy_rain", t, trip=trip)
             if o in active_order:
                 bad("order_double_assignment", t, order=o, riders=[active_order[o], r])
-            active_rider[r], active_order[o] = o, r
+            if cur is None or cur["trip"] != trip:
+                active_rider[r] = {"trip": trip, "orders": set(), "t": t}
+            active_rider[r]["orders"].add(o)
+            active_order[o] = r
+            order_trip[o] = trip
             order_events[o].append("OFFER")
-        elif typ == "ACCEPT_BLOCKED":
+        elif typ in ("ACCEPT_BLOCKED", "UNASSIGN"):
             o = d["assignment"][2:]
             r = active_order.pop(o, None)
-            if r:
-                active_rider.pop(r, None)
+            if r and r in active_rider:
+                active_rider[r]["orders"].discard(o)
+                if not active_rider[r]["orders"]:
+                    active_rider.pop(r, None)
         elif typ == "DELIVER":
-            active_rider.pop(d["rider"], None)
-            active_order.pop(d["order"], None)
+            r, o = d["rider"], d["order"]
+            active_order.pop(o, None)
+            if r in active_rider:
+                active_rider[r]["orders"].discard(o)
+                if not active_rider[r]["orders"]:
+                    active_rider.pop(r, None)
             order_events[d["order"]].append("DELIVER")
             finals[d["order"]].append("DELIVERED")
         elif typ == "ORDER_ATTEMPT":
@@ -125,6 +154,11 @@ def audit(events: list, limits: dict | None = None) -> dict:
         elif typ == "COLLECT":
             o = d["order"]
             order_events[o].append("COLLECT")
+            tr = d.get("trip")
+            if tr:
+                trip_collect[tr].add(t)
+                if len(trip_collect[tr]) > 1:
+                    bad("batch_collected_apart", t, trip=tr)
             if o in consumed:
                 bad("double_sold", t, order=o)
             consumed.add(o)

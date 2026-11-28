@@ -2526,6 +2526,95 @@
     }
    }
   },
+  "/api/v1/ops/orders/{order_id}/explanation": {
+   "get": {
+    "tags": [
+     "ops"
+    ],
+    "summary": "Order Explanation",
+    "description": "Why this decision? Selected store, rider and trip, predicted times, per-order delay, score parts, Safety Guard\nresult, main rejected choices, matching method / fallback and policy version (Step 4 smart dispatch).",
+    "operationId": "order_explanation_api_v1_ops_orders__order_id__explanation_get",
+    "parameters": [
+     {
+      "name": "order_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Order Id"
+      }
+     },
+     {
+      "name": "authorization",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Authorization"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ExplanationOut"
+        }
+       }
+      }
+     },
+     "403": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Forbidden"
+     },
+     "404": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Not Found"
+     },
+     "409": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      },
+      "description": "Conflict"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/ops/health": {
    "get": {
     "tags": [
@@ -3942,6 +4031,49 @@
     ],
     "title": "ErrorResponse"
    },
+   "ExplanationOut": {
+    "properties": {
+     "order_id": {
+      "type": "string",
+      "title": "Order Id"
+     },
+     "created_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Created At"
+     },
+     "assignment_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Assignment Id"
+     },
+     "explanation": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Explanation"
+     }
+    },
+    "type": "object",
+    "required": [
+     "order_id",
+     "created_at",
+     "assignment_id",
+     "explanation"
+    ],
+    "title": "ExplanationOut"
+   },
    "GroupOut": {
     "properties": {
      "name": {
@@ -4816,6 +4948,22 @@
        }
       ],
       "title": "Accepted At"
+     },
+     "rider_arrival_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Rider Arrival At"
+     },
+     "trip_orders": {
+      "type": "integer",
+      "title": "Trip Orders",
+      "default": 1
      }
     },
     "type": "object",
@@ -5323,6 +5471,22 @@
       },
       "type": "array",
       "title": "Alerts"
+     },
+     "offer_batch": {
+      "items": {
+       "$ref": "#/components/schemas/TaskOut"
+      },
+      "type": "array",
+      "title": "Offer Batch",
+      "default": []
+     },
+     "active_batch": {
+      "items": {
+       "$ref": "#/components/schemas/TaskOut"
+      },
+      "type": "array",
+      "title": "Active Batch",
+      "default": []
      }
     },
     "type": "object",
@@ -6289,6 +6453,27 @@
        }
       ],
       "title": "End Reason"
+     },
+     "trip_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Trip Id"
+     },
+     "drop_index": {
+      "type": "integer",
+      "title": "Drop Index",
+      "default": 1
+     },
+     "trip_orders": {
+      "type": "integer",
+      "title": "Trip Orders",
+      "default": 1
      }
     },
     "type": "object",

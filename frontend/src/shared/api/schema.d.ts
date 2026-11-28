@@ -584,6 +584,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ops/orders/{order_id}/explanation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Order Explanation
+         * @description Why this decision? Selected store, rider and trip, predicted times, per-order delay, score parts, Safety Guard
+         *     result, main rejected choices, matching method / fallback and policy version (Step 4 smart dispatch).
+         */
+        get: operations["order_explanation_api_v1_ops_orders__order_id__explanation_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ops/health": {
         parameters: {
             query?: never;
@@ -928,6 +949,19 @@ export interface components {
         ErrorResponse: {
             error: components["schemas"]["ErrorBody"];
         };
+        /** ExplanationOut */
+        ExplanationOut: {
+            /** Order Id */
+            order_id: string;
+            /** Created At */
+            created_at: string | null;
+            /** Assignment Id */
+            assignment_id: string | null;
+            /** Explanation */
+            explanation: {
+                [key: string]: unknown;
+            };
+        };
         /** GroupOut */
         GroupOut: {
             /** Name */
@@ -1232,6 +1266,13 @@ export interface components {
             expires_at: string | null;
             /** Accepted At */
             accepted_at: string | null;
+            /** Rider Arrival At */
+            rider_arrival_at?: string | null;
+            /**
+             * Trip Orders
+             * @default 1
+             */
+            trip_orders: number;
         };
         /** OrderItemOut */
         OrderItemOut: {
@@ -1383,6 +1424,16 @@ export interface components {
             recent: components["schemas"]["TaskOut"][];
             /** Alerts */
             alerts: components["schemas"]["RiderAlert"][];
+            /**
+             * Offer Batch
+             * @default []
+             */
+            offer_batch: components["schemas"]["TaskOut"][];
+            /**
+             * Active Batch
+             * @default []
+             */
+            active_batch: components["schemas"]["TaskOut"][];
         };
         /** RiderRef */
         RiderRef: {
@@ -1712,6 +1763,18 @@ export interface components {
             collect_blocked_reason: string | null;
             /** End Reason */
             end_reason: string | null;
+            /** Trip Id */
+            trip_id?: string | null;
+            /**
+             * Drop Index
+             * @default 1
+             */
+            drop_index: number;
+            /**
+             * Trip Orders
+             * @default 1
+             */
+            trip_orders: number;
         };
         /** TaskPlan */
         TaskPlan: {
@@ -3246,6 +3309,66 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OrderOut"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    order_explanation_api_v1_ops_orders__order_id__explanation_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExplanationOut"];
                 };
             };
             /** @description Forbidden */

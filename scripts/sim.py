@@ -7,7 +7,11 @@
                                  [--config EXPERIMENT.json]   (experiments only; never the frozen baseline)
   python3 scripts/sim.py roster  --sizes 120,160,200,240,280 --seeds 1-5 [--scenario S1]
   python3 scripts/sim.py freeze  --roster N --window-min 15 --decided-by "..."
-  python3 scripts/sim.py compare --policies baseline,test-nearest --scenario S1 --seeds 1-5
+  python3 scripts/sim.py compare --policies baseline,smart --scenarios S3 --seeds 1-20   (HTML + CSV report)
+  python3 scripts/sim.py ablation --scenarios S3 --seeds 1-20                        (A..E feature comparison)
+  python3 scripts/sim.py freeze-evaluation --approved-by "<name>"                     (after the plan is approved)
+  python3 scripts/sim.py evaluate [--rerun]                                           (frozen, seeds 1000-1009)
+  python3 scripts/sim.py explain data/sim/runs/<run_id> <order id>
   python3 scripts/sim.py audit   data/sim/runs/<run_id>
   python3 scripts/sim.py live    --scenario S1 --seed 1 --speed 60 [--paused] [--no-browser]
                                  (live replay: separate database/Redis db/ports; see README)
@@ -69,10 +73,13 @@ def fmt(v, kind):
 
 
 def _job(a):
-    from app.sim.runner import run_one
+    from app.sim.runner import RUNS_DIR, run_one
     scenario, seed, policy, roster, training, *rest = a
     config = Path(rest[0]) if rest and rest[0] else None
-    r = run_one(scenario, seed, policy, roster, allow_training=training, config_path=config)
+    final = len(rest) > 1 and rest[1]
+    out_root = Path(rest[2]) if len(rest) > 2 and rest[2] else None
+    r = run_one(scenario, seed, policy, roster, allow_training=training, config_path=config, allow_final=bool(final),
+                out_root=out_root or RUNS_DIR)
     return {"scenario": scenario, "seed": seed, "policy": policy, "roster": roster, "dir": r.get("dir"),
             "kpis": r["kpis"], "valid": r["audit"]["valid"], "violations": r["audit"]["by_check"],
             "wall_s": r["manifest"]["wall_seconds"], "max_active": r["manifest"]["max_active_orders"],
@@ -213,23 +220,101 @@ def cmd_freeze():
     print(f"frozen baseline written to {FROZEN.relative_to(ROOT)}")
 
 
+def _pairs(pol_a: str, pol_b: str, scen: list[str], seeds: list[int], jobs: int, final=False, out_root=None):
+    allj = [(sc, d, p, None, False, None, final, out_root) for p in (pol_a, pol_b) for sc in scen for d in seeds]
+    res = run_many(allj, jobs)
+    return [r for r in res if r["policy"] == pol_a], [r for r in res if r["policy"] == pol_b]
+
+
 def cmd_compare():
-    from app.sim.metrics import relative_and_pp
-    pols = arg("--policies", "baseline,test-nearest").split(",")
-    scenario = arg("--scenario", "S1")
-    seeds = seeds_arg(arg("--seeds", "1-5"))
-    res = run_many([(scenario, d, p, None, False) for p in pols for d in seeds], int(arg("--jobs", 4)))
-    print(table(res, ("policy",)))
-    base = [r for r in res if r["policy"] == pols[0]]
-    for p in pols[1:]:
-        other = [r for r in res if r["policy"] == p]
-        same_tapes = all(a["tape_sha256"] == b["tape_sha256"] for a, b in zip(base, other))
-        b_ot = sum(r["kpis"]["on_time_success"] for r in base) / len(base)
-        o_ot = sum(r["kpis"]["on_time_success"] for r in other) / len(other)
-        d = relative_and_pp(b_ot, o_ot)
-        print(f"\n{p} vs {pols[0]} on identical tapes ({same_tapes}): on-time {o_ot * 100:.1f}% vs {b_ot * 100:.1f}% "
-              f"= {d['relative_pct']:+.1f}% relative, {d['pp']:+.1f} percentage points; "
-              f"20% target: {'PASS' if d['relative_pct'] is not None and d['relative_pct'] >= 20 else 'FAIL'}")
+    """Paired policies on identical tape checksums, side-by-side HTML + CSV (+ JSON) report."""
+    from app.sim.evaluation import paired, write_reports
+    pols = arg("--policies", "baseline,smart").split(",")
+    scen = arg("--scenarios", arg("--scenario", "S3")).split(",")
+    seeds = seeds_arg(arg("--seeds", "1-20"))
+    a, b = _pairs(pols[0], pols[1], scen, seeds, int(arg("--jobs", 4)))
+    comp = paired(a, b)
+    name = arg("--name", f"compare-{pols[0]}-vs-{pols[1]}-{'-'.join(scen)}-{seeds[0]}-{seeds[-1]}")
+    files = write_reports(ROOT / "data" / "sim" / "compare", name, pols[0], pols[1], comp)
+    for sc, c in sorted(comp.items()):
+        k, t = c["kpis"], c["targets"]
+        print(f"{sc}: on-time {k['on_time_success']['mean_a'] * 100:.1f}% -> {k['on_time_success']['mean_b'] * 100:.1f}% "
+              f"({t['on_time_relative_pct']:+.1f}% rel, {t['on_time_pp']:+.1f} pp); delivery mean "
+              f"{t['delivery_time_relative_pct']:+.1f}%; cost not higher {t['cost_not_higher']}; overall {t['overall']}")
+    print("reports:", *[str(f.relative_to(ROOT)) for f in files])
+
+
+ABLATION = [("A", "baseline", "frozen baseline"), ("B", "B-store-choice", "A + new store choice"),
+            ("C", "C-matching", "B + improved matching"), ("D", "D-jit", "C + just-in-time assignment"),
+            ("E", "smart", "full method with batching"), ("E-noJIT", "smart-no-jit", "full method without JIT"),
+            ("E-noBatch", "smart-no-batching", "full method without batching (same switches as D)")]
+
+
+def cmd_ablation():
+    """Feature comparisons on DEVELOPMENT seeds; every configuration and result is logged, failed ones included."""
+    from app.sim.metrics import summarize
+    scen = arg("--scenarios", "S3").split(",")
+    seeds = seeds_arg(arg("--seeds", "1-20"))
+    variants = [v for v in ABLATION if v[0] != "E-noBatch"]  # identical to D; reported as D
+    jobs = [(sc, d, pol, None, False) for _, pol, _ in variants for sc in scen for d in seeds]
+    res = run_many(jobs, int(arg("--jobs", 4)))
+    out = ROOT / "data" / "sim" / "ablation" / f"ablation-{'-'.join(scen)}-{seeds[0]}-{seeds[-1]}.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps({"variants": ABLATION, "scenarios": scen, "seeds": seeds, "results": res}, indent=1))
+    print("| variant | policy | meaning | runs valid | on-time | delivery mean (min) | p95 (min) | cost | batched | refused cap |")
+    print("|---|---|---|---|---|---|---|---|---|---|")
+    for tag, pol, meaning in ABLATION:
+        rs = [r for r in res if r["policy"] == (pol if tag != "E-noBatch" else "D-jit")]
+        g = lambda k: summarize([get(r["kpis"], k) for r in rs])  # noqa: E731
+        print(f"| {tag} | {pol} | {meaning} | {sum(r['valid'] for r in rs)}/{len(rs)} | {g('on_time_success')['mean'] * 100:.1f}% "
+              f"| {g('delivery_time_s.mean')['mean'] / 60:.1f} | {g('delivery_time_s.p95')['mean'] / 60:.1f} "
+              f"| ₹{g('cost_per_delivered_inr')['mean']:.0f} | {(g('batched_share')['mean'] or 0) * 100:.1f}% "
+              f"| {g('refused_capacity')['mean']:.0f} |")
+    print(f"saved {out.relative_to(ROOT)}")
+
+
+def cmd_freeze_evaluation():
+    from app.sim.evaluation import freeze
+    rec = freeze(arg("--policy", "smart"), arg("--scenarios", "S1,S2,S3,S4,S5").split(","),
+                 seeds_arg(arg("--seeds", "1000-1009")), arg("--approved-by", "unspecified"))
+    print(json.dumps({k: rec[k] for k in ("policy", "scenarios", "seeds", "commit", "code_sha256")}, indent=1))
+    print("frozen: sim/evaluation-freeze.json (commit it before running evaluate)")
+
+
+def cmd_evaluate():
+    """Frozen evaluation on the reserved final seeds: refuses changed or uncommitted inputs and never overwrites."""
+    from app.sim.evaluation import EVAL_DIR, check_frozen, paired, write_reports
+    rec = check_frozen()
+    label = arg("--label", "final")
+    rerun = "--rerun" in sys.argv
+    name = f"{label}{'-rerun' if rerun else ''}-{rec['commit'][:10]}"
+    folder = EVAL_DIR / name
+    if folder.exists():
+        raise SystemExit(f"{folder.relative_to(ROOT)} exists: results are never overwritten (use --rerun or a new --label)")
+    folder.mkdir(parents=True)
+    a, b = _pairs("baseline", rec["policy"], rec["scenarios"], rec["seeds"], int(arg("--jobs", 4)), final=True,
+                  out_root=str(folder / "runs"))
+    comp = paired(a, b)
+    (folder / "freeze.json").write_text(json.dumps(rec, indent=1))
+    write_reports(folder, name, "baseline", rec["policy"], comp)
+    for sc, c in sorted(comp.items()):
+        print(sc, json.dumps(c["targets"]))
+    print(f"saved {folder.relative_to(ROOT)} ({'RERUN for verification' if rerun else 'first result'})")
+
+
+def cmd_explain():
+    """Why one order's decision happened: python3 scripts/sim.py explain data/sim/runs/<run_id> <order id>"""
+    import gzip
+    d, oid = Path(sys.argv[2]), sys.argv[3]
+    f = d / "explanations.jsonl.gz"
+    if not f.exists():
+        raise SystemExit("no explanations in this run (baseline runs make immediate longest-idle offers)")
+    for line in gzip.decompress(f.read_bytes()).splitlines():
+        e = json.loads(line)
+        if e["order"] == oid:
+            print(json.dumps(e, indent=1))
+            return
+    raise SystemExit(f"order {oid} has no recorded decision in {d}")
 
 
 def cmd_audit():
@@ -250,7 +335,8 @@ def cmd_live():
     if speed not in (1, 10, 60):
         raise SystemExit("--speed must be 1, 10 or 60")
     launch(arg("--scenario", "S1"), int(arg("--seed", 1)), speed, "--e2e" in sys.argv,
-           open_browser="--no-browser" not in sys.argv, paused="--paused" in sys.argv)
+           open_browser="--no-browser" not in sys.argv, paused="--paused" in sys.argv,
+           policy=arg("--policy", "baseline"))
 
 
 def main():
@@ -258,7 +344,8 @@ def main():
         print(__doc__)
         return
     cmds = {"tape": cmd_tape, "run": cmd_run, "runs": cmd_runs, "roster": cmd_roster, "freeze": cmd_freeze,
-            "compare": cmd_compare, "audit": cmd_audit, "live": cmd_live}
+            "compare": cmd_compare, "audit": cmd_audit, "live": cmd_live, "ablation": cmd_ablation,
+            "freeze-evaluation": cmd_freeze_evaluation, "evaluate": cmd_evaluate, "explain": cmd_explain}
     if sys.argv[1] not in cmds:
         raise SystemExit(f"unknown command {sys.argv[1]!r}; try: {', '.join(cmds)}")
     cmds[sys.argv[1]]()

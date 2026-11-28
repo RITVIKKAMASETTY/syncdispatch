@@ -78,16 +78,26 @@ class MemoryStockLedger:
 
 
 class MemoryAssignmentBook:
-    def __init__(self):
-        self._by_rider: dict[str, str] = {}
+    """One active TRIP per rider and one active assignment per order. A trip (Step 4) holds at most
+    `max_per_trip` assignments; without a trip id every assignment is its own one-order trip (Steps 1-3)."""
+
+    def __init__(self, max_per_trip: int = 2):
+        self.max_per_trip = max_per_trip
+        self._trip_of_rider: dict[str, str] = {}
+        self._rider_assignments: dict[str, list[str]] = {}
         self._by_order: dict[str, str] = {}
         self._rows: dict[str, tuple[str, str]] = {}
 
-    def open(self, assignment_id: str, order_id, rider_id: str) -> None:
+    def open(self, assignment_id: str, order_id, rider_id: str, trip_id: str | None = None) -> None:
         oid = str(order_id)
-        if rider_id in self._by_rider or oid in self._by_order:
+        trip = trip_id or assignment_id
+        cur = self._trip_of_rider.get(rider_id)
+        if oid in self._by_order or (cur is not None and cur != trip):
             raise DoubleBooking(f"rider {rider_id} or order {oid} already has an active assignment")
-        self._by_rider[rider_id] = assignment_id
+        if len(self._rider_assignments.get(rider_id, [])) >= self.max_per_trip:
+            raise DoubleBooking(f"trip {trip} already holds {self.max_per_trip} orders")
+        self._trip_of_rider[rider_id] = trip
+        self._rider_assignments.setdefault(rider_id, []).append(assignment_id)
         self._by_order[oid] = assignment_id
         self._rows[assignment_id] = (oid, rider_id)
 
@@ -95,10 +105,19 @@ class MemoryAssignmentBook:
         row = self._rows.pop(assignment_id, None)
         if row:
             self._by_order.pop(row[0], None)
-            self._by_rider.pop(row[1], None)
+            lst = self._rider_assignments.get(row[1], [])
+            if assignment_id in lst:
+                lst.remove(assignment_id)
+            if not lst:
+                self._rider_assignments.pop(row[1], None)
+                self._trip_of_rider.pop(row[1], None)
 
     def active_for_rider(self, rider_id: str) -> str | None:
-        return self._by_rider.get(rider_id)
+        lst = self._rider_assignments.get(rider_id)
+        return lst[0] if lst else None
+
+    def active_trip_for_rider(self, rider_id: str) -> str | None:
+        return self._trip_of_rider.get(rider_id)
 
     def active_for_order(self, order_id) -> str | None:
         return self._by_order.get(str(order_id))

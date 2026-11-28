@@ -98,6 +98,13 @@ def kpis(orders: list[dict], riders: list[dict], legs: list[dict], latency: list
         "dispatch_latency_s": {"decisions": len(lat), "p95": _q(lat, 0.95), "p99": _q(lat, 0.99),
                                "max": max(lat) if lat else None,
                                "share_under_2s": (sum(1 for x in lat if x < 2.0) / len(lat)) if lat else None},
+        # Step 4 measures (also defined for the baseline)
+        "packed_bag_wait_s": {"mean": _mean(bagw := [o["collected_t"] - o["packed_t"] for o in orders
+                                                     if o.get("collected_t") is not None and o.get("packed_t") is not None]),
+                              "p95": _q(bagw, 0.95)},
+        "rider_wait_at_store_s": sum(r["time"]["wait"] for r in riders if not r["absent"]),
+        "batched_orders": sum(1 for o in delivered if o.get("trip_size", 1) == 2),
+        "batched_share": (sum(1 for o in delivered if o.get("trip_size", 1) == 2) / len(delivered)) if delivered else None,
         "planned_vs_actual": {**by_kind,
                               "handover": {"planned_mean_s": None, "actual_mean_s": None}},
     }

@@ -237,10 +237,41 @@ class Assignment(Base):
     condition: Mapped[str | None] = mapped_column(String(8))
     condition_version: Mapped[int | None] = mapped_column(Integer)
     routing_info: Mapped[dict] = mapped_column(JSONB, default=dict)
+    trip_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("trips.id"), index=True)  # Step 4 (1-2 orders)
     __table_args__ = (
-        Index("uq_assignments_active_rider", "rider_id", unique=True, postgresql_where=text(ACTIVE_ASSIGNMENT_SQL)),
+        Index("uq_assignments_active_rider", "rider_id", unique=True,
+              postgresql_where=text(ACTIVE_ASSIGNMENT_SQL + " AND trip_id IS NULL")),
         Index("uq_assignments_active_order", "order_id", unique=True, postgresql_where=text(ACTIVE_ASSIGNMENT_SQL)),
     )
+
+
+class Trip(Base):
+    """Step 4: one rider trip with 1-2 orders from one store. One ACTIVE trip per rider."""
+    __tablename__ = "trips"
+    run_id: Mapped[str] = run_col()
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    rider_id: Mapped[str] = mapped_column(ForeignKey("riders.id"))
+    store_id: Mapped[str] = mapped_column(ForeignKey("stores.id"))
+    status: Mapped[str] = mapped_column(String(12))  # ACTIVE | ENDED
+    order_count: Mapped[int] = mapped_column(Integer)
+    sequence: Mapped[list] = mapped_column(JSONB, default=list)  # order ids in drop order
+    plan: Mapped[dict] = mapped_column(JSONB, default=dict)  # TripPlan fields for the Safety Guard re-check
+    created_at: Mapped[datetime] = mapped_column(TS)
+    ended_at: Mapped[datetime | None] = mapped_column(TS)
+    __table_args__ = (
+        Index("uq_trips_active_rider", "rider_id", unique=True, postgresql_where=text("status = 'ACTIVE'")),
+        CheckConstraint("order_count BETWEEN 1 AND 2", name="ck_trips_order_count"),
+    )
+
+
+class DecisionExplanation(Base):
+    __tablename__ = "decision_explanations"
+    run_id: Mapped[str] = run_col()
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    order_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("orders.id"), index=True)
+    assignment_id: Mapped[uuid.UUID | None] = mapped_column()
+    created_at: Mapped[datetime] = mapped_column(TS)
+    explanation: Mapped[dict] = mapped_column(JSONB)
 
 
 class Outbox(Base):

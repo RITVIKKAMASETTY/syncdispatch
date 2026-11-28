@@ -1,4 +1,4 @@
-# HyperSpeed — Steps 1, 2 and 3
+# HyperSpeed — Steps 1 to 4
 
 A quick-commerce delivery system that runs as a **simulation** with **synthetic data only**.
 
@@ -374,7 +374,7 @@ arrival; breaks are taken at a safe point (idle at a store) by the shared break 
 refuses an order (`REFUSED_CAPACITY`) when it cannot be delivered safely and on time; `REFUSED_STOCK` when no single
 store can reserve the whole cart.
 
-### 10.3 Scenario assumptions (synthetic, `sim/config.json`, version `sim-config-3`)
+### 10.3 Scenario assumptions (synthetic, `sim/config.json`; scenarios unchanged in `sim-config-4`)
 
 | | |
 |---|---|
@@ -408,7 +408,74 @@ Roster sizing (S1, seeds 1–5, earlier sweep): 200 riders 11.9 % on time / 340 
 On-time plateaus near 300 because the longest-idle baseline often sends a rider from another store (median ride to
 the store ≈ 5.9 km); that is exactly what Step 4 policies can improve.
 
-<!-- RESULTS -->
+### 10.5 Baseline results (frozen baseline, development seeds 1–20, config `sim-config-4`)
+
+Laptop: Apple M1 (8 cores), 8 GB RAM, macOS 26.5, Python 3.13.3. Config sha256 `4fed739ab83ff6dd66142999ccb61a3ad6d069a8de3bdfbc5e9ad1b9505f1ee2`.
+All 120 runs are audit-valid; stock is conserved in every run; every attempt has exactly one outcome.
+
+| KPI (mean ± SD, dev seeds 1–20) | S1 | S2 | S3 | S4 | S5 | S6 |
+|---|---|---|---|---|---|---|
+| Runs · audit-valid | 20 · 20 | 20 · 20 | 20 · 20 | 20 · 20 | 20 · 20 | 20 · 20 |
+| On-time ≤ 15 min (all attempts) | 18.9% ± 1.3% | 14.6% ± 1.1% | 15.0% ± 1.2% | 13.7% ± 1.2% | 14.7% ± 1.2% | 9.7% ± 0.9% |
+| On-time ≤ 10 min | 5.8% ± 0.6% | 4.4% ± 0.5% | 4.6% ± 0.5% | 4.2% ± 0.5% | 4.5% ± 0.5% | 2.9% ± 0.4% |
+| On-time ≤ 20 min | 32.9% ± 1.6% | 26.6% ± 1.4% | 26.5% ± 1.4% | 24.2% ± 1.5% | 26.5% ± 1.5% | 16.6% ± 1.1% |
+| Delivery median (min) | 23.6 ± 0.5 | 24.7 ± 0.4 | 24.5 ± 0.5 | 25.0 ± 0.5 | 24.7 ± 0.4 | 31.3 ± 0.9 |
+| Delivery p95 (min) | 39.7 ± 0.8 | 44.3 ± 0.7 | 52.3 ± 1.7 | 46.7 ± 1.1 | 44.2 ± 0.8 | 211.7 ± 3.9 |
+| Wait for rider mean (min) | 1.7 ± 0.4 | 3.9 ± 0.4 | 3.6 ± 0.4 | 5.3 ± 0.4 | 3.7 ± 0.4 | 44.0 ± 1.4 |
+| ETA error mean abs (min) | 9.7 ± 0.3 | 10.1 ± 0.3 | 11.6 ± 0.3 | 10.6 ± 0.3 | 10.3 ± 0.3 | 51.2 ± 1.4 |
+| Attempts | 2490 ± 42 | 2782 ± 50 | 2782 ± 50 | 2782 ± 50 | 2782 ± 50 | 3590 ± 42 |
+| Delivered | 2375 ± 33 | 2471 ± 32 | 2352 ± 33 | 2321 ± 25 | 2462 ± 31 | 2751 ± 34 |
+| Refused capacity | 64.8 ± 12.9 | 237.5 ± 28.7 | 386.4 ± 30.1 | 425.9 ± 37.4 | 216.2 ± 33.1 | 0 (stress bypass) |
+| Refused stock | 50.7 ± 16.8 | 73.7 ± 18.1 | 43.4 ± 15.0 | 34.6 ± 9.7 | 103.7 ± 23.9 | 742.2 ± 47.3 |
+| Unfinished at hard stop | 0 | 0 | 0 | 0 | 0 | 96.7 ± 29.7 |
+| Orders / paid rider-hour | 1.13 ± 0.02 | 1.17 ± 0.02 | 1.12 ± 0.02 | 1.27 ± 0.01 | 1.17 ± 0.01 | 1.30 ± 0.02 |
+| Utilisation | 46.7% ± 0.7% | 47.9% ± 0.5% | 48.1% ± 0.6% | 50.7% ± 0.6% | 48.0% ± 0.6% | 53.2% ± 0.6% |
+| Return-travel share | 20.8% ± 0.5% | 21.4% ± 0.4% | 21.4% ± 0.5% | 22.7% ± 0.5% | 21.3% ± 0.4% | 24.0% ± 0.5% |
+| Stock availability | 98.0% ± 0.7% | 97.4% ± 0.6% | 98.4% ± 0.5% | 98.8% ± 0.3% | 96.3% ± 0.8% | 79.3% ± 1.2% |
+| Cost per delivery (assumed rates) | ₹145 ± 2 | ₹140 ± 2 | ₹145 ± 2 | ₹132 ± 1 | ₹141 ± 1 | ₹130 ± 2 |
+| Trips/hour CV (fairness) | 0.12 ± 0.01 | 0.13 ± 0.01 | 0.14 ± 0.01 | 0.14 ± 0.01 | 0.12 ± 0.01 | 0.16 ± 0.01 |
+| Safety violations (auditor) | 0 | 0 | 0 | 0 | 0 | 0 |
+| Max continuous work seen (min) | 227.6 | 227.5 | 227.5 | 227.5 | 227.6 | 227.5 |
+| Dispatch latency p99 / max (ms) | 1.2 / 7.3 | 31.6 / 52.8 | 40.2 / 72.0 | 52.1 / 100.1 | 6.5 / 21.2 | 773 / 2,215 |
+| Max active orders | 126 ± 8 | 186 ± 5 | 188 ± 6 | 142 ± 4 | 185 ± 5 | 972 ± 23 |
+| Wall time per simulated day (s) | 11.1 ± 1.9 | 28.5 ± 3.1 | 29.5 ± 3.3 | 31.4 ± 3.0 | 31.2 ± 5.4 | 375.5 ± 51.2 |
+
+**S6 (decision stress):** 932–1,013 active orders at once in every seed (≥ 500 required). Decision latency p99 up to
+1,027 ms; the slowest single decision took 3.2 s, so the **under-2-second target is NOT met for every decision**
+(≥ 99.86 % of decisions were under 2 s in every seed). The 2,500-order day (S1) runs in about 11 s, well inside the
+2-minute target; S6 days take about 6 minutes.
+
+Tape and event-log checksums (seed 1):
+
+- S1 tape `fa48ee46538c375b631c833382a176e64a4b6caf7a781749b8113934f4b51be6`, events `defe202c0357b25ffd95c832fdc97f34f25fc095eae5939b26e5b73470909db9`
+- S2 tape `92999d2e8cc165e478b422fd07e66836e82ab685eae01e54e3ebbe480f9252ca`, events `52efd352756a700716ecd3acb042e138cc1c390ab78c71af61c077ac4c3eaa92`
+- S3 tape `e29faf20807a4f2e595711d1954810205c5ea9d1a4d85d1a61f24fcd45d8b2a5`, events `b1221004511e582ee48d77d2ec8fb925e45dfa51b41249aad9b5c57ac1d4c8de`
+- S4 tape `aa1684c1e84652059cfdf01ab8fca35064503ce7501e1706cdec228cd44f42cf`, events `eba5a56156c4d346b0b1056d90d269d3714cb829df1bda962cd4650c5694ba58`
+- S5 tape `a7e370722da05406ff3884c9d3ed4cca8051129db4c24c7053590558cf1be2b9`, events `71bc82c0d943617f2263d4e85b34a5bd3919cfe4537f8176fc37a84d56c3b11c`
+- S6 tape `25744884467f5ab81850aab5a87480500f9e83a379d0926d4e5c9f4766a5212b`, events `88858458c5461ea0dda460f9f75ab6cccd7074e28f1d6838cbccbbf6a4baf0f4`
+
+Every run folder's `manifest.json` lists all checksums (config, tape, event log, map, matrices, locks, code commit).
+
+### 10.6 Safety finding and the approved planning reserve
+
+With the original config (`sim-config-3`, no planning reserve) **13 of 108 development days** had one rider exceed
+the 4-hour continuous-work limit (worst **244.1 min**), always because unpredictable travel delay made the last trip
+of a stint longer than its cautious plan (first seen: rider SR115, S1 seed 1 stock variant, 241 min). These runs were
+kept, not deleted. The user approved a shared **15-minute planning reserve** (`safety.planning_reserve_s = 900`): an
+offer's cautious trip must now end ≥ 15 min before the limit, and the break rule uses the same limit.
+
+| Scenario | days (reserve off / on) | audit-valid | max continuous work (min) | on-time | refused capacity |
+|---|---|---|---|---|---|
+| S1 | 20 / 20 | 18 / 20 | 244.1 / 227.6 | 19.4% / 18.9% | 56.8 / 64.8 |
+| S2 | 20 / 20 | 18 / 20 | 244.1 / 227.5 | 15.4% / 14.6% | 231.4 / 237.5 |
+| S3 | 20 / 20 | 17 / 20 | 244.1 / 227.5 | 15.6% / 15.0% | 380.1 / 386.4 |
+| S4 | 20 / 20 | 17 / 20 | 244.1 / 227.5 | 14.4% / 13.7% | 411.3 / 425.9 |
+| S5 | 20 / 20 | 18 / 20 | 244.1 / 227.6 | 15.5% / 14.7% | 204.3 / 216.2 |
+| S6 | 8 / 8 (seeds 1–8) | 7 / 8 | 241.5 / 227.5 | 9.5% / 9.4% | 0 / 0 |
+
+The reserve costs about 0.5–0.8 percentage points of on-time success and a few more capacity refusals; in exchange
+no rider exceeds the limit in any of the 120 frozen-baseline days. (S6 seeds 9–20 were not run without the reserve.)
+
 
 ### 10.7 Live replay
 
@@ -470,8 +537,118 @@ and the percentage-point difference.
 Set `POSTGRES_MODE=local` and point `DATABASE_URL` / `TEST_DATABASE_URL` at a project user and two project
 databases (`hyperspeed`, `hyperspeed_test`). `dev.py` never starts, stops or modifies other databases.
 
-## 12. Next: Step 4 (not built)
+## 12. Step 4: safe, smarter dispatch (just-in-time assignment and batching)
 
-Policies that try to beat the frozen baseline on the same tapes (for example smarter dispatch, batching or ML ETAs),
-judged with `scripts/sim.py compare` against the 20 % on-time target (relative change and percentage points), then a
-single look at the reserved final-evaluation seeds 1000–1009.
+> Results apply to this **synthetic simulation and its assumptions only**; they do not prove real-world delivery
+> speed or safety. Gains may come only from better planning: never from higher speed, fewer breaks or hidden data.
+> A shadow-mode pilot (the new planner proposing, the baseline deciding) is future work.
+
+### 12.1 What changed (and what did not)
+
+Both methods use the same tapes, roster, breaks, Safety Guard (with the 15-min reserve), capacity limit, stock rules,
+travel data, picking (first-come), return to the nearest store, service window and independent auditor. The baseline
+keeps its own code path (`Engine._dispatch_pass`, road-time store choice).
+
+```
+ order confirmed ──► StoreSelectionPolicy ─► shared capacity rule ─► reserve stock (atomic)
+                     baseline: road time      (solo-trip estimate)
+                     smart: earliest completion = max(bag ready incl. picker queue, rider arrival) + ride + handover
+ dispatch cycle (events + 5 s simulated timer; live: events grouped ≤ 500 ms real time)
+   1 waiting orders + riders idle now or free ≤ 10 min (current trip + return included; breaks / shift ends first)
+   2 solo trips: ≤ 10 SAFE riders per order by predicted arrival (fixed id tie-breaks)
+   3 pairs: same store, ≤ 6 partners per order, both drop orders, safe-batching rules ─► keep only if better than 2 solos
+   4 scipy linear_sum_assignment(riders × trips + wait/idle options); unsafe = impossible; greedy above a fixed size
+   5 expansion: trips without a rider try further riders
+   6 just-in-time: offer only when bag ready − travel to store − 15 s − 30 s ≤ now; the rest stays TENTATIVE
+   7 commit: versions + Safety Guard (full trip) in one transaction; again on acceptance; one active trip per rider
+```
+
+| Rule | Value (configurable, `sim/smart-dispatch.json`) |
+|---|---|
+| Orders per trip | ≤ 2, same store, collected together, nothing added after leaving the store |
+| Max added delay per order | dry 3 min, light rain 2 min, heavy rain: no batching (pairs split before collection) |
+| Added delay | completion in the pair − completion if that rider delivered the order alone as soon as order and rider are ready |
+| Never | turn an order predicted on time alone into one predicted late |
+| Minimum rider time saved by pairing | 2 min (vs the two solo trips, waits and returns included) |
+| Packed-bag hold | ≤ 3 min waiting for its pair; otherwise the pair is split before collection and replanned |
+| Planning window / shortlist | 10 min / 10 safe riders per trip |
+| Just-in-time | release = bag ready − travel to store − 15 s response − 30 s buffer |
+
+**Score** (seconds-equivalent, lower is better):
+`1.0·Σ predicted delivery time + 3.0·Σ lateness beyond 15 min + 0.5·rider busy time (incl. return) + 0.2·Σ packed-bag
+wait + 0.3·rider wait at store + 120·(rider work share − 0.5) + 60·(orders moved away from their tentative rider)`.
+Delivery time already includes what the customer waits; bag and rider waits are counted again with small weights on
+purpose because they cost something else (bag quality, rider time). **Waiting cost** of an unassigned trip =
+Σ (1,000,000 + 5·age s + 100,000 if late-predicted or bag packed > 10 min), so waiting is never artificially cheap,
+aged orders gain priority (no starvation) and late orders / old bags go first whenever a safe trip exists.
+Workload balance never overrides safety (unsafe matches do not exist in the matrix). Pair choice before matching is a
+heuristic, not a proof of optimality.
+
+### 12.2 Live system
+
+* `DISPATCH_POLICY=smart` (default `baseline`): the dispatch worker (single copy, advisory lock) runs the same
+  policy from a PostgreSQL snapshot and the local matrices (`app/services/smart_dispatch.py`).
+* Migration `0006` (reversible): `trips` (one ACTIVE trip per rider, 1–2 orders), `assignments.trip_id`,
+  `decision_explanations`. Steps 1–3 assignments keep their old uniqueness rule; no data is lost.
+* Batched orders stay separate orders (own state, ETA, delivery time) sharing one trip. Accepting, arriving and
+  declining apply to the whole trip; collection needs **both** bags packed; the rider rides back only after the last
+  drop. Cancelling one order before collection keeps the other as a shorter trip. The scheduler splits a pair before
+  collection in heavy rain or when one bag has waited > 3 min; after collection it only alerts ops.
+* Screens: Ops **Why?** per order (store, rider, trip, predicted times, added delay, score parts, Safety Guard,
+  rejected choices, matching/fallback, policy version) and batch / tentative labels; Store: expected rider arrival
+  and packing order (picking stays first-come), "batch: pack both bags"; Rider: both drops of its own batch only,
+  no countdown; Customer: only its own ETA and status.
+* Live replay with the new method: `python3 scripts/sim.py live --scenario S3 --seed 1 --speed 10 --policy smart`.
+
+### 12.3 Commands
+
+```bash
+python3 scripts/sim.py run      --scenario S3 --seed 1 --policy smart
+python3 scripts/sim.py compare  --policies baseline,smart --scenarios S3 --seeds 1-20   # paired, HTML + CSV + JSON
+python3 scripts/sim.py ablation --scenarios S3 --seeds 1-20                             # A..E (see 12.4)
+python3 scripts/sim.py explain  data/sim/runs/<run_id> <order id>
+python3 scripts/sim.py freeze-evaluation --approved-by "<name>"    # after sim/evaluation-plan.md is approved
+python3 scripts/sim.py evaluate [--rerun]                          # frozen inputs only; never overwrites results
+```
+
+Judges can rerun a frozen result with `evaluate --rerun`: it refuses changed or uncommitted inputs (code, configs,
+plan, map, matrices, locks) and writes a separate folder labelled as a rerun.
+
+### 12.4 Development results so far
+
+Ablation variants: **A** frozen baseline · **B** A + store choice (`B-store-choice`) · **C** B + matching
+(`C-matching`) · **D** C + just-in-time (`D-jit`, also "full without batching") · **E** full (`smart`) ·
+**E-noJIT** full without just-in-time (`smart-no-jit`). The full ablation over seeds 1–20 has **not been run yet**
+(the user asked for no test runs in this session); run `scripts/sim.py ablation`.
+
+One development day per scenario (seed 1, measured once; not a result to rely on):
+
+| Seed 1 | on-time ≤ 15 min | median delivery | p95 | refused capacity | cost / delivery | wall time |
+|---|---|---|---|---|---|---|
+| S1 baseline → smart | 19.2% → 55.5% | 23.2 → 14.1 min | 38.9 → 25.3 min | 56 → 37 | ₹145 → ₹131 | 12 s → 76 s |
+| S3 baseline → smart | 14.9% → 44.5% | 24.2 → 15.0 min | 51.9 → 30.2 min | 378 → 230 | ₹146 → ₹128 | 29 s → 100 s |
+
+Both smart runs were audit-valid with 0 safety violations. Mean wait for a rider rose in S1 (1.5 → 2.6 min) because
+riders are called just in time; delivery time still fell. Batching was rare in a small trial (≈ 4 % of deliveries):
+most pair candidates were rejected by the added-delay limit. Where the method is worse: more planning compute
+(p99 decision ≈ 20–30 ms vs ≈ 1–35 ms), and longer simulated-day runtime.
+
+### 12.5 Status of Step 4 items
+
+| Item | Status |
+|---|---|
+| Store choice, matching, just-in-time, batching (simulator) | built |
+| Auditor batch rules, trip-aware assignment books (memory + SQL) | built |
+| Live smart dispatch, migration 0006, trip-aware rider actions, batch split job | built, **not run** |
+| Ops "Why?", store arrival/packing order, rider batch drops | built (type-checked), **not run in a browser** |
+| compare / ablation / freeze-evaluation / evaluate / explain | built, **not run** (compare's predecessor was) |
+| Tests 1–17 of the Step 4 brief | **not written / not run** (by request) |
+| Baseline unchanged by Step 4 code (test 1) | **not verified** (the check was stopped on request) |
+| Ablation, tuning, S6 speed for the new method | **not run** |
+| Final evaluation on seeds 1000–1009 | **not run**: needs approval of `sim/evaluation-plan.md` |
+| On-time target meaning (relative % vs percentage points) | **ask the organisers**; reported both ways |
+
+## 13. Next: Step 5 (not built)
+
+ETA and demand-hotspot models, then rider standby advice, evaluated against the frozen Step 4 method and the
+original baseline.

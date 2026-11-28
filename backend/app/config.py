@@ -52,7 +52,10 @@ class Settings(BaseSettings):
     capacity_max_quote_s: float = 1800.0
     capacity_stress_bypass: bool = False  # S6 stress test ONLY (never bypasses the Safety Guard)
     store_pickers_default: int = 4  # planning estimate of pickers per store for the live capacity check
-    max_orders_per_trip: int = 1
+    max_orders_per_trip: int = 2  # Step 4: a trip holds at most 2 orders (the baseline plans 1)
+    # Step 4: "baseline" (Steps 1-3 dispatcher, unchanged) or "smart" (SmartDispatchPolicy, sim/smart-dispatch.json)
+    dispatch_policy: str = "baseline"
+    smart_group_ms: int = 500  # live: group dispatch events for up to this much REAL time
 
     # safety guard (assumed project limits, not verified legal limits)
     max_planning_speed_kmh: float = 30.0

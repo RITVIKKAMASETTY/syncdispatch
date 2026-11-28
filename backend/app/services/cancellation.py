@@ -44,7 +44,19 @@ def cancel_order(session: Session, ctx, order_id, *, actor: str, reason: str,
             raise Conflict("Collected orders cannot be cancelled.", code="NOT_CANCELLABLE")
         a.status, a.version, a.ended_at, a.end_reason = AssignmentStatus.CANCELLED.value, a.version + 1, now, "order_cancelled"
         r = session.get(Rider, a.rider_id, with_for_update=True)
-        if r.status == RiderStatus.BUSY:
+        others = []
+        if a.trip_id is not None:  # Step 4 batch: the other order keeps its trip (a shorter, still-safe plan)
+            from app.adapters.db.ledgers import end_trip_if_done
+            from app.adapters.db.models import Trip
+            others = session.execute(select(Assignment.id).where(
+                Assignment.trip_id == a.trip_id, Assignment.id != a.id,
+                Assignment.status.in_(["OFFERED", "ACCEPTED", "AT_STORE", "COLLECTED"]))).scalars().all()
+            t = session.get(Trip, a.trip_id, with_for_update=True)
+            if t is not None:
+                t.sequence = [x for x in (t.sequence or []) if x != str(o.id)]
+            session.flush()
+            end_trip_if_done(session, a.trip_id, now)
+        if r.status == RiderStatus.BUSY and not others:
             set_rider_status(session, ctx, r, RiderStatus.IDLE, reason="order_cancelled")
             if r.idle_since is None:
                 r.idle_since = now

@@ -170,3 +170,60 @@ def check_heartbeats(ctx) -> int:
                            severity="warning", dedupe_key=f"stale:{hb.process_id}:{hb.last_beat_at:%H%M}"):
                 n += 1
     return n
+
+
+def split_batches(ctx, hold_s: float = 180.0) -> int:
+    """Step 4 safe batching, BEFORE collection only: a 2-order trip is split when (a) heavy rain is now in force
+    (no batches in heavy rain), or (b) one bag has been packed for longer than the hold limit while the other is not
+    packed. The released order is planned again; the kept one continues as a shorter (still safe) solo trip.
+    After collection nothing is split: legs are re-planned (never faster) and operations is alerted."""
+    from app.adapters.db.ledgers import end_trip_if_done
+    from app.adapters.db.models import Trip
+    from app.services.travel import current_condition
+    now = ctx.clock.now()
+    n = 0
+    with ctx.session_factory() as s:
+        trips = [t.id for t in s.execute(select(Trip).where(Trip.status == "ACTIVE", Trip.order_count == 2)).scalars()]
+    for tid in trips:
+        with ctx.session_factory() as s, s.begin():
+            t = s.get(Trip, tid, with_for_update=True)
+            if t is None or t.status != "ACTIVE":
+                continue
+            rows = s.execute(select(Assignment, Order).join(Order, Order.id == Assignment.order_id).where(
+                Assignment.trip_id == tid, Assignment.status.in_([x.value for x in ACTIVE_ASSIGNMENT_STATUSES]))
+                .order_by(Order.id)).all()
+            if len(rows) != 2:
+                continue
+            if any(a.status == AssignmentStatus.COLLECTED for a, _ in rows):
+                if current_condition(s).condition == "HEAVY":
+                    a0, _ = rows[0]
+                    raise_alert(s, ctx, "batch_heavy_rain_after_collection",
+                                "A collected batch is riding in heavy rain: remaining legs are re-planned (never "
+                                "faster). Do not ask the rider to speed up.", severity="warning",
+                                entity_type="assignment", entity_id=a0.id, rider_id=a0.rider_id,
+                                dedupe_key=f"batch_rain:{tid}")
+                continue
+            seq = t.sequence or [str(o.id) for _, o in rows]
+            reason, drop = None, None
+            if current_condition(s).condition == "HEAVY":
+                reason, drop = "batch_split_heavy_rain", next(x for x in rows if str(x[1].id) == seq[-1])
+            else:
+                packed = [x for x in rows if x[1].status == OrderStatus.PACKED.value]
+                waiting = [x for x in rows if x[1].status != OrderStatus.PACKED.value]
+                if len(packed) == 1 and waiting and packed[0][1].packed_at is not None and \
+                        (now - packed[0][1].packed_at).total_seconds() > hold_s:
+                    reason, drop = "batch_split_bag_not_ready", waiting[0]
+            if drop is None:
+                continue
+            a, o = drop
+            a.status, a.version, a.ended_at, a.end_reason = AssignmentStatus.CANCELLED.value, a.version + 1, now, reason
+            t.sequence = [x for x in seq if x != str(o.id)]
+            emit(s, ctx, E.ASSIGNMENTS, "AssignmentCancelled", entity_type="assignment", entity_id=a.id,
+                 version=a.version, payload={"status": a.status, "reason": reason, "trip_id": str(tid)},
+                 order_id=o.id, rider_id=a.rider_id, store_id=o.store_id, customer_id=o.customer_id)
+            bump(o, ctx)
+            request_dispatch(s, ctx, o, reason)
+            s.flush()
+            end_trip_if_done(s, tid, now)
+            n += 1
+    return n

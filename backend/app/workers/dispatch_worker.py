@@ -13,12 +13,18 @@ from app.workers.runtime import boot, engine
 
 def prepare(ctx, ev):
     """Routing for a dispatch request, outside any transaction."""
-    if ev.type == "DispatchRequested":
+    if ev.type == "DispatchRequested" and ctx.settings.dispatch_policy != "smart":
         return dispatch.prepare(ctx, ev.order_id or ev.entity_id)
     return None
 
 
+SMART = {"dirty": False}
+
+
 def handle(session, ctx, ev, prep):
+    if ev.type == "DispatchRequested" and ctx.settings.dispatch_policy == "smart":
+        SMART["dirty"] = True  # planned by the smart cycle loop (events grouped for <= 500 ms real time)
+        return "queued_for_cycle"
     if ev.type == "DispatchRequested":
         return dispatch.dispatch_order(session, ctx, ev.order_id or ev.entity_id, prep)
     if ev.type == "TravelConditionChanged":
@@ -31,13 +37,54 @@ def make_worker(ctx, bus, stop=None) -> ConsumerWorker:
                           handler=handle, prepare=prepare, stale=(dispatch.StaleSnapshot, DoubleBooking), stop=stop)
 
 
+def smart_loop(ctx, stop, stats: dict) -> None:
+    """Step 4 live cycle: after a dispatch event, wait up to smart_group_ms of REAL time to group events, then plan;
+    also every 5 SIMULATED seconds (just-in-time releases fall due as time passes). Errors never assign anything."""
+    from app.adapters.clock import speed_of
+    from app.services import smart_dispatch
+    from app.sim.smart_policy import make_policy
+    policy = make_policy("smart")
+    last = 0.0
+    import time
+    while not stop.stopped:
+        timer = policy.cfg.get("cycle_timer_s", 5) / max(1.0, speed_of(ctx.clock))
+        due = SMART["dirty"] or time.monotonic() - last >= timer
+        if not due:
+            stop.wait(0.05)
+            continue
+        if SMART["dirty"]:
+            stop.wait(ctx.settings.smart_group_ms / 1000)  # group events arriving meanwhile
+        SMART["dirty"] = False
+        last = time.monotonic()
+        try:
+            t0 = time.perf_counter()
+            out = smart_dispatch.cycle(ctx, policy)
+            stats["last_cycle"] = {**{k: (round(v, 4) if isinstance(v, float) else v) for k, v in out.items()},
+                                   "total_s": round(time.perf_counter() - t0, 4)}
+            stats["cycles"] = stats.get("cycles", 0) + 1
+        except Exception as exc:
+            stats["errors"] = stats.get("errors", 0) + 1
+            rt_log.warning("smart_cycle_failed", error=f"{type(exc).__name__}: {exc}")
+
+
+rt_log = None
+
+
 def main():
+    global rt_log
     rt = boot("dispatch-worker")
+    rt_log = rt.log
     w = make_worker(rt.ctx, rt.bus, rt.stop)
+
     hb = Heartbeat(rt.ctx, "dispatch-worker", w.info).start()
     lock = SingletonLock(engine(), "dispatch-worker")
     try:
         if lock.acquire(rt.stop):
+            if rt.ctx.settings.dispatch_policy == "smart":  # only the lock holder plans (one planner)
+                import threading
+                w.stats["smart"] = {}
+                threading.Thread(target=smart_loop, args=(rt.ctx, rt.stop, w.stats["smart"]), daemon=True,
+                                 name="smart-cycle").start()
             w.run()
     finally:
         hb.stop()

@@ -40,8 +40,10 @@ class StockLedger(Protocol):
 
 
 class AssignmentBook(Protocol):
-    def open(self, assignment_id: str, order_id: str, rider_id: str) -> None:
-        """Raises DoubleBooking if the rider or the order already has an active assignment."""
+    def open(self, assignment_id: str, order_id: str, rider_id: str, trip_id: str | None = None) -> None:
+        """Raises DoubleBooking if the order already has an active assignment, or the rider has an active
+        assignment of ANOTHER trip, or the trip is full (Step 4: at most 2 orders per trip). Without a trip id
+        every assignment is its own trip (one active assignment per rider, as in Steps 1-3)."""
         ...
 
     def close(self, assignment_id: str) -> None: ...

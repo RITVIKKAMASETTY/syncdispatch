@@ -111,6 +111,8 @@ class OrderAssignmentOut(BaseModel):
     offered_at: str | None
     expires_at: str | None
     accepted_at: str | None
+    rider_arrival_at: str | None = None  # Step 4: planned arrival at the store (store screen: packing priority)
+    trip_orders: int = 1  # Step 4: 2 = batched trip (no details of the other order)
 
 
 class OrderOut(BaseModel):
@@ -224,6 +226,9 @@ class TaskOut(BaseModel):
     can_collect: bool
     collect_blocked_reason: str | None
     end_reason: str | None
+    trip_id: str | None = None  # Step 4: shared by both orders of a batch
+    drop_index: int = 1
+    trip_orders: int = 1
 
 
 class RiderRef(BaseModel):
@@ -267,6 +272,8 @@ class RiderMe(BaseModel):
     active: TaskOut | None
     recent: list[TaskOut]
     alerts: list[RiderAlert]
+    offer_batch: list[TaskOut] = []  # Step 4: other drop(s) of the offered trip
+    active_batch: list[TaskOut] = []  # Step 4: other drop(s) of the active trip
 
 
 class AcceptOut(BaseModel):
@@ -555,3 +562,10 @@ class SimStatusOut(BaseModel):
     kpis: SimKpisOut | None
     manual: dict[str, list[str]]
     stores: list[str]
+
+
+class ExplanationOut(BaseModel):
+    order_id: str
+    created_at: str | None
+    assignment_id: str | None
+    explanation: dict

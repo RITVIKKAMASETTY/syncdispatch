@@ -90,10 +90,42 @@ function Kpis({ ov }: { ov: OpsOverview }) {
   );
 }
 
+// Step 4: "Why this decision?" - the bounded explanation saved with each smart-dispatch offer.
+type Explanation = { order_id: string; created_at: string | null; explanation: Record<string, any> };
+
+function WhyPanel({ orderId, onClose }: { orderId: string; onClose: () => void }) {
+  const q = useQuery({ queryKey: ["ops", "why", orderId], queryFn: () => api.get<Explanation>(`/ops/orders/${orderId}/explanation`, "ops"), retry: false });
+  const e = q.data?.explanation;
+  const min = (s?: number) => (s === undefined || s === null ? DASH : `${(s / 60).toFixed(1)} min`);
+  return (
+    <tr><td colSpan={8}>
+      <div className="card stack-sm" data-testid="why-panel" style={{ margin: "6px 0" }}>
+        <div className="row between"><b>Why this decision? · {shortId(orderId)}</b><Button size="sm" onClick={onClose}>Close</Button></div>
+        {q.isPending && <Loading label="Loading explanation" />}
+        {q.isError && <p className="small muted">{(q.error as Error).message}</p>}
+        {e && (
+          <div className="small stack-sm">
+            <div>Policy <b>{e.policy}</b> ({e.policy_version}) · store <b>{e.store}</b> · rider <b>{e.rider}</b> · {e.batched ? <Chip tone="brand">batch of {e.orders.length}</Chip> : "solo trip"} · condition {e.condition} · matching {e.matching}{e.fallback ? " (fallback)" : ""}</div>
+            <div>Predicted: rider at store in {min(e.predicted?.arrive_store_s)} · bags ready in {min(e.predicted?.bags_ready_s)} · leaves in {min(e.predicted?.leave_store_s)} · back at a store in {min(e.predicted?.back_at_store_s)}</div>
+            <div>Drops (in order): {(e.orders as string[]).map((x) => `${shortId(x)} in ${min(e.predicted?.completion_s?.[x])}`).join(" → ")}</div>
+            {e.pair && <div>Batch: added delay {Object.entries(e.pair.added_delay_s as Record<string, number>).map(([k, v]) => `${shortId(k)} +${(v / 60).toFixed(1)} min`).join(", ")} · rider time saved {min(e.pair.saving_s)}</div>}
+            <div>Score {e.score} (lower is better): {Object.entries(e.score_parts ?? {}).map(([k, v]) => `${k} ${v}`).join(" · ")}</div>
+            <div>Safety Guard: {e.safety_guard?.allowed ? "passed" : "blocked"} · cautious trip {min(e.safety_guard?.cautious_trip_s)}</div>
+            {(e.alternatives?.length > 0 || e.rejected_riders?.length > 0) && (
+              <div>Not chosen: {[...(e.alternatives ?? []), ...(e.rejected_riders ?? [])].map((x: any) => `${x.rider} (${x.reason}${x.score ? `, score ${x.score}` : ""})`).join("; ")}</div>
+            )}
+          </div>
+        )}
+      </div>
+    </td></tr>
+  );
+}
+
 function OrderRow({ o }: { o: Order }) {
   const qc = useQueryClient();
   const toast = useToast();
   const [key] = useState(newKey);
+  const [why, setWhy] = useState(false);
   const cancel = useMutation({
     mutationFn: () => api.cmd<Order>(`/ops/orders/${o.id}/cancel`, "ops", { reason: "ops_cancel" }, key),
     onSuccess: () => { qc.invalidateQueries({ queryKey: OV }); toast("Order cancelled", "ok"); },
@@ -101,17 +133,23 @@ function OrderRow({ o }: { o: Order }) {
   });
   const a = o.assignment;
   return (
+    <>
     <tr className={o.late ? "hl" : ""} data-testid={`ops-order-${o.id}`} data-status={o.status}>
       <td className="mono strong">{shortId(o.id)}</td>
       <td><Chip tone={orderTone(o.status)}>{orderLabel(o.status)}</Chip></td>
       <td className="small">{o.store_id}</td>
-      <td className="small">{a ? <span>{a.rider_name.replace(" (demo rider)", "")}<span className="muted"> · {assignmentLabel(a.status)}</span></span>
+      <td className="small">{a ? <span>{a.rider_name.replace(" (demo rider)", "")}<span className="muted"> · {assignmentLabel(a.status)}{(a.trip_orders ?? 1) > 1 ? " · batch" : ""}</span></span>
         : o.waiting_since ? <Chip tone="warn">{waitLabel(o.waiting_reason)}</Chip> : <span className="muted">{DASH}</span>}</td>
       <td className="small nowrap">{o.eta_at ? `${clock(o.eta_at)} · ${o.eta_label}` : o.status === "DELIVERED" || o.status === "CANCELLED" ? DASH : "ETA unavailable"}</td>
       <td className="small nowrap">{clock(o.first_eta_at)} {o.late && <Chip tone="bad">late</Chip>}</td>
       <td className="small muted nowrap">{ago(o.created_at)}</td>
-      <td className="right">{o.cancellable && <Button size="sm" variant="danger" loading={cancel.isPending} onClick={() => cancel.mutate()}>Cancel</Button>}</td>
+      <td className="right nowrap">
+        {a && <Button size="sm" onClick={() => setWhy((x) => !x)} data-testid={`why-${o.id}`}>Why?</Button>}{" "}
+        {o.cancellable && <Button size="sm" variant="danger" loading={cancel.isPending} onClick={() => cancel.mutate()}>Cancel</Button>}
+      </td>
     </tr>
+    {why && <WhyPanel orderId={o.id} onClose={() => setWhy(false)} />}
+    </>
   );
 }
 

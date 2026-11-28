@@ -26,6 +26,7 @@ class Scheduler:
             ("find_stalled", float(s.stall_check_seconds), lambda: M.find_stalled(ctx), False),
             ("active_trip_safety", 10.0, lambda: M.check_active_trip_safety(ctx), True),
             ("late_orders", 5.0, lambda: M.notify_late(ctx), True),
+            ("split_batches", 5.0, lambda: M.split_batches(ctx), True),
             ("heartbeats", 10.0, lambda: M.check_heartbeats(ctx), False),
             ("consumer_groups", 30.0, self.ensure_groups, False),
         ]

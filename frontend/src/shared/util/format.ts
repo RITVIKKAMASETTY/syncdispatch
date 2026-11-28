@@ -83,6 +83,15 @@ const WAIT_LABEL: Record<string, string> = {
   ONLY_DECLINED_RIDERS_IDLE: "Only riders who declined are free",
   ALL_RIDERS_BLOCKED_BY_SAFETY: "Free riders are blocked by safety limits",
   ROUTING_UNAVAILABLE: "Held: routing unavailable",
+  // Step 4 smart dispatch (tentative plans are not sent to riders)
+  TENTATIVE_UNTIL_RELEASE: "Tentative: rider called just in time",
+  TENTATIVE_RIDER_FREE_LATER: "Tentative: rider finishing a trip",
+  NO_RIDER_IDLE_NOW: "No rider free right now",
+  NO_SAFE_RIDER: "No safe rider for this trip",
+  RIDERS_USED_FOR_HIGHER_VALUE_TRIPS: "Riders used for more urgent trips",
+  OUTSIDE_PROBLEM_SIZE_BOUND: "Queued (planning size limit)",
+  BATCH_SPLIT_BAG_NOT_READY: "Batch split: bag not ready",
+  BATCH_SPLIT_HEAVY_RAIN: "Batch split: heavy rain",
 };
 // Live replay: times are on the SHARED SIMULATED clock. nowMs() follows it when a run clock is active.
 let simAnchor: { simMs: number; wallMs: number; speed: number; running: boolean } | null = null;
