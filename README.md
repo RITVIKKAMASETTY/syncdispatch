@@ -614,24 +614,27 @@ python3 scripts/sim.py evaluate [--rerun]                          # frozen inpu
 Judges can rerun a frozen result with `evaluate --rerun`: it refuses changed or uncommitted inputs (code, configs,
 plan, map, matrices, locks) and writes a separate folder labelled as a rerun.
 
-### 12.4 Development results so far
+### 12.4 Ablation on development seeds (S3, seeds 1–20, policy `smart-2`, all 120 runs audit-valid; E−noBatch is the same configuration as D)
 
-Ablation variants: **A** frozen baseline · **B** A + store choice (`B-store-choice`) · **C** B + matching
-(`C-matching`) · **D** C + just-in-time (`D-jit`, also "full without batching") · **E** full (`smart`) ·
-**E-noJIT** full without just-in-time (`smart-no-jit`). The full ablation over seeds 1–20 has **not been run yet**
-(the user asked for no test runs in this session); run `scripts/sim.py ablation`.
+Each variant switches features through `sim/smart-dispatch.json`; every shared rule is unchanged. Saved:
+`data/sim/ablation/ablation-S3-1-20.json` (every configuration and result).
 
-One development day per scenario (seed 1, measured once; not a result to rely on):
+| Variant | Meaning | Valid | On-time ≤ 15 min | Delivery mean | p95 | Cost / delivery | Batched | Refused capacity |
+|---|---|---|---|---|---|---|---|---|
+| A | frozen baseline | 20/20 | 15.0% | 26.6 min | 52.3 min | ₹145 | 0% | 386 |
+| B | A + new store choice | 20/20 | 15.1% | 26.6 min | 53.1 min | ₹145 | 0% | 386 |
+| C | B + improved matching | 20/20 | 44.0% | 16.6 min | 30.6 min | ₹127 | 0% | 215 |
+| D | C + just-in-time assignment (= full without batching) | 20/20 | 43.8% | 16.6 min | 30.2 min | ₹127 | 0% | 216 |
+| E | full method (D + batching) | 20/20 | 44.8% | 16.4 min | 29.4 min | ₹125 | 13.5% | 204 |
+| E−JIT | full method without just-in-time | 20/20 | 45.3% | 16.4 min | 29.7 min | ₹126 | 6.7% | 206 |
 
-| Seed 1 | on-time ≤ 15 min | median delivery | p95 | refused capacity | cost / delivery | wall time |
-|---|---|---|---|---|---|---|
-| S1 baseline → smart | 19.2% → 55.5% | 23.2 → 14.1 min | 38.9 → 25.3 min | 56 → 37 | ₹145 → ₹131 | 12 s → 76 s |
-| S3 baseline → smart | 14.9% → 44.5% | 24.2 → 15.0 min | 51.9 → 30.2 min | 378 → 230 | ₹146 → ₹128 | 29 s → 100 s |
-
-Both smart runs were audit-valid with 0 safety violations. Mean wait for a rider rose in S1 (1.5 → 2.6 min) because
-riders are called just in time; delivery time still fell. Batching was rare in a small trial (≈ 4 % of deliveries):
-most pair candidates were rejected by the added-delay limit. Where the method is worse: more planning compute
-(p99 decision ≈ 20–30 ms vs ≈ 1–35 ms), and longer simulated-day runtime.
+What the switches show (association within this simulation, not proof of cause): almost all of the gain comes with
+the **matching** step (C): riders are chosen by predicted arrival and the whole waiting set is matched at once
+instead of offering each order to the longest-idle rider, which in the baseline often lives at another store. The
+store choice alone changes little (B ≈ A). Just-in-time calling did **not** improve on-time success here (D 43.8 %
+vs C 44.0 %; the full method without it scored 45.3 % vs 44.8 % with it) although it is meant to cut rider and bag
+waiting; it is kept in the frozen method because the evaluation plan froze the full method before this ablation.
+Batching adds about one point of on-time success and lowers cost slightly (13.5 % of deliveries paired).
 
 ### 12.5 Status of Step 4 items
 
@@ -644,7 +647,7 @@ most pair candidates were rejected by the added-delay limit. Where the method is
 | compare / ablation / freeze-evaluation / evaluate / explain | built, **not run** (compare's predecessor was) |
 | Tests 1–17 of the Step 4 brief | **not written / not run** (by request) |
 | Baseline unchanged by Step 4 code (test 1) | **not verified** (the check was stopped on request) |
-| Ablation, tuning, S6 speed for the new method | **not run** |
+| Ablation (S3, dev seeds 1–20) | **run** (§12.4), all 120 runs audit-valid |
 | Final evaluation on seeds 1000–1009 | **run (§12.6): targets met, safety audit FAILED (6/50 runs)** |
 | On-time target meaning (relative % vs percentage points) | **ask the organisers**; reported both ways |
 
