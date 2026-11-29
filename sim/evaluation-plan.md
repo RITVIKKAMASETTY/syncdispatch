@@ -50,3 +50,12 @@ delivered order not higher**.
 Report it as failed. Any change to the method goes back to development seeds 1–20; a re-tuned version must be
 evaluated on a NEW reserved set (e.g. 2000–2009) and the first result is kept. Bug reruns are recorded and both
 methods are rerun where affected. Reruns for verification keep the same inputs and are labelled as reruns.
+
+## Addendum (2026-11-29, approved by the user): second evaluation after the safety fixes
+
+The first final result (seeds 1000–1009, policy `smart-1`) is kept as recorded: delivery targets met, safety audit
+FAILED in 6/50 runs (README §12.6). Approved fixes (policy `smart-2`): (1) no leg planned or ridden faster than the
+condition's speed cap (float tolerance as the auditor; baseline legs already within it); (2) unique trip ids after a
+pair is split; plus a fixed bound of 150 waiting orders considered per cycle (oldest first) for S6 speed.
+Procedure: ablation on development seeds 1–20 (S3); proceed only if every run is audit-valid; then the same plan as
+above on the NEW reserved seeds **2000–2009** (never used before), S1–S5 together (`final2`) and S6 separately.

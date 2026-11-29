@@ -1,5 +1,5 @@
 {
-  "policy_version": "smart-1",
+  "policy_version": "smart-2",
   "_note": "Step 4 SmartDispatchPolicy settings. Every weight and limit is a configurable ASSUMPTION. Kept separate from sim/config.json so the frozen baseline (and its tape checksums) never change. Times in seconds; score terms in seconds-equivalent (lower is better).",
   "features": {
     "store_choice": true,
@@ -38,6 +38,7 @@
     "urgent_bag_wait_s": 600
   },
   "limits": {
+    "max_orders_considered": 150,
     "max_trips_in_match": 250,
     "max_riders_in_match": 150,
     "greedy_above_cells": 160000

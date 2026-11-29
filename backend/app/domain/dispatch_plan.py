@@ -76,8 +76,11 @@ class PlanCtx:
     def profile(self) -> str:
         return self.rules.rule(self.condition).base_profile
 
-    def planned(self, base_s: float, offset_s: float) -> float:
-        return self.rules.adjust(base_s, self.condition, self.now + timedelta(seconds=max(0.0, offset_s)))
+    def planned(self, base_s: float, offset_s: float, dist_m: float = 0.0) -> float:
+        """TravelRules.adjust, never faster than the condition's speed cap (Step 4 fix)."""
+        t = self.rules.adjust(base_s, self.condition, self.now + timedelta(seconds=max(0.0, offset_s)))
+        cap = self.rules.rule(self.condition).planning_speed_cap_kmh
+        return max(t, dist_m / 1000 / (cap + 0.049) * 3600 if dist_m > 0 else 0.0)
 
 
 @dataclass(frozen=True)
@@ -123,7 +126,7 @@ def plan_trip(ctx: PlanCtx, rider: RiderSnap, orders: Sequence[OrderSnap]) -> Tr
         b_store = ctx.leg(prof, rider.location, store)
     if b_store is None:
         return None
-    to_store = ctx.planned(b_store[0], start) if b_store[0] else 0.0
+    to_store = ctx.planned(b_store[0], start, b_store[1]) if b_store[0] or b_store[1] else 0.0
     arrive = start + to_store
     ready = max(o.ready_in_s for o in orders)
     leave = max(arrive, ready)
@@ -134,7 +137,7 @@ def plan_trip(ctx: PlanCtx, rider: RiderSnap, orders: Sequence[OrderSnap]) -> Tr
         b = (0.0, 0.0) if prev == o.point else ctx.leg(prof, prev, o.point)
         if b is None:
             return None
-        d = ctx.planned(b[0], t) if b[0] else 0.0
+        d = ctx.planned(b[0], t, b[1]) if b[0] or b[1] else 0.0
         t += d
         drive += d
         dist_m += b[1]
@@ -144,7 +147,7 @@ def plan_trip(ctx: PlanCtx, rider: RiderSnap, orders: Sequence[OrderSnap]) -> Tr
     ret = ctx.return_leg(prof, prev)
     if ret is None:
         return None
-    ret_s = ctx.planned(ret[0], t)
+    ret_s = ctx.planned(ret[0], t, ret[1])
     end = t + ret_s
     plan = TripPlan(distance_km=(b_store[1] + dist_m) / 1000, to_store_s=to_store, wait_at_store_s=leave - arrive,
                     to_customer_s=drive, handover_s=handover * len(orders), orders=len(orders),

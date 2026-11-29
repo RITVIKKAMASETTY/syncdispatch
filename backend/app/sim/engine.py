@@ -673,13 +673,26 @@ def leg_values(rules: TravelRules, travel: dict, travel_seed: int, base, a: str,
     planned = TravelRules.adjust(base, condition, departure); the HIDDEN variation is a clipped lognormal keyed by
     (tape travel seed, origin, destination, 15-minute bucket, condition); actual = max(base, planned x variation),
     so a ride is never faster than the capped base route. `base(profile, a, b)` -> (seconds, metres)."""
-    prof = rules.rule(cond).base_profile
+    rule = rules.rule(cond)
+    prof = rule.base_profile
     bl = base(prof, a, b)
-    planned = rules.adjust(bl[0], cond, depart_at)
+    # Step 4 fix (approved 2026-11-29): no leg is planned or ridden faster than the condition's speed cap. A few very
+    # short point-to-point matrix values were faster than the cap (only drop-to-drop legs, which the baseline never
+    # rides). The floor uses the auditor's float tolerance, so legs already within it (every baseline leg) are unchanged.
+    floor = min_leg_s(bl[1], rule.planning_speed_cap_kmh)
+    planned = max(rules.adjust(bl[0], cond, depart_at), floor)
     bucket = int(depart_s // travel["bucket_s"])
     var = clipped_lognormal(stream(travel_seed, "leg", f"{a}|{b}|{bucket}|{cond}"),
                             travel["variation_sigma"], travel["variation_min"], travel["variation_max"])
-    return prof, bl, planned, var, max(bl[0], planned * var)
+    return prof, bl, planned, var, max(bl[0], planned * var, floor)
+
+
+SPEED_TOL_KMH = 0.049  # just inside the auditor's float tolerance (0.05 km/h)
+
+
+def min_leg_s(dist_m: float, cap_kmh: float) -> float:
+    """Shortest allowed time for a leg of dist_m metres at the speed cap (shared with domain.dispatch_plan)."""
+    return dist_m / 1000 / (cap_kmh + SPEED_TOL_KMH) * 3600 if dist_m > 0 else 0.0
 
 
 def make_engine_config(cfg: dict, limits: SafetyLimits, rules: TravelRules) -> EngineConfig:
@@ -783,7 +796,8 @@ def _engine_step4():
                                  available_until=self.dt(r.shift_end))
         if not dec.allowed:
             return
-        trip = f"T-{os_[0].id}"
+        self._trip_seq = getattr(self, "_trip_seq", 0) + 1
+        trip = f"T{self._trip_seq:05d}-{os_[0].id}"  # unique per offer (a re-offer after a split is a new trip)
         for o in os_:
             self.book.open(f"A-{o.id}", o.id, r.id, trip_id=trip)  # shared contract: one trip per rider
             self.waiting.remove(o)

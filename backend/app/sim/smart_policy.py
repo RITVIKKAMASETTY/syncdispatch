@@ -85,7 +85,11 @@ class SmartDispatchPolicy:
         feats = cfg["features"]
         res = CycleResult(considered=[o.id for o in v.orders])
         self.stats["cycles"] += 1
-        orders = {o.id: o for o in v.orders}
+        cap_o = cfg["limits"].get("max_orders_considered", 150)
+        considered = sorted(v.orders, key=lambda o: (-o.age_s, o.id))[:cap_o]  # fixed problem size, oldest first
+        for o in sorted(v.orders, key=lambda o: (-o.age_s, o.id))[cap_o:]:
+            res.waiting_reasons[o.id] = "outside_problem_size_bound"
+        orders = {o.id: o for o in considered}
         riders = {r.id: r for r in v.riders}
         if not orders or not riders or not any(r.idle for r in v.riders):
             # nothing can be offered now: keep tentative choices only for orders still waiting
