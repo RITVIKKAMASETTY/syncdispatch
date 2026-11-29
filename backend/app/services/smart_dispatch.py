@@ -42,6 +42,7 @@ class _Roads:
     def __init__(self, ctx, stores: list[str]):
         self.m, self.stores = ctx.routing.matrix, stores
         self._c: dict = {}
+        self.ctx = ctx
 
     def leg(self, profile, a, b):
         if a == b:
@@ -52,6 +53,10 @@ class _Roads:
                 self._c[k] = self.m.pair(profile, a, b) if self.m is not None and a and b else None
             except MatrixMiss:
                 self._c[k] = None
+            if self._c[k] is not None and self.ctx.settings.ruleset == "v2":
+                from app.services.closures_live import allowed
+                if not allowed(self.ctx, a, b, self._c[k][1]):
+                    self._c[k] = None  # Step 6: cannot be proved to avoid a closed road
         return self._c[k]
 
     def nearest(self, profile, point):
@@ -92,9 +97,18 @@ def snapshot(ctx, policy_cfg: dict):
             loc = (a.routing_info or {}).get("return_store")
             busy[a.rider_id] = max(busy.get(a.rider_id, (0, None))[0], end), loc
         riders = []
+        v2 = ctx.settings.ruleset == "v2"
+        severe = False
+        shortage = "NORMAL"
+        if v2:
+            from app.services import rain_live, shortage_live
+            severe = not rain_live.new_trips_allowed(s)
+            shortage = shortage_live.current(s).level
         for r in s.execute(select(Rider).order_by(Rider.id)).scalars():
             if r.status == RiderStatus.OFF_DUTY.value or not r.point_id:
                 continue
+            if v2 and (severe or r.stopped_at is not None or (r.paused_until is not None and r.paused_until > now)):
+                continue  # Step 6: SEVERE = no new trips; stopped / paused riders get no new work
             if r.shift_end_at is not None and r.shift_end_at <= now:
                 continue
             led = ledger_of(r)
@@ -115,7 +129,7 @@ def snapshot(ctx, policy_cfg: dict):
                 continue
             riders.append(dp.RiderSnap(r.id, free, loc, idle, led, r.shift_end_at, 0.5, r.planned_break_after_s))
     pctx = dp.PlanCtx(now, state.condition, ctx.rules, ctx.limits, ctx.settings.sim_service_window_s, roads.leg,
-                      roads.return_leg, BreakPolicy())
+                      roads.return_leg, BreakPolicy(), shortage=shortage)
     return PlanView(pctx, tuple(orders), tuple(riders), 0.0), state, roads
 
 

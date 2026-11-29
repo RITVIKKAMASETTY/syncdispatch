@@ -17,7 +17,7 @@ from sqlalchemy import text
 from app.adapters.bus.redis_streams import make_redis
 from app.adapters.db.session import get_sessionmaker
 from app.api import ws
-from app.api.routes import auth, customer, ops, rider, sim, store
+from app.api.routes import auth, customer, forecast, ops, rider, sim, step6, store
 from app.api.auth import Principal, current_principal
 from app.api.schemas import ErrorResponse, HealthOut
 from app.config import get_settings
@@ -168,6 +168,7 @@ def road_layer(request: Request, principal: Principal = Depends(current_principa
                         headers={"ETag": etag, "Cache-Control": "private, max-age=3600"})
 
 
-for r in (auth.router, customer.router, store.router, rider.router, ops.router, sim.router):
+for r in (auth.router, customer.router, store.router, rider.router, ops.router, sim.router, forecast.router,
+          step6.router):
     app.include_router(r, prefix=API)
 app.include_router(ws.router)

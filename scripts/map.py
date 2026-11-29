@@ -7,6 +7,8 @@
   python3 scripts/map.py points            start OSRM if needed, create and snap delivery points
   python3 scripts/map.py matrix            build all-to-all duration/distance matrices
   python3 scripts/map.py verify            check versions, checksums, speed caps, points and matrices
+  python3 scripts/map.py closures --estimate            Step 6: disk, memory and time for each closure set
+  python3 scripts/map.py closures --build C2 [C1+C2 ...]  Step 6: blocked-road datasets + matrices per closure set
 
 Large files live in data/ (git-ignored). map/manifest.json (committed) records sources and checksums.
 Windows: use `py scripts\\map.py ...`.
@@ -916,6 +918,180 @@ def cmd_verify(args: list[str]) -> None:
     say(f"all {len(results)} checks passed")
 
 
+
+# ---------------------------------------------------------------- Step 6: closure sets (blocked road sections)
+RULES_V2 = ROOT / "sim" / "rules-v2.json"
+CLOSURE_OSRM = DATA / "osrm-closure"
+CLOSURE_MATRIX = DATA / "matrix-closure"
+
+
+def _closure_version(closed: list[str]) -> int:
+    """Same id as backend/app/domain/closures.closure_version (sorted set -> sha256 -> 4 bytes)."""
+    if not closed:
+        return 0
+    return int.from_bytes(hashlib.sha256(",".join(sorted(closed)).encode()).digest()[:4], "big") or 1
+
+
+def _sections() -> dict:
+    return {x["id"]: x for x in json.loads(RULES_V2.read_text())["closures"]["sections"]}
+
+
+def _densify(coords, step_m=10.0):
+    import math
+    out = []
+    for a, b in zip(coords, coords[1:]):
+        dy = (b[0] - a[0]) * 110574
+        dx = (b[1] - a[1]) * 111320 * math.cos(math.radians(a[0]))
+        n = max(1, int(math.ceil(math.hypot(dx, dy) / step_m)))
+        out += [(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n) for k in range(n)]
+    return out + [tuple(coords[-1])]
+
+
+def _segment_rows(profile: str, ids: list[str]) -> list[tuple[int, int]]:
+    """OSM node pairs of every road segment under the section (OSRM /nearest returns the segment's nodes)."""
+    pairs = set()
+    for sid in ids:
+        for lat, lng in _densify(_sections()[sid]["coords"]):
+            j = osrm_get(profile, f"/nearest/v1/driving/{lng:.6f},{lat:.6f}?number=3")
+            for w in j.get("waypoints", []):
+                nodes = w.get("nodes") or []
+                if len(nodes) == 2 and all(nodes) and w.get("distance", 99) <= 15:
+                    pairs.add((nodes[0], nodes[1]))
+                    pairs.add((nodes[1], nodes[0]))
+    return sorted(pairs)
+
+
+def cmd_closures(args: list[str]) -> None:
+    """Blocked-road data per closure set. OSRM MLD traffic updates: osrm-customize --segment-speed-file with speed 0
+    for both directions of every segment of the section removes it from routing (see the OSRM wiki 'Traffic'). Each
+    set gets its own dataset copy and its own dry + rain matrices whose identity names the closure version, so
+    routing can never mix open-road data with a closure."""
+    m = load_manifest()
+    sets = [a.split("+") for a in args if not a.startswith("--")] or [["C2"]]
+    if "--estimate" in args or "--build" not in args:
+        osrm_bytes = sum(m["osrm"][p]["bytes"] for p in PROFILES)
+        mat_bytes = sum(m["matrix"][p]["compressed_bytes"] for p in PROFILES)
+        cust_s = sum(m["osrm"][p]["steps"].get("osrm-customize", {}).get("seconds", 0) for p in PROFILES)
+        mat_s = sum(m["matrix"][p]["build_seconds"] for p in PROFILES)
+        ram = max((m["osrm"][p]["steps"].get("osrm-customize", {}).get("peak_ram_bytes") or 0) for p in PROFILES)
+        say(f"per closure set: about {human(osrm_bytes + mat_bytes)} disk ({human(osrm_bytes)} OSRM copies + "
+            f"{human(mat_bytes)} matrices), peak memory about {human(ram) if ram else 'as osrm-customize'}, "
+            f"about {(cust_s + mat_s) / 60:.0f} min ({cust_s:.0f} s customize + {mat_s:.0f} s matrices + verification)")
+        say("sets requested: " + ", ".join("+".join(x) for x in sets) + ". Nothing was built. Re-run with --build.")
+        return
+    require_docker()
+    ensure_osrm_running()
+    pts = load_points()
+    valid = [p for p in pts["points"] if p["valid"]]
+    for ids in sets:
+        bad = [x for x in ids if x not in _sections()]
+        if bad:
+            die(f"unknown sections {bad}; closable sections are {sorted(_sections())}")
+        version = _closure_version(ids)
+        say(f"closure set {'+'.join(ids)} -> closure_version {version}")
+        for prof in PROFILES:
+            rows = _segment_rows(prof, ids)
+            if not rows:
+                die(f"[{prof}] no road segment found under {ids}; refusing to build a closure that blocks nothing")
+            folder = CLOSURE_OSRM / str(version) / prof
+            shutil.rmtree(folder, ignore_errors=True)
+            shutil.copytree(OSRM_DIR / prof, folder)
+            (folder / "closure.csv").write_text("".join(f"{a},{b},0\n" for a, b in rows))
+            r = osrm(["osrm-customize", "--segment-speed-file", "/data/closure.csv", "/data/zone.osrm"], {folder: "/data"})
+            if r.returncode:
+                die(f"[{prof}] osrm-customize with the closure failed: {r.stderr[-2000:]}")
+            port = free_port()
+            name = f"hs-osrm-closure-{prof}-{os.getpid()}"
+            subprocess.run(["docker", "run", "-d", "--rm", "--name", name, "-p", f"127.0.0.1:{port}:5000", "-v",
+                            f"{folder}:/data", TOOLS["osrm"]["image"], "osrm-routed", "--algorithm", "mld",
+                            "/data/zone.osrm"], capture_output=True, check=True)
+            try:
+                url = f"http://127.0.0.1:{port}"
+                for _ in range(60):
+                    try:
+                        urllib.request.urlopen(url + f"/nearest/v1/driving/{lnglat(ZONE['center'])}", timeout=3)
+                        break
+                    except Exception:
+                        time.sleep(0.5)
+                _closure_verify(url, prof, ids, valid)
+                _closure_matrix(url, prof, valid, pts, version)
+            finally:
+                subprocess.run(["docker", "rm", "-f", name], capture_output=True)
+        m = load_manifest()
+        m.setdefault("closures", {})[str(version)] = {"sections": ids, "built_at": now_iso()}
+        save_manifest(m)
+        say(f"closure set {'+'.join(ids)} built and verified (data/osrm-closure/{version}, data/matrix-closure/{version})")
+
+
+def _closure_verify(url: str, prof: str, ids: list[str], valid: list[dict]) -> None:
+    """Routes near the section must avoid it; no route may exceed the profile's speed cap."""
+    import math
+    import random
+    sec = [q for sid in ids for q in _densify(_sections()[sid]["coords"])]
+    cap = {"dry": 30, "rain": 20}[prof]
+    clat = sum(q[0] for q in sec) / len(sec)
+    clng = sum(q[1] for q in sec) / len(sec)
+    near = sorted(valid, key=lambda p: (p["lat"] - clat) ** 2 + (p["lng"] - clng) ** 2)[:40]
+    rnd = random.Random(11)
+    checked = 0
+    for _ in range(60):
+        a, b = rnd.sample(near, 2)
+        with urllib.request.urlopen(url + f"/route/v1/driving/{lnglat(a)};{lnglat(b)}?overview=full&geometries=geojson",
+                                    timeout=30) as r:
+            j = json.loads(r.read())
+        if j.get("code") != "Ok":
+            continue
+        rt = j["routes"][0]
+        for lng, lat in rt["geometry"]["coordinates"]:
+            for q in sec:
+                d = math.hypot((lat - q[0]) * 110574, (lng - q[1]) * 111320 * math.cos(math.radians(lat)))
+                if d < 5:
+                    die(f"[{prof}] a route from {a['id']} to {b['id']} still uses the closed section")
+        if rt["duration"] > 0 and rt["distance"] / rt["duration"] * 3.6 > cap + 0.5:
+            die(f"[{prof}] a route exceeds the {cap} km/h cap after the closure update")
+        checked += 1
+    say(f"[{prof}] {checked} routes around the section avoid it and stay within {cap} km/h")
+
+
+def _closure_matrix(url: str, prof: str, valid: list[dict], pts: dict, version: int) -> None:
+    import zlib
+    n, chunk = len(valid), ZONE["matrix"]["chunk"]
+    dur = array.array("f", [float("nan")]) * (n * n)
+    dist = array.array("f", [float("nan")]) * (n * n)
+    for i in range(0, n, chunk):
+        src = valid[i:i + chunk]
+        for j in range(0, n, chunk):
+            dst = valid[j:j + chunk]
+            coords = ";".join(lnglat(p) for p in src + dst)
+            s_idx = ";".join(str(k) for k in range(len(src)))
+            d_idx = ";".join(str(k) for k in range(len(src), len(src) + len(dst)))
+            with urllib.request.urlopen(url + f"/table/v1/driving/{coords}?sources={s_idx}&destinations={d_idx}"
+                                              "&annotations=duration,distance", timeout=120) as r:
+                t = json.loads(r.read())
+            if t.get("code") != "Ok":
+                die(f"[{prof}] closure table call failed: {t.get('code')}")
+            for a, (drow, mrow) in enumerate(zip(t["durations"], t["distances"])):
+                base = (i + a) * n + j
+                for b_, (dv, mv) in enumerate(zip(drow, mrow)):
+                    if dv is not None:
+                        dur[base + b_], dist[base + b_] = dv, mv
+    folder = CLOSURE_MATRIX / str(version) / "matrix" / prof
+    shutil.rmtree(folder, ignore_errors=True)
+    folder.mkdir(parents=True)
+    files = {}
+    for name, arr in (("durations_s", dur), ("distances_m", dist)):
+        raw = arr.tobytes() if sys.byteorder == "little" else _swap(arr)
+        comp = zlib.compress(raw, 6)
+        (folder / f"{name}.f32.zlib").write_bytes(comp)
+        files[name] = {"file": f"{name}.f32.zlib", "raw_sha256": hashlib.sha256(raw).hexdigest(),
+                       "file_sha256": hashlib.sha256(comp).hexdigest(), "bytes": len(comp), "raw_bytes": len(raw)}
+    ident = {**matrix_identity(pts, prof), "closure_version": version}
+    (folder / "manifest.json").write_text(json.dumps({
+        "format": 1, "dtype": "float32-le", "layout": "row-major origin x destination", "unreachable": "NaN", "n": n,
+        "identity": ident, "files": files, "point_ids": [p["id"] for p in valid],
+        "point_coords": [[p["lat"], p["lng"]] for p in valid], "built_at": now_iso()}, indent=1))
+    say(f"[{prof}] closure matrix saved ({human(sum(f['bytes'] for f in files.values()))})")
+
 # ---------------------------------------------------------------- main
 
 def main():
@@ -924,7 +1100,7 @@ def main():
         return
     cmd, rest = sys.argv[1], sys.argv[2:]
     table = {"fetch": cmd_fetch}
-    for name in ("clip", "build", "points", "matrix", "verify"):
+    for name in ("clip", "build", "points", "matrix", "verify", "closures"):
         fn = globals().get(f"cmd_{name}")
         if fn:
             table[name] = fn

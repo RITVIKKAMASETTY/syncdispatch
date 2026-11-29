@@ -10,9 +10,11 @@ ALERTS = "alerts.events"
 # reserved for later steps
 RIDER_TELEMETRY = "rider.telemetry"
 WORLD = "world.events"
+FORECAST = "forecast.events"  # Step 5: demand forecasts (store need, rush and stock warnings)
+POSITIONING = "positioning.events"  # Step 5: rider standby suggestions
 
 ALL_STREAMS = (ORDERS, PICKING, DISPATCH, ASSIGNMENTS, INVENTORY, ALERTS, WORLD)
-LIVE_STREAMS = (ORDERS, ASSIGNMENTS, INVENTORY, ALERTS, WORLD)
+LIVE_STREAMS = (ORDERS, ASSIGNMENTS, INVENTORY, ALERTS, WORLD, FORECAST, POSITIONING)
 
 
 def dlq(stream: str) -> str:

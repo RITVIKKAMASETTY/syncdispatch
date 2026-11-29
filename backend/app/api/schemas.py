@@ -84,6 +84,56 @@ class CheckoutIn(BaseModel):
     missing_item_backup: Literal["SEND_REST", "CANCEL"] | None = None
 
 
+# ---------------- Step 6 ----------------
+class HoldConfirmIn(BaseModel):
+    pass
+
+
+class RecoveryReplyIn(BaseModel):
+    choice: Literal["MOVE", "SPLIT", "SEND_REST", "CANCEL", "YES"]
+
+
+class MissingItemIn(BaseModel):
+    sku: str = Field(max_length=24)
+    qty: int = Field(ge=1, le=20)
+    shelf_checked: bool = True
+
+
+class RecountIn(BaseModel):
+    counted: int = Field(ge=0, le=100000)
+
+
+class TransferActionIn(BaseModel):
+    version: int | None = None
+
+
+class PauseIn(BaseModel):
+    minutes: float = Field(ge=5, le=60)
+
+
+class RoadReportIn(BaseModel):
+    section_id: str = Field(max_length=8)
+
+
+class ClosureCheckIn(BaseModel):
+    blocked: bool
+
+
+class WeatherIn(BaseModel):
+    mm: float | None = Field(default=None, ge=0, le=500)
+    prob_heavy_30: float | None = Field(default=None, ge=0, le=1)
+
+
+class BagDecisionIn(BaseModel):
+    action: Literal["duplicate", "cancel"]
+    customer_consent: bool = False
+
+
+class JudgeIn(BaseModel):
+    confirm: bool = False
+    params: dict = Field(default_factory=dict)
+
+
 class OrderItemOut(BaseModel):
     id: str
     sku: str
@@ -126,6 +176,13 @@ class OrderOut(BaseModel):
     delivery_lat: float
     delivery_lng: float
     total_paise: int
+    customer_eta_at: str | None = None  # Step 5: display-only model ETA
+    customer_eta_source: str | None = None
+    hold_expires_at: str | None = None  # Step 6
+    recovery_status: str | None = None
+    substituted: bool = False
+    partial: bool = False
+    parent_order_id: str | None = None
     items: list[OrderItemOut]
     missing_item_mode: str
     missing_item_backup: str | None

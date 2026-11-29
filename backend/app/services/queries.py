@@ -122,6 +122,11 @@ def order_out(o: Order, store: Store | None, a_r: tuple | None, products: dict, 
             if a.status in ("OFFERED", "ACCEPTED") else None,
             "trip_orders": len((a.routing_info or {}).get("trip_sequence") or [1]),
         },
+        "customer_eta_at": _iso(o.customer_eta_at), "customer_eta_source": (o.customer_eta_info or {}).get("source"),
+        # Step 6: two-step checkout hold, stock-out recovery, shipments
+        "hold_expires_at": _iso(o.hold_expires_at), "recovery_status": o.recovery_status,
+        "substituted": bool(o.substituted), "partial": bool(o.partial),
+        "parent_order_id": str(o.parent_order_id) if o.parent_order_id else None,
         "cancellable": o.status in CANCELLABLE_ORDER_STATUSES,
         "timeline": timeline(o),
     }

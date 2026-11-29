@@ -13,6 +13,7 @@ import { useLive } from "../../shared/live/useLive";
 import { DASH, MODE_TEXT, clock, minutesUntil, money, orderLabel, orderTone, shortId } from "../../shared/util/format";
 import { RoadMap, type RoadMapData } from "../../shared/map/RoadMap";
 import { useCart, type Cart } from "./cart";
+import { ConditionsBanner, HoldCard, RecoveryCard } from "../../shared/components/step6";
 
 export default function CustomerApp() {
   return (
@@ -234,7 +235,8 @@ function CartView({ cid, location, cart, onPlaced, onShop }: {
     missing_item_backup: c.mode === "SUBSTITUTE" || c.mode === "ASK_ME" ? c.backup : null,
   };
   const place = useMutation({
-    mutationFn: () => api.cmd<Order>("/customer/orders", "customer", body, keyRef.current),
+    // Step 6 two-step checkout: hold the items and show the ETA and choices; the customer confirms on the next screen
+    mutationFn: () => api.cmd<Order>("/customer/checkout/hold", "customer", body, keyRef.current),
     onSuccess: (o) => {
       keyRef.current = newKey();
       cart.clear();
@@ -262,6 +264,7 @@ function CartView({ cid, location, cart, onPlaced, onShop }: {
   return (
     <div className="stack">
       <h1>Cart</h1>
+      <ConditionsBanner role="customer" />
       <LocationBar location={location} />
       <section className="card">
         {c.lines.map((l) => (
@@ -324,7 +327,7 @@ function CartView({ cid, location, cart, onPlaced, onShop }: {
       <div className="checkout-bar">
         <span className="grow"><b>{money(cart.total)}</b><span className="small" style={{ color: "#b9bcd6", display: "block" }}>Pay on delivery · simulation</span></span>
         <Button variant="primary" size="lg" loading={place.isPending} disabled={needSubs} onClick={() => place.mutate()} data-testid="place-order">
-          Place order
+          Hold items & review
         </Button>
       </div>
       {needSubs && <p className="small muted">Choose a substitute for every item, or pick another option.</p>}
@@ -348,6 +351,19 @@ function CheckoutError({ error }: { error: unknown }) {
               {Object.entries(lines).map(([sku, n]) => `${names[sku] ?? sku} (${n})`).join(", ")}
             </div>
           ))}
+        </div>
+      </div>
+    );
+  }
+  if (error instanceof ApiError && (error.code === "LATER_SLOT_OFFERED" || error.code === "INTAKE_PAUSED")) {
+    const at = error.details.later_slot_at as string | undefined;
+    return (
+      <div className="banner warn" role="alert" data-testid="later-slot" style={{ alignItems: "flex-start" }}>
+        <I.Clock size={18} />
+        <div className="stack-sm">
+          <b>{error.message}</b>
+          {at && <span className="small">A later slot from about {clock(at)} may be possible. It is <b>not confirmed</b> and nothing was reserved.</span>}
+          <span className="small muted">{((error.details.reasons as string[]) ?? []).map((r) => r.replaceAll("_", " ")).join(" · ")}</span>
         </div>
       </div>
     );
@@ -385,11 +401,15 @@ function EtaHero({ o }: { o: Order }) {
     return <div className="eta-hero cancelled"><span className="label">Cancelled</span><span className="big">{clock(o.cancelled_at)}</span><span className="label">Reserved stock was released.</span></div>;
   if (!o.eta_at)
     return <div className="eta-hero unavailable" data-testid="eta"><span className="label">Arriving</span><span className="big">ETA unavailable</span><span className="label">Your order is saved. Routing is temporarily unavailable.</span></div>;
-  const mins = minutesUntil(o.eta_at);
+  // Step 5: the ETA shown at order time may come from the customer ETA model; later it changes only for updates of
+  // 3 minutes or more, so the shown time does not jump just because the method differs.
+  const model = o.customer_eta_at ?? null;
+  const shown = model && Math.abs(new Date(o.eta_at).getTime() - new Date(model).getTime()) < 180_000 ? model : o.eta_at;
+  const mins = minutesUntil(shown);
   return (
     <div className="eta-hero" data-testid="eta">
       <span className="label">{o.late ? "Running late · updated arrival" : "Arriving by"}</span>
-      <span className="big">{clock(o.eta_at)}</span>
+      <span className="big">{clock(shown)}</span>
       <span className="label">
         {mins !== null && mins > 0 ? `about ${mins} min` : "any moment now"} · {o.eta_label === "estimate" ? "estimate" : "planned"} ({o.route_label})
       </span>
@@ -442,8 +462,10 @@ function OrderDetail({ cid, id, onBack }: { cid: string; id: string; onBack: () 
         <span className="grow" />
         <Chip tone={orderTone(o.status)} dot>{orderLabel(o.status)}</Chip>
       </div>
-      <EtaHero o={o} />
-      <OrderMap cid={cid} id={o.id} version={o.version} />
+      <HoldCard o={o} onDone={() => qc.invalidateQueries({ queryKey: ["customer", cid] })} />
+      <RecoveryCard orderId={o.id} />
+      {o.status !== "HELD" && <EtaHero o={o} />}
+      {o.status !== "HELD" && <OrderMap cid={cid} id={o.id} version={o.version} />}
       {o.late && o.status !== "DELIVERED" && <div className="banner warn small"><I.Clock size={16} /> Later than first promised ({clock(o.first_eta_at)}). Sorry about that.</div>}
       <section className="card">
         <div className="card-head"><h2>Status</h2><span className="small muted mono">{shortId(o.id)}</span></div>

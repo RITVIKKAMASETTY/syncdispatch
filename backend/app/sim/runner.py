@@ -85,7 +85,7 @@ def records(e: Engine) -> dict:
                "lines": len(o.basket), "units": o.units, "stock_available": o.stock_available, "complete": True,
                "confirm_t": o.confirm_t, "pick_start_t": o.pick_start_t, "packed_t": o.packed_t, "offer_t": o.offer_t,
                "at_store_t": o.at_store_t, "collected_t": o.collected_t, "delivered_t": o.delivered_t,
-               "first_eta_t": o.first_eta_t, "rider": o.rider, "capacity_outcome": o.capacity.get("outcome"),
+               "first_eta_t": o.first_eta_t, "customer_eta_t": o.customer_eta_t, "rider": o.rider, "capacity_outcome": o.capacity.get("outcome"),
                "capacity_load": o.capacity.get("load"), "quoted_eta_s": o.capacity.get("quoted_eta_s"),
                "features": o.features, "trip_size": e.trip_size.get(o.id, 1 if o.offer_t is not None else 0)} for o in sorted(e.orders.values(), key=lambda x: (x.t, x.id))]
     riders = [{"id": r.id, "absent": r.absent, "template": r.template, "start_store": r.start_store,
@@ -176,6 +176,8 @@ def run_one(scenario: str, seed: int, policy: str = "baseline", roster: int | No
         "max_active_at_s": e.max_active[1], "audit_valid": aud["valid"], "stock_conservation": conservation,
         "every_attempt_has_outcome": outcomes_ok, "tape_notes": tape.notes, "disruptions": tape.disruptions,
         "policy_stats": getattr(pol, "stats", None), "cycle_stats": e.cycle_stats if e.cycle else None,
+        "standby_stats": e.standby_stats if e.standby_cfg else None,
+        "customer_eta": _customer_eta_report(rec["orders"]) if e.eta_model is not None else None,
         "smart_config_sha256": sha_file(smart_config or SMART_CONFIG) if policy not in POLICIES else None,
         "smart_config": getattr(pol, "cfg", None),
     }
@@ -229,7 +231,8 @@ def export_training(out: Path, tape: Tape, rec: dict, cfg: dict) -> None:
         rows.append({"tape_seed": tape.seed, "scenario": tape.scenario, "order_id": o["id"],
                      "prediction_time_s": o["confirm_t"], **{k: f.get(k) for k in (
                          "hour", "store", "condition", "lines", "units", "planned_travel_s", "distance_m", "queue_len",
-                         "pickers", "idle_riders", "waiting_orders", "capacity_load", "quoted_eta_s")},
+                         "pickers", "idle_riders", "waiting_orders", "capacity_load", "quoted_eta_s", "first_eta_s",
+                         "soon_free_riders", "picking_now", "recent_pick_err_s", "recent_leg_ratio")},
                      "target_delivery_s": (o["delivered_t"] - o["t"]) if o["delivered_t"] is not None else None,
                      "target_outcome": o["outcome"]})
     _csv(d / "eta_training.csv", rows)
@@ -239,3 +242,13 @@ def export_training(out: Path, tape: Tape, rec: dict, cfg: dict) -> None:
         buckets[k] = buckets.get(k, 0) + 1
     _csv(d / "demand_hotspots.csv", [{"tape_seed": tape.seed, "scenario": tape.scenario, "point_id": p,
                                       "bucket_start_s": b, "attempts": n} for (p, b), n in sorted(buckets.items())])
+
+
+def _customer_eta_report(orders: list[dict]) -> dict:
+    """Step 5: first customer ETA (model) vs the capacity ETA (frozen formula). Display only."""
+    d = [o for o in orders if o["outcome"] == "DELIVERED" and o.get("customer_eta_t") is not None]
+    err = [abs(o["delivered_t"] - o["customer_eta_t"]) for o in d]
+    acc = [o for o in orders if o.get("customer_eta_t") is not None and o.get("first_eta_t") is not None]
+    over = sum(1 for o in acc if o["customer_eta_t"] - o["t"] > 1800 >= o["first_eta_t"] - o["t"])
+    return {"delivered_with_model_eta": len(d), "mae_s": (sum(err) / len(err)) if err else None,
+            "accepted_with_customer_eta_over_30min_only_because_etas_differ": over}

@@ -1,0 +1,104 @@
+{
+ "ml_config_version": "ml-2",
+ "_note": "Step 6 retraining under ruleset v2 (same pipeline and selection rules as ml-1). Models go to data/ml/models-v2; Step 5 models (ml-1) are untouched.",
+ "seeds": {
+  "development": [
+   1,
+   20
+  ],
+  "train": [
+   200,
+   259
+  ],
+  "validation": [
+   260,
+   279
+  ],
+  "test": [
+   280,
+   299
+  ],
+  "reserved_step6": [
+   0,
+   -1
+  ],
+  "reserved_step7": [
+   [
+    3000,
+    3009
+   ],
+   [
+    4000,
+    4009
+   ]
+  ],
+  "scenario_rule": "scenario = the 13 v2 development scenarios by (seed mod 13): S1,S2,S3,S4,S5,S7,S8,S9,S10,S11,S12,S13,S14",
+  "etl_policy": "P6 (proposed, standby with the retrained demand model)"
+ },
+ "grid": {
+  "cell_m": 500
+ },
+ "demand": {
+  "update_every_s": 300,
+  "horizons_s": [
+   900,
+   1800
+  ],
+  "lookback_s": [
+   900,
+   1800,
+   3600
+  ],
+  "top_k": 5,
+  "selection_rule": "Use LightGBM only if its validation MAE is lower than the historical average at BOTH horizons (all periods pooled); otherwise use the historical average.",
+  "lightgbm": {
+   "objective": "poisson",
+   "num_leaves": 31,
+   "learning_rate": 0.05,
+   "n_estimators": 300,
+   "min_child_samples": 20,
+   "seed": 7,
+   "deterministic": true,
+   "force_row_wise": true,
+   "num_threads": 1
+  },
+  "stale_after_s": 600
+ },
+ "rain_forecast": {
+  "horizon_s": 1800,
+  "error_rate": 0.15
+ },
+ "standby": {
+  "enabled": false,
+  "every_s": 300,
+  "window_s": 900,
+  "slice_s": 300,
+  "orders_per_trip": 1.0,
+  "orders_per_trip_heavy": 1.0,
+  "min_net_benefit_s": 120,
+  "travel_cost_weight": 1.0,
+  "km_cost_s_per_km": 60,
+  "hold_advice_s": 300,
+  "acceptance": 0.8,
+  "about_to_free_s": 120
+ },
+ "eta": {
+  "enabled": false,
+  "objective": "l1",
+  "lightgbm": {
+   "objective": "l1",
+   "num_leaves": 31,
+   "learning_rate": 0.05,
+   "n_estimators": 400,
+   "min_child_samples": 20,
+   "seed": 11,
+   "deterministic": true,
+   "force_row_wise": true,
+   "num_threads": 1
+  },
+  "selection_rule": "Use LightGBM only if its validation MAE beats BOTH the formula and the store x condition average correction.",
+  "target_mae_s": 120,
+  "live_timeout_ms": 50
+ },
+ "ruleset": "v2"
+}

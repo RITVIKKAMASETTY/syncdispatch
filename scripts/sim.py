@@ -16,6 +16,12 @@
   python3 scripts/sim.py live    --scenario S1 --seed 1 --speed 60 [--paused] [--no-browser]
                                  (live replay: separate database/Redis db/ports; see README)
 
+Step 6 (ruleset v2 - never compared with v1 runs):
+  python3 scripts/sim.py tape-v2    --scenario S9 --seed 1                 (S1-S14, D1, S7X/S9X/S10X/S11X)
+  python3 scripts/sim.py run-v2     --scenario S10 --seed 1 --policy baseline|P6|P6-noT|P6-noS
+  python3 scripts/sim.py runs-v2    --scenarios S1,S7,S8 --seeds 1-20 --policies baseline,P6 [--jobs 4] [--estimate]
+  python3 scripts/sim.py compare-v2 --policies baseline,P6 --scenarios S1-S5,S7-S14 --seeds 1-20 [--estimate]
+
 Seeds: development 1-20; training 100-199 need --training; final evaluation 1000-1009 are refused in Step 3.
 Windows: py scripts\\sim.py ...
 """
@@ -332,6 +338,134 @@ def cmd_audit():
         sys.exit(1)
 
 
+V2_ALL = ["S1", "S2", "S3", "S4", "S5", "S7", "S8", "S9", "S10", "S11", "S12", "S13", "S14"]
+
+
+def scen_v2(spec: str) -> list[str]:
+    from app.sim.tape_v2 import SCENARIOS_V2
+    out = []
+    for part in spec.split(","):
+        if part == "dev":
+            out += V2_ALL
+        elif "-" in part:
+            a, b = part.split("-")
+            out += [f"S{i}" for i in range(int(a[1:]), int(b[1:]) + 1) if f"S{i}" != "S6"]
+        else:
+            out.append(part)
+    bad = [x for x in out if x not in SCENARIOS_V2]
+    if bad:
+        raise SystemExit(f"unknown v2 scenarios {bad}")
+    return out
+
+
+def _job_v2(a):
+    from app.sim.runner_v2 import RUNS_DIR_V2, run_one_v2
+    scenario, seed, policy, training = a
+    r = run_one_v2(scenario, seed, policy, allow_training=training, out_root=RUNS_DIR_V2)
+    return {"scenario": scenario, "seed": seed, "policy": policy, "ruleset": "v2", "dir": r.get("dir"), "kpis": r["kpis"],
+            "step6": r["step6"], "valid": r["audit"]["valid"], "violations": r["audit"]["by_check"],
+            "wall_s": r["manifest"]["wall_seconds"], "tape_sha256": r["manifest"]["tape_sha256"],
+            "event_log_sha256": r["manifest"]["event_log_sha256"], "hourly": r["hourly"],
+            "conservation": r["manifest"]["stock_conservation"]["balanced"]}
+
+
+def _estimate_v2(jobs: list, n: int) -> None:
+    """Estimated run time from the newest saved v2 runs of the same scenarios (never runs anything)."""
+    import statistics
+    from app.sim.runner_v2 import RUNS_DIR_V2
+    walls: dict = {}
+    for m in RUNS_DIR_V2.glob("*/manifest.json") if RUNS_DIR_V2.exists() else []:
+        d = json.loads(m.read_text())
+        walls.setdefault((d["scenario"], d["policy"]), []).append(d["wall_seconds"])
+    est, unknown = 0.0, 0
+    for sc, _seed, pol, _t in jobs:
+        w = walls.get((sc, pol))
+        if w:
+            est += statistics.median(w)
+        else:
+            unknown += 1
+    print(f"{len(jobs)} runs on {n} workers: about {est / max(1, n) / 60:.0f} min from saved runs"
+          + (f"; {unknown} runs have no saved timing yet (assume 2-6 min each on this laptop)" if unknown else ""))
+
+
+def cmd_tape_v2():
+    from app.sim.runner_v2 import TAPES_DIR_V2, check_seed_v2, load_rules_v2
+    from app.sim.runner import frozen_roster
+    from app.sim.tape_v2 import build_tape_v2
+    from app.sim.world import build_world, load_config
+    cfg, sha = load_config()
+    rules, _ = load_rules_v2()
+    seed = int(arg("--seed", 1))
+    check_seed_v2(seed, rules, cfg, "--training" in sys.argv)
+    t = build_tape_v2(cfg, sha, rules, arg("--scenario", "S7"), seed, int(arg("--roster", 0)) or frozen_roster(),
+                      build_world())
+    f = t.save(TAPES_DIR_V2)
+    print(json.dumps({"file": str(f.relative_to(ROOT)), "sha256": t.sha256, **t.notes,
+                      "disruptions": [d.get("type") for d in t.disruptions]}, indent=1))
+
+
+def cmd_run_v2():
+    r = _job_v2((arg("--scenario", "S7"), int(arg("--seed", 1)), arg("--policy", "baseline"), "--training" in sys.argv))
+    k, k6 = r["kpis"], r["step6"]
+    print(f"v2 {r['scenario']} seed {r['seed']} {r['policy']}: {r['wall_s']} s, audit {'VALID' if r['valid'] else 'INVALID'}"
+          f" {r['violations'] or ''}, saved {r['dir']}")
+    print(f"  success on time {fmt(k6['success_on_time'], 'pct')} (substitutes {fmt(k6['approved_substitute_on_time'], 'pct')},"
+          f" splits {fmt(k6['split_complete_on_time'], 'pct')}); late {fmt(k6['late'], 'pct')}; unsuccessful {k6['unsuccessful']}")
+    print(f"  rain minutes {k6['level_minutes']['rain']}; shortage minutes {k6['level_minutes']['shortage']}")
+    print(f"  cost per successful order ₹{k6['costs_inr']['per_successful_order']}; transfers {k6['transfers']['by_state']}")
+
+
+def cmd_runs_v2():
+    scen = scen_v2(arg("--scenarios", "dev"))
+    seeds = seeds_arg(arg("--seeds", "1-20"))
+    pols = arg("--policies", "baseline,P6").split(",")
+    jobs = [(sc, d, p, "--training" in sys.argv) for p in pols for sc in scen for d in seeds]
+    n = int(arg("--jobs", 4))
+    _estimate_v2(jobs, n)
+    if "--estimate" in sys.argv:
+        return
+    res = run_many_v2(jobs, n)
+    name = arg("--name", f"runs-v2-{'-'.join(pols)}-{seeds[0]}-{seeds[-1]}")
+    out = ROOT / "data" / "sim" / "compare-v2" / f"{name}.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps([{k: v for k, v in r.items() if k != "hourly"} for r in res], indent=1, default=str))
+    for p in pols:
+        for sc in scen:
+            rr = [r for r in res if r["policy"] == p and r["scenario"] == sc]
+            ok = sum(1 for r in rr if r["valid"])
+            on = [r["step6"]["success_on_time"] for r in rr if r["step6"]["success_on_time"] is not None]
+            print(f"{p:<8} {sc:<5} runs {len(rr)} audit-valid {ok}  success on time "
+                  f"{(sum(on) / len(on) * 100) if on else float('nan'):.1f}%")
+    print("saved", out.relative_to(ROOT))
+
+
+def run_many_v2(jobs: list[tuple], n: int) -> list[dict]:
+    if n <= 1:
+        return [_job_v2(j) for j in jobs]
+    with ProcessPoolExecutor(max_workers=n) as ex:
+        return list(ex.map(_job_v2, jobs))
+
+
+def cmd_compare_v2():
+    """Baseline vs proposed under ruleset v2 only (development seeds). NOT final results."""
+    from app.sim.evaluation import paired, write_reports
+    pols = arg("--policies", "baseline,P6").split(",")
+    scen = scen_v2(arg("--scenarios", "dev"))
+    seeds = seeds_arg(arg("--seeds", "1-20"))
+    jobs = [(sc, d, p, False) for p in pols for sc in scen for d in seeds]
+    n = int(arg("--jobs", 4))
+    _estimate_v2(jobs, n)
+    if "--estimate" in sys.argv:
+        return
+    res = run_many_v2(jobs, n)
+    if {r["ruleset"] for r in res} != {"v2"}:
+        raise SystemExit("refusing to compare runs of different rule versions")
+    comp = paired([r for r in res if r["policy"] == pols[0]], [r for r in res if r["policy"] == pols[1]])
+    files = write_reports(ROOT / "data" / "sim" / "compare-v2", arg("--name", f"v2-{pols[0]}-vs-{pols[1]}"), pols[0],
+                          pols[1], comp)
+    print("development comparison under ruleset v2 (not final results):", *[str(f.relative_to(ROOT)) for f in files])
+
+
 def cmd_live():
     from app.sim.live import launch
     speed = float(arg("--speed", 60))
@@ -348,7 +482,8 @@ def main():
         return
     cmds = {"tape": cmd_tape, "run": cmd_run, "runs": cmd_runs, "roster": cmd_roster, "freeze": cmd_freeze,
             "compare": cmd_compare, "audit": cmd_audit, "live": cmd_live, "ablation": cmd_ablation,
-            "freeze-evaluation": cmd_freeze_evaluation, "evaluate": cmd_evaluate, "explain": cmd_explain}
+            "freeze-evaluation": cmd_freeze_evaluation, "evaluate": cmd_evaluate, "explain": cmd_explain,
+            "tape-v2": cmd_tape_v2, "run-v2": cmd_run_v2, "runs-v2": cmd_runs_v2, "compare-v2": cmd_compare_v2}
     if sys.argv[1] not in cmds:
         raise SystemExit(f"unknown command {sys.argv[1]!r}; try: {', '.join(cmds)}")
     cmds[sys.argv[1]]()

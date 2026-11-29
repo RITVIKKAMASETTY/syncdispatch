@@ -11,6 +11,7 @@ import { Button, Chip, Empty, ErrorState, Loading, Progress } from "../../shared
 import { useLive } from "../../shared/live/useLive";
 import { RoadMap, type RoadMapData } from "../../shared/map/RoadMap";
 import { ago, assignmentLabel, clock, shortId, waitLabel } from "../../shared/util/format";
+import { ConditionsBanner, MissingButton, StoreTransfers } from "../../shared/components/step6";
 
 export default function StoreApp() {
   return (
@@ -51,6 +52,9 @@ function StoreHome() {
         <h1>{s.displayName}</h1>
         <span className="small muted">Store {s.subjectId}</span>
       </div>
+      <StoreForecast />
+      <ConditionsBanner role="store" />
+      <StoreTransfers storeId={s.subjectId} />
       <div className="tabs">
         <button className={tab === "queue" ? "on" : ""} onClick={() => setTab("queue")}><I.Box size={16} /> Order queue</button>
         <button className={tab === "stock" ? "on" : ""} onClick={() => setTab("stock")} data-testid="tab-stock"><I.Store size={16} /> Stock</button>
@@ -144,7 +148,10 @@ function Ticket({ o, storeId, flash }: { o: Order; storeId: string; flash: boole
       {o.status === "PICKING" ? (
         <div className="stack-sm">
           {o.items.map((i) => (
-            <PickRow key={i.id} o={o} itemId={i.id} storeId={storeId} name={i.name} qty={i.qty} picked={i.picked} sub={i.substitute_name} />
+            <div key={i.id} className="row" style={{ gap: 4 }}>
+              <span className="grow"><PickRow o={o} itemId={i.id} storeId={storeId} name={i.name} qty={i.qty} picked={i.picked} sub={i.substitute_name} /></span>
+              {!i.picked && <MissingButton orderId={o.id} sku={i.sku} qty={i.qty} />}
+            </div>
           ))}
           <div className="row between small"><span className="muted">{picked} of {o.items.length} ticked</span></div>
           <Progress value={picked} max={o.items.length} tone={all ? "ok" : ""} />
@@ -169,6 +176,7 @@ function Ticket({ o, storeId, flash }: { o: Order; storeId: string; flash: boole
         </>
       )}
       {o.status === "PACKED" && <div className="banner ok small"><I.Check size={16} /> Ready for pickup at the counter.</div>}
+      {o.recovery_status && <div className="banner warn small"><I.Alert size={16} /> Recovery: {o.recovery_status.replaceAll("_", " ").toLowerCase()}</div>}
     </article>
   );
 }
@@ -290,6 +298,20 @@ function Stock({ storeId }: { storeId: string }) {
           </div>
         </>
       )}
+    </div>
+  );
+}
+
+
+// Step 5: own store only - rush warning (expected pickups vs packing capacity) and low-stock risk. Warnings only.
+function StoreForecast() {
+  const q = useQuery({ queryKey: ["store", "forecast"], queryFn: () => api.get<any>("/store/forecast", "store"), refetchInterval: 30_000 });
+  const st = q.data?.available ? q.data.store : null;
+  if (!st) return null;
+  return (
+    <div className="stack-sm" style={{ marginBottom: 10 }} data-testid="store-forecast">
+      {st.rush_warning && <div className="banner warn small"><I.Alert size={16} /> Rush expected: about {Math.round(st.expected_pickups_15min)} pickups in the next 15 min, more than the pickers can usually pack ({st.pack_capacity_15min}). Warning only.</div>}
+      {st.stock_risk?.length > 0 && <div className="banner info small"><I.Box size={16} /> Low-stock risk before restock: {st.stock_risk.slice(0, 4).map((x: any) => `${x.sku} (${x.unreserved} left, ~${x.expected_units} expected)`).join(", ")}.</div>}
     </div>
   );
 }

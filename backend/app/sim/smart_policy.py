@@ -240,8 +240,12 @@ class SmartDispatchPolicy:
         for (ri, ti), (_, calc, _, _) in cell.items():
             for o in trips[ti]:
                 best_completion[o] = min(best_completion.get(o, INF), calc.completion[o])
-        wait = [sum(dp.wait_cost(cfg, orders[o], dp.urgent(cfg, ctx, orders[o], best_completion.get(o))) for o in seq)
-                for seq in trips]
+        if getattr(ctx, "shortage", "NORMAL") in ("SHORTAGE", "CRITICAL"):  # Step 6 (v2) proposed priority
+            wait = [sum(dp.wait_cost_shortage(cfg, ctx, orders[o], dp.urgent(cfg, ctx, orders[o], best_completion.get(o)),
+                                              best_completion.get(o)) for o in seq) for seq in trips]
+        else:
+            wait = [sum(dp.wait_cost(cfg, orders[o], dp.urgent(cfg, ctx, orders[o], best_completion.get(o))) for o in seq)
+                    for seq in trips]
         n_r, n_t = len(cand_riders), len(trips)
         method = "hungarian"
         pairs_rt: list[tuple[int, int]] = []
@@ -379,6 +383,18 @@ def make_policy(name: str, config_path: Path | None = None):
     }
     if name == "B-store-choice":
         return BaselineStoreChoicePolicy()
+    step5 = {"P4-E": (None, True), "P4-A": ("historical_average", False), "P4-M": ("lightgbm", False),
+             "P5": ("selected", True)}
+    base_name, _, acc = name.partition("@")  # e.g. "P4-A@50" = standby acceptance 50 %
+    if base_name in step5:  # Step 5: the frozen Step 4 method plus standby advice and/or the display-only customer ETA
+        model, eta = step5[base_name]
+        pol = SmartDispatchPolicy(load_smart_config(config_path), name=name)
+        if model is not None:
+            pol.standby = {"model": model, **({"acceptance": int(acc) / 100} if acc else {})}
+        if eta:
+            from app.ml.eta import EtaModel
+            pol.eta_model = EtaModel.load()
+        return pol
     if name not in variants:
         raise KeyError(name)
     return SmartDispatchPolicy(load_smart_config(config_path, **variants[name]), name=name)

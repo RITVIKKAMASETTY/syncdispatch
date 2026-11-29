@@ -10,6 +10,7 @@ import { Button, Card, Chip, Empty, ErrorState, Kpi, Loading } from "../../share
 import { useLive } from "../../shared/live/useLive";
 import { RoadMap, type RoadMapData } from "../../shared/map/RoadMap";
 import { SimPanel, useSimStatus } from "./SimPanel";
+import { OpsStep6Tab } from "../../shared/components/step6";
 import {
   DASH, ago, assignmentLabel, clock, duration, orderLabel, orderTone, riderLabel, riderTone, shortId, waitLabel,
 } from "../../shared/util/format";
@@ -27,7 +28,7 @@ const MAP = ["ops", "road-map"];
 const HEALTH = ["ops", "health"];
 
 function OpsHome() {
-  const [tab, setTab] = useState<"live" | "health" | "map" | "sim">("live");
+  const [tab, setTab] = useState<"live" | "health" | "map" | "sim" | "forecast" | "step6">("live");
   const sim = useSimStatus();
   const simOn = !!sim.data?.clock.enabled;
   const live = useLive({
@@ -58,6 +59,12 @@ function OpsHome() {
             <I.Gauge size={16} /> Service health {openAlerts > 0 && <span className="badge-count">{openAlerts}</span>}
           </button>
           <button className={tab === "map" ? "on" : ""} onClick={() => setTab("map")}><I.Map size={16} /> Location view</button>
+          <button className={tab === "forecast" ? "on" : ""} onClick={() => setTab("forecast")} data-testid="tab-forecast">
+            <I.Gauge size={16} /> Forecast & standby
+          </button>
+          <button className={tab === "step6" ? "on" : ""} onClick={() => setTab("step6")} data-testid="tab-step6">
+            <I.Alert size={16} /> Rain, shortage & recovery
+          </button>
           {simOn && (
             <button className={tab === "sim" ? "on" : ""} onClick={() => setTab("sim")} data-testid="tab-sim">
               <I.Clock size={16} /> Live replay
@@ -68,6 +75,8 @@ function OpsHome() {
         {tab === "health" && <HealthTab q={health} />}
         {tab === "map" && <MapTab health={health.data} />}
         {tab === "sim" && simOn && sim.data && <SimPanel status={sim.data} />}
+        {tab === "forecast" && <ForecastTab />}
+        {tab === "step6" && <OpsStep6Tab />}
       </Shell>
     </div>
   );
@@ -414,6 +423,46 @@ function MapTab({ health }: { health: OpsHealth | undefined }) {
           </div>
         )}
       </Card>
+    </div>
+  );
+}
+
+
+// Step 5: hotspot forecast, store need / gap, standby suggestions ("Why this suggestion?"), model source and fallbacks.
+function ForecastTab() {
+  const q = useQuery({ queryKey: ["ops", "forecast"], queryFn: () => api.get<any>("/ops/forecast", "ops"), refetchInterval: 15_000 });
+  const [why, setWhy] = useState<string | null>(null);
+  if (q.isPending) return <Loading label="Loading forecast" />;
+  if (q.isError) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
+  const f = q.data.forecast;
+  if (!f) return <Empty title="No forecast yet" icon={<I.Gauge size={24} />}>The forecast worker publishes every 5 minutes once a demand model is trained (python3 scripts/ml.py train-demand).</Empty>;
+  return (
+    <div className="ops-grid" data-testid="forecast-tab">
+      <div className="stack">
+        <Card title="Stores: next 15 minutes" icon={<I.Store size={18} />} actions={<span className="small muted">model {f.model}{f.stale ? " · STALE (standby paused)" : ""} · {f.condition}</span>}>
+          <table className="t"><thead><tr><th>Store</th><th className="num">Expected pickups</th><th className="num">Need</th><th className="num">Riders counted</th><th className="num">Gap</th><th>Warnings</th></tr></thead>
+            <tbody>{Object.entries(f.stores as Record<string, any>).map(([id, st]) => (
+              <tr key={id}><td><b>{id}</b></td><td className="num">{st.expected_pickups_15min}</td><td className="num">{st.need}</td><td className="num">{st.counted_riders}</td>
+                <td className="num">{st.gap > 0 ? <Chip tone="warn">{st.gap}</Chip> : 0}</td>
+                <td className="small">{st.rush_warning ? "rush · " : ""}{st.stock_risk?.length ? `${st.stock_risk.length} SKU at risk` : ""}</td></tr>))}</tbody></table>
+          <p className="tiny muted">Need = expected pickups ÷ planned orders per trip (checked per 5-minute slice). Forecasts count every attempt, refused ones included. Standby advice can improve availability but cannot guarantee a free rider in a peak.</p>
+        </Card>
+        <Card title="Hotspots (top cells, ~500 m)" icon={<I.Map size={18} />}>
+          <div className="small">{(f.top_cells ?? []).map((c: any) => `cell ${c.cell}: ${c.expected}`).join(" · ") || "none"}</div>
+        </Card>
+      </div>
+      <div className="stack">
+        <Card title="Standby suggestions" icon={<I.Bike size={18} />}>
+          {(q.data.advice ?? []).length === 0 ? <p className="small muted">No suggestions yet.</p> : (
+            <table className="t"><thead><tr><th>Rider</th><th>To</th><th>Status</th><th className="num">Ride</th><th /></tr></thead>
+              <tbody>{q.data.advice.map((a: any) => (
+                <tr key={a.id}><td>{a.rider_id}</td><td>{a.store_id}</td><td><Chip>{a.status.toLowerCase()}</Chip></td><td className="num">{a.travel_min} min</td>
+                  <td><Button size="sm" onClick={() => setWhy(why === a.id ? null : a.id)}>Why?</Button>
+                    {why === a.id && <div className="tiny muted">Expected pickups {a.why?.expected_pickups_15min}, gap {a.why?.gap}, net benefit {a.why?.net_benefit_s} s, model {a.why?.model}</div>}</td></tr>))}</tbody></table>
+          )}
+          <p className="tiny muted">Suggestions only: declining has no penalty; advice changes at most every 5 minutes; every move passes the Safety Guard.</p>
+        </Card>
+      </div>
     </div>
   );
 }

@@ -1,4 +1,4 @@
-# HyperSpeed — Steps 1 to 4
+# HyperSpeed — Steps 1 to 6
 
 A quick-commerce delivery system that runs as a **simulation** with **synthetic data only**.
 
@@ -697,7 +697,266 @@ for shared changes and a NEW seed set after a change):
 Next steps (need approval): fix both on development seeds 1–20, re-freeze, evaluate once on a new reserved set
 (2000–2009); this result stays recorded as the first final result.
 
-## 13. Next: Step 5 (not built)
+## 13. Step 5: demand forecast, rider standby advice and customer ETA
 
-ETA and demand-hotspot models, then rider standby advice, evaluated against the frozen Step 4 method and the
-original baseline.
+> A model trained on simulated data only shows it can learn this simulator's patterns; it does not prove real-world
+> accuracy. Standby advice can improve rider availability but cannot guarantee a free rider during a peak.
+
+### 13.1 Fairness rules (built in)
+
+* **Two ETAs.** The *capacity ETA* (frozen formula / quote) still drives acceptance, the 30-minute rule and dispatch.
+  The *customer ETA* (`customer_eta_t` / `orders.customer_eta_at`) is display only: the engine never reads it, so
+  turning the ETA model on or off leaves orders, assignments, movements and outcomes identical. Runs report how many
+  accepted orders show a customer ETA above 30 min only because the two ETAs differ.
+* Demand forecasts change only standby advice and manager warnings. The baseline and the frozen Step 4 method are
+  unchanged (standby and the ETA model are separate policy variants: `P4-E`, `P4-A`, `P4-M`, `P5`, `P4-A@50`, ...).
+* No model reads the future: demand inputs use attempts before the prediction time only; ETA inputs are the values
+  recorded at confirmation plus errors of COMPLETED picking and rides. Surges are unannounced by default.
+* The simulated rain forecast is derived from the tape's weather plus its own keyed error stream (`rain-forecast`);
+  nothing is added to the tape, so every old tape, checksum and frozen result is unchanged (format `tape-1+rf1`).
+* No weekday input: every tape is the same calendar day, so a weekday input would be fake.
+
+### 13.2 Seeds
+
+| Seeds | Use | Status |
+|---|---|---|
+| 1–20 | development (Steps 3–4 comparisons, ablation) | used |
+| 100–159 | model training (scenario = seed mod 5 → S1..S5) | used by `ml.py export` / training |
+| 160–179 | model validation and selection | used |
+| 180–199 | held-out model test (opened once by `ml.py evaluate`) | used once |
+| 200–299 | reserved for Step 6 retraining | not used |
+| 1000–1009 | Step 4 final evaluation 1 | used (§12.6) |
+| 2000–2009 | Step 4 final evaluation 2 (fixed method) | partly run, stopped on request, never reported |
+| 3000–3009, 4000–4009 | reserved for Step 7 | never generated |
+
+### 13.3 Models (plain-language cards)
+
+* **Demand hotspot forecast** (`app/ml/demand.py`): counts order *attempts* (refused ones too) per ~500 m cell for the
+  next 15 min and the 15 min after, every 5 min. Inputs: time of day, recent attempts in the cell (15/30/60 min) and its
+  neighbours, zone total, the historical average for that time (training days only), current rain and the simulated
+  rain forecast. Candidates: the historical average, and LightGBM (Poisson) when the `lightgbm` package is installed.
+  Rule fixed before validation: LightGBM only if it beats the average at both horizons. Metrics: MAE, total abs error ÷
+  total orders, top-5 hit rate, per horizon and per normal / surge / rain period. Areas → stores by each cell's share
+  of delivery points nearest to each store (simplification: current stock is not modelled in this mapping).
+* **Store warnings**: rush when expected pickups exceed what the pickers can pack in 15 min; stock risk when expected
+  SKU demand before restock exceeds unreserved stock minus a buffer. Warnings only (no extra pickers).
+* **Standby advice** (`app/domain/standby.py`): need = ceil(expected pickups ÷ orders per trip, 1 in heavy rain),
+  checked per 5-minute slice; gap = need − riders counted once (waiting, heading or due back there); one slot per
+  missing rider; `linear_sum_assignment` over free riders with a "stay" option; a move only if net benefit (slot value −
+  travel − distance cost) passes the threshold; advice changes at most every 5 min; Safety Guard on every move,
+  break-due riders take their break instead. A moving rider is treated like a returning rider (available on arrival).
+  Simulated riders accept with a tape-seeded value per rider and 15-min block (default 80 %; `@50`, `@100` variants).
+  Live: suggestion card on the Rider screen ("Go there" / "No thanks"; no penalty, no countdown).
+* **Customer ETA** (`app/ml/eta.py`): correction = actual completion − first formula ETA; candidates: formula alone,
+  average correction by store × condition, LightGBM L1 (if installed); rule: LightGBM only if it beats both on
+  validation days. Never below handover + capped ride. Live: formula fallback on any failure, circuit breaker after 5
+  failures, source labelled on the order. Later updates use the formula; the customer screen changes the shown time
+  only for updates of 3 min or more.
+
+Model files live in `data/ml/models/<name>/` with `manifest.json` (features and order, config version, training seeds,
+settings, Python version, model checksum); mismatched models are refused (`python3 scripts/ml.py verify`). They are not
+committed.
+
+### 13.4 Commands and screens
+
+```bash
+python3 scripts/ml.py export [--estimate]   # ETA training data (P4 runs on seeds 100-199); --estimate = one day only
+python3 scripts/ml.py train-demand          # historical average (+ LightGBM if installed), fixed selection rule
+python3 scripts/ml.py train-eta             # formula vs average correction (+ LightGBM if installed)
+python3 scripts/ml.py evaluate              # held-out test seeds 180-199
+python3 scripts/ml.py verify                # model manifests and checksums
+python3 scripts/sim.py run --scenario S3 --seed 1 --policy P4-A     # Step 4 method + standby (historical average)
+python3 scripts/sim.py live --scenario S3 --seed 1 --policy smart   # + forecast-worker: suggestions and warnings
+```
+
+Screens: Customer: ETA at order time (model ETA when enabled, `ETA_MODEL_ENABLED=true`), updates of 3+ min. Store:
+rush warning and low-stock risk for its own store only. Rider: its own standby suggestion, reason, approximate ride,
+accept or decline. Operations: **Forecast & standby** tab: expected pickups, need, counted riders, gap, warnings,
+hotspot cells, suggestions with **Why?**, model source and staleness (advice pauses when the forecast is > 10 min old).
+Live mode adds the `forecast-worker` process (one copy, advisory lock) publishing `forecast.events` and
+`positioning.events` through the outbox; migration `0007` adds `forecasts`, `standby_advice` and the customer ETA columns.
+
+### 13.5 Model results (simulated data; validation 160–179, held-out test 180–199)
+
+**Demand** (validation days, 1.44 M cell × time rows; selected by the fixed rule: **LightGBM**, which beat the
+historical average at both horizons, but only slightly):
+
+| Period / horizon | Historical average: MAE · WAPE · top-5 hit | LightGBM (Poisson): MAE · WAPE · top-5 hit |
+|---|---|---|
+| all, next 15 min | 0.191 · 1.70 · 4.2 % | 0.188 · 1.67 · 6.8 % |
+| all, 15–30 min | 0.192 · 1.71 · 4.1 % | 0.189 · 1.68 · 6.7 % |
+| surge, next 15 min | 0.400 · 1.42 · 5.6 % | 0.391 · 1.39 · 11.6 % |
+| rain, next 15 min | 0.391 · 1.44 · 8.3 % | 0.388 · 1.43 · 11.7 % |
+
+Where it did not help: at ~500 m cells and 15-minute windows demand is very sparse (most cells see 0–1 attempts), so
+total error stays above total demand (WAPE ≈ 1.7) and the top-5 hotspots are rarely found. Each simulated day has its
+own hotspot pattern (area weights depend on the seed), which an average over days washes out. Treat the forecast as
+weak; store-level sums (used by standby advice) are much less noisy than single cells. Demand metrics on the test days
+were not computed.
+
+**Customer ETA** (correction to the frozen formula; validation MAE: formula 117.6 s, store × condition average
+117.1 s, **LightGBM 106.9 s → selected**). Held-out test days (50,197 delivered orders):
+
+| | MAE | median | p90 | bias (+ = later than shown) | within 2 min | within 5 min | MAE < 2 min |
+|---|---|---|---|---|---|---|---|
+| all | 109 s | 66 s | 242 s | +29 s | 72.0 % | 93.3 % | **pass** |
+| S1 | 96 s | 62 s | 208 s | +27 s | 75.7 % | 95.2 % | pass |
+| S2 | 106 s | 68 s | 233 s | +23 s | 72.0 % | 93.9 % | pass |
+| S3 | 125 s | 71 s | 284 s | +42 s | 68.9 % | 90.8 % | **fail** |
+| S4 | 116 s | 68 s | 261 s | +30 s | 70.4 % | 92.2 % | pass |
+| S5 | 103 s | 65 s | 225 s | +25 s | 73.3 % | 94.3 % | pass |
+
+Only delivered orders have an actual completion time; undelivered orders are reported in each run's KPIs and are never
+removed. The model is only modestly better than the formula (≈ 9 % lower MAE): the formula error is already small in
+this simulator. The physical lower bound is applied when the ETA is shown, not in this offline score.
+
+### 13.6 Status
+
+| Item | Status |
+|---|---|
+| Rain forecast input, data export, demand average + LightGBM path, selection rule, metrics | built |
+| Standby rule (need / gap / slots / matching / hold / acceptance), engine integration, live worker and screens | built, not run |
+| Customer ETA (sim + live), fallback and circuit breaker | built; live not run |
+| LightGBM 4.7.0 | installed (user-approved; native API, no scikit-learn), deterministic one-thread settings |
+| Model training and held-out test | run (§13.5); reports in `data/ml/reports/`, models in `data/ml/models/` (5.6 MB, not committed) |
+| Development comparison P0 / P4 / P4-E / P4-A / P4-M / P5, standby tuning, S6 timing | **not run** (no simulations on request) |
+| Step 5 tests 1–15 | **not written / not run** (on request) |
+
+## 14. Step 6: rain, rider shortage, stock-outs and transfers (ruleset v2)
+
+Built as **code only**, as asked: no tests, simulations, comparisons or live runs were run for Step 6, except the
+model data generation and retraining in §14.9. Nothing below claims to work in practice unless it says it was run.
+Every number is an **assumed project setting** in `sim/rules-v2.json` (not a weather standard, labour law or a proven
+safe limit). Passing these rules in the simulator would not prove real-world safety.
+
+### 14.1 Rule versions
+
+* **Ruleset v1** = everything frozen before Step 6 (`sim/config.json`, `sim/smart-dispatch.json`, tape-1). The v1
+  engine, tapes and auditor checks are unchanged, so v1 results still reproduce. A v1 tape always runs on the v1 engine.
+* **Ruleset v2** = `sim/rules-v2.json` (rules-v2.0, sha256 `701dd0fda458a94a…`), tapes `tape-2`, engine
+  `backend/app/sim/engine_v2.py` (a subclass of the v1 engine). Every v2 manifest says `"ruleset": "v2"`, and
+  `compare-v2` refuses mixed rule versions.
+* The live system runs v2 by default (`RULESET=v1` in `.env` restores the pre-Step 6 live behaviour).
+
+Shared-behaviour changes (both policies, v2 only):
+
+| Change | Where |
+| --- | --- |
+| Rain level from mm/h: DRY 0 / LIGHT (0, 7.5) / HEAVY [7.5, 30) / SEVERE ≥ 30; stricter at once; relax one level after 15 min; PREPARE at ≥ 60 % within 30 min (warnings only); data older than 5 min → never relax, at least HEAVY | `domain/rain.py` |
+| SEVERE: no new trips, standby moves or transfers; active trips: ride on (never faster) to shelter after a tape-seeded 1–5 min, wait (paid), resume only on a safe route | `domain/rain.py`, `engine_v2._leg` |
+| Intake: the v1 capacity rule plus SEVERE (no immediate delivery), SHORTAGE (refuse above 80 % load), CRITICAL / store critical (pause); an unconfirmed later slot if one fits (≤ 70 %), `DEFERRED` outcome | `domain/intake.py` |
+| Closed roads: fixed sections C1–C3, rider report closes at once, operator check, reopen = seen clear AND operator; new legs only if proved to avoid every closed section (ellipse proof) or routed on a matrix built for exactly that closure version | `domain/closures.py` |
+| Shortage levels WATCH / SHORTAGE / CRITICAL (90 / 75 / 50 % of planned rider-minutes, 70 / 85 % load, packed bag > 5 min, nobody in time); relax one level after 10 min; reserves (only where the tape has them) 20 min after request; no break or batch change | `domain/shortage.py` |
+| Riders: tape pauses (rain) remove capacity; tape stops: uncollected bags released, collected bags tracked, operator check after 10 min, duplicate only with consent + operator approval + a passing trip | `engine_v2` |
+| Two-step checkout: hold (all or nothing) → confirm; unconfirmed hold released after 5 min | `engine_v2._checkout`, `recovery_live` |
+| Stock-out recovery: shelf check (1 min), confirmed units written off and recounted, other holders rechecked, named substitute, another whole store (reserve there first), two-store split with consent, ASK_ME 2-min choice, later time with consent (no reply → cancel) | `domain/recovery.py` |
+| New state changes (never used by v1): rider BUSY/RETURNING → OFF_DUTY (stopped) and ↔ ON_BREAK (break in shelter); order HELD; PICKING/PACKED → CONFIRMED (moved to another store) | `domain/states.py` |
+
+Proposed method only: Step 4 store ranking / matching / just-in-time / batching, shortage priority (late or packed
+> 10 min first, then least spare time: `dispatch_plan.wait_cost_shortage`), Step 5 standby advice, stock transfers.
+**Not built:** moving an unpicked order to another store because of rain or shortage (proposed-only, optional).
+
+### 14.2 State diagrams
+
+```
+Rain:      DRY ⇄ LIGHT ⇄ HEAVY ⇄ SEVERE      up: at once (any number of levels)   down: one level per 15 min below the limit
+           stale data (> 5 min): level = max(current, HEAVY), no relaxing;  PREPARE flag: forecast ≥ 60 % heavy in 30 min
+Shortage:  NORMAL ⇄ WATCH ⇄ SHORTAGE ⇄ CRITICAL   up: at once   down: one level per 10 clear minutes
+Closure:   OPEN → REPORTED (closed for new routes) → CLOSED (operator: flooded) → CLEAR_SEEN (world) → OPEN (operator)
+                         └→ OPEN (operator: not blocked)
+Order:     ATTEMPT → HELD → CONFIRMED → PICKING → [shelf check → recovery] → PACKED → PICKED_UP → DELIVERED
+           recovery: SUBSTITUTE → PACKED | MOVE → CONFIRMED at the other store | SPLIT → PACKED + shipment
+                     | SEND_REST → PACKED (partial) | ASK (2 min) → choice / backup | LATER_TIME (2 min) → DEFERRED / CANCELLED
+Transfer:  SUGGESTED → APPROVED → RESERVED → IN_TRANSIT → RECEIVED      (CANCELLED before dispatch; RETURNED after)
+```
+
+### 14.3 Scenarios (v2 tapes, `backend/app/sim/tape_v2.py`)
+
+| ID | Scenario | Base | Reserve riders |
+| --- | --- | --- | --- |
+| S1–S6 | as v1; rain readings derived from the v1 conditions (DRY 0, LIGHT 3, HEAVY 12 mm/h) | – | no |
+| S7 | light rain 12:00–14:40, normal demand | S1 | no |
+| S8 | dinner surge, heavy rain 19:15–20:50, 30 % fewer dinner riders, rider rain pauses | S4 | yes (10) |
+| S9 | C2 flooded 19:05, rider report 19:12, operator check +15 min, clear 20:30, reopen +10 min; false report on C1 | S2 | no |
+| S10 | severe rain 19:20–19:50, heavy around it, rider pauses | S2 | no |
+| S11 | wrong forecast (false alarm 18:20–19:30, missed rain 20:00), weather data stale 20:10–20:28 | S2 | no |
+| S12 | 10 riders stop mid-order 19:05–20:10 (before and after collection) | S2 | yes (6) |
+| S13 | phantom stock on 30 popular SKUs, last-item SKUs, 40 % silent customers, 3 % abandoned holds | S1 | no |
+| S14 | S13 + dinner surge + heavy rain 19:15–20:15 | S2 | yes (6) |
+| D1 | demo evening 18:00–21:00: surge, rain, one stopped rider, a stock-out | S2 | yes (3) |
+| S7X, S9X, S10X, S11X | the rain scenarios with +50 % demand while it rains | | as base |
+
+Customer replies, pauses, stops, closures and stock errors are tape events keyed by stable ids
+(`customer_behaviour` seed + order id), so policy choices cannot change them.
+
+### 14.4 Auditor (new v2 checks, only for logs that start with a v2 RULESET event)
+
+`new_trip_in_severe_rain`, `new_trip_through_known_closure` and `leg_started_through_known_closure` (its own
+ellipse proof from the logged section points and the public point coordinates), `leg_started_in_severe_rain`,
+`negative_reservation`, `recount_below_reserved`, `transfer_without_reservation_or_negative`,
+`transfer_received_without_dispatch`, `unapproved_substitution`, `shipment_without_consent`, `shipment_outcome_count`
+(plus every v1 check). Trips already active when conditions changed are reported separately
+(`active_when_conditions_changed`), not counted as violations.
+
+### 14.5 Outcomes and metrics (`backend/app/sim/runner_v2.py`)
+
+Success = complete on time; approved substitute on time (shown separately); split complete, timed by the last part.
+Late, partial, cancelled, refused, deferred and unfinished are unsuccessful; every attempt stays in the denominator.
+The report also gives level minutes, the response time to each disruption, waiting time, workload spread, stock
+availability, recovery and reply counts, transfers on/off (`P6` vs `P6-noT`), and cost per successful order including
+reserves, rain pay, shelter time, recovery picks, duplicates and transfers.
+
+### 14.6 Live system and screens
+
+* Migration `0008` (reversible): rain_state, weather_readings, road_closures, shortage_state, recovery_cases,
+  shipments, stock_transfers, judge_actions, step6_decisions; order hold / recovery columns; rider pause / stop; the
+  reservation uniqueness rule widened to one ACTIVE row per (order, store, sku).
+* `conditions-worker` (started by `scripts/dev.py`): Rain Mode and Shortage Mode every simulated minute, hold and reply
+  timeouts every 10 s, transfer suggestions every 15 min.
+* Screens: **Customer** (http://localhost:5173/customer): rain notice, *Hold items & review* → *Confirm order*, later-slot
+  message, recovery choices with a countdown. **Store**: rain tips, packed-bag waiting time, *Missing?* per item, recount,
+  transfers (approve / dispatch / receive). **Rider**: rain-gear check, shelter instruction, pause 10/20/30 min, road
+  report, *I have to stop*. **Operations** → *Rain, shortage & recovery*: levels, load, roads (confirm / clear /
+  reopen), paused / stopped riders, bag decisions, delayed orders, safety alerts, recovery cases, transfers, response
+  timeline, **Why?** per decision and **judge test buttons** (live simulation runs only, confirmation required, through
+  world.events, logged with simulated time).
+
+### 14.7 Commands
+
+```bash
+python3 scripts/sim.py tape-v2    --scenario S9 --seed 1
+python3 scripts/sim.py run-v2     --scenario S10 --seed 1 --policy baseline|P6|P6-noT|P6-noS
+python3 scripts/sim.py runs-v2    --scenarios dev --seeds 1-20 --policies baseline,P6 --estimate
+python3 scripts/sim.py compare-v2 --policies baseline,P6 --scenarios dev --seeds 1-20 --estimate
+python3 scripts/map.py closures --estimate        # disk / memory / time per closure set (builds nothing)
+python3 scripts/map.py closures --build C2        # blocked-road OSRM datasets + matrices for closure set C2
+python3 scripts/ml.py train-demand --v2 ; python3 scripts/ml.py export --v2 ; python3 scripts/ml.py train-eta --v2
+python3 scripts/ml.py evaluate --v2               # old (ml-1) vs new (ml-2) ETA model on the same test days
+```
+
+Seeds 3000–3009 and 4000–4009 are refused by every v2 command.
+
+### 14.8 Simplifications and what was not done
+
+* **No closure matrices are built yet** (you asked to wait). Until `scripts/map.py closures --build` runs, any new
+  trip that cannot be proved to avoid a closed road is held — correct but slow. The live system never uses closure
+  matrices yet (it always uses the proof).
+* Before a rider report the system does not know about a flood; legs ridden during that time are not slowed.
+* A rider's position during a leg is not modelled; shelter means "keep riding at the planned pace for the seeded
+  reach time, then wait".
+* Store transfer approval in the benchmark is a fixed 5-minute manager rule; one stock vehicle; ambient items only.
+* The live replay driver sends weather readings and simulates the judge's stock errors and surges; it does not model
+  shelter stops for live riders.
+* Tests for §13 of the brief are written (`tests/unit/test_step6_rules.py`, `tests/sim/test_step6_engine.py`,
+  `tests/integration/test_step6_live.py`) but **not run**. The development comparison (baseline vs P6 under v2, seeds
+  1–20), standby re-tuning on development seeds, the S6 speed measurement and decision-time measurements were **not
+  run**, so no improvement or slowdown is claimed.
+* Laptop: Apple M1, 8 GB, macOS 26.5.2.
+
+### 14.9 Retraining (ml-2, seeds 200–259 / 260–279 / 280–299)
+
+RETRAIN_RESULTS_PLACEHOLDER
+
+## 15. Next: Step 7 (not built)
+
+Failure recovery, the frozen final evaluation (seeds 3000–3009, 4000–4009), the demo and the pilot plan.

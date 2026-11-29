@@ -56,6 +56,11 @@ class Settings(BaseSettings):
     # Step 4: "baseline" (Steps 1-3 dispatcher, unchanged) or "smart" (SmartDispatchPolicy, sim/smart-dispatch.json)
     dispatch_policy: str = "baseline"
     smart_group_ms: int = 500  # live: group dispatch events for up to this much REAL time
+    # Step 5: display-only customer ETA model (capacity and dispatch keep the formula ETA)
+    eta_model_enabled: bool = False
+    # Step 6: live rules version. "v2" = rain / shortage levels, closures, two-step checkout, stock-out recovery.
+    # "v1" keeps the live system exactly as before Step 6 (benchmark tapes carry their own version).
+    ruleset: str = "v2"
 
     # safety guard (assumed project limits, not verified legal limits)
     max_planning_speed_kmh: float = 30.0

@@ -42,9 +42,13 @@ class _Roads:
         if self.m is None or not a or not b:
             return None
         try:
-            return self.m.pair(self.profile, a, b)
+            leg = self.m.pair(self.profile, a, b)
         except MatrixMiss:
             return None
+        from app.services.closures_live import allowed
+        if leg is not None and not allowed(self.ctx, a, b, leg[1]):
+            return None  # Step 6: cannot be proved to avoid a closed road -> no usable road data
+        return leg
 
     def travel(self, a: str, b: str) -> float | None:
         if a == b:
@@ -68,6 +72,14 @@ class _Roads:
 
 
 def decide_for(session: Session, ctx, order: Order, store_id: str, state: ConditionState) -> cap.CapacityResult:
+    return decide_for_ex(session, ctx, order, store_id, state)[0]
+
+
+def decide_for_ex(session: Session, ctx, order: Order | None, store_id: str, state: ConditionState,
+                  new_trip: tuple | None = None):
+    """The shared capacity rule plus what Step 6 needs from the same snapshot:
+    (result, rider windows, committed seconds, new trip seconds, queued trips, travel function).
+    `order` None = a typical new order (`new_trip` = (point id or None, base seconds to customer))."""
     s, lim = ctx.settings, ctx.limits
     rules = rules_from_settings(s)
     w = rules.window_s
@@ -88,6 +100,8 @@ def decide_for(session: Session, ctx, order: Order, store_id: str, state: Condit
         started = r.status != RiderStatus.OFF_DUTY.value
         if not started and (r.shift_start_at is None or r.shift_start_at <= now):
             continue  # off duty and not scheduled later today (ended, or did not show up)
+        if getattr(r, "stopped_at", None) is not None or (getattr(r, "paused_until", None) is not None and r.paused_until > now):
+            continue  # Step 6: a stopped or paused rider gives no capacity
         led = ledger_of(r) if started else None
         end_s = ((r.shift_end_at - now).total_seconds() if r.shift_end_at is not None
                  else lim.max_shift_s - (led.current_shift_seconds(now) if led else 0.0))
@@ -120,7 +134,8 @@ def decide_for(session: Session, ctx, order: Order, store_id: str, state: Condit
     queued = []
     picking_work: dict[str, list[float]] = {}
     for q in session.execute(select(Order).where(
-            Order.status.in_([x.value for x in DISPATCHABLE_ORDER_STATUSES]), Order.id != order.id)
+            Order.status.in_([x.value for x in DISPATCHABLE_ORDER_STATUSES]),
+            Order.id != (order.id if order is not None else None))
             .order_by(Order.created_at, Order.id)).scalars():
         rem = _pick_remaining(q, now, pick_s)
         if q.status in (OrderStatus.CONFIRMED.value, OrderStatus.PICKING.value):
@@ -136,10 +151,16 @@ def decide_for(session: Session, ctx, order: Order, store_id: str, state: Condit
     work = picking_work.get(store_id, [])
     pickers = max(1, s.store_pickers_default)
     ready = (0.0 if len(work) < pickers else sum(work) / pickers) + pick_s
-    trip = _trip(roads, store_id, order.delivery_point_id, base_to_customer(order, roads.profile), ready, handover,
-                 lim.caution_factor, state, now, ctx)
+    if order is not None:
+        point, base_cust = order.delivery_point_id, base_to_customer(order, roads.profile)
+    else:
+        point, base_cust = new_trip if new_trip else (None, 600.0)
+    trip = _trip(roads, store_id, point, base_cust, ready, handover, lim.caution_factor, state, now, ctx)
+    if point is None:  # typical trip: assume the return equals the ride out
+        trip = cap.NewTrip(store_id, ready, trip.to_customer_s, handover, trip.to_customer_s, store_id, lim.caution_factor)
     est_new = trip.to_customer_s + trip.handover_s + trip.return_s
-    return cap.decide(rules, windows, committed, trip, est_new, roads.travel, queued)
+    res = cap.decide(rules, windows, committed, trip, est_new, roads.travel, queued)
+    return res, windows, committed, (est_new if est_new != float("inf") else w), queued, roads.travel
 
 
 def _pick_remaining(o: Order, now: datetime, pick_s: float) -> float:

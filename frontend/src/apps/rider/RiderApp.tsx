@@ -12,6 +12,7 @@ import { Button, Chip, ErrorState, InlineError, Loading, Progress } from "../../
 import { useLive } from "../../shared/live/useLive";
 import { RoadMap, type RoadMapData } from "../../shared/map/RoadMap";
 import { clock, duration, initials, riderLabel, riderTone, shortId } from "../../shared/util/format";
+import { RiderStep6 } from "../../shared/components/step6";
 
 export default function RiderApp() {
   return (
@@ -154,6 +155,8 @@ function RiderBody({ me }: { me: RiderMe }) {
         </section>
       )}
 
+      {r.status === "IDLE" && !me.offer && !me.active && <StandbyCard />}
+      <RiderStep6 idle={r.status === "IDLE" && !me.offer && !me.active} />
       {returning && (
         <section className="card stack-sm" data-testid="returning-card">
           <h3 className="row"><I.Store size={16} /> Riding back to store {r.return_store_id ?? ""}</h3>
@@ -330,6 +333,34 @@ function ActiveTask({ t, batch = [] }: { t: Task; batch?: Task[] }) {
           <I.Check size={18} /> Mark delivered
         </Button>
       )}
+    </section>
+  );
+}
+
+
+// Step 5: own standby suggestion. Advice only: declining has no penalty; no countdown.
+function StandbyCard() {
+  const qc = useQueryClient();
+  const s = useSession("rider")!;
+  const toast = useToast();
+  const q = useQuery({ queryKey: ["rider", s.subjectId, "standby"], queryFn: () => api.get<any>("/rider/standby", "rider"), refetchInterval: 20_000 });
+  const [keys] = useState(() => ({ accept: newKey(), decline: newKey() }));
+  const act = useMutation({
+    mutationFn: (what: "accept" | "decline") => api.cmd(`/rider/standby/${q.data.advice.id}/${what}`, "rider", {}, keys[what]),
+    onSuccess: (_, what) => { qc.invalidateQueries(); toast(what === "accept" ? "Thanks - ride safely to the store" : "Suggestion declined (no penalty)", "ok"); },
+    onError: (e) => toast((e as Error).message, "bad"),
+  });
+  const a = q.data?.advice;
+  if (!a || a.status !== "SUGGESTED") return null;
+  return (
+    <section className="card stack-sm" data-testid="standby-card">
+      <h3 className="row"><I.Store size={16} /> Suggestion</h3>
+      <p className="small">{a.message}</p>
+      <p className="tiny muted">Why: about {a.reason?.expected_pickups_15min} pickups expected there in 15 min; {a.reason?.gap} more rider(s) needed. Approx. {a.travel_min} min ride.</p>
+      <div className="row">
+        <Button block loading={act.isPending} onClick={() => act.mutate("decline")} data-testid="standby-decline">No thanks</Button>
+        <Button variant="primary" block loading={act.isPending} onClick={() => act.mutate("accept")} data-testid="standby-accept">Go there</Button>
+      </div>
     </section>
   );
 }

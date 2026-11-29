@@ -207,6 +207,7 @@ class Driver:
         self.stats = {"attempts_sent": 0, "confirmed": 0, "refused_stock": 0, "refused_capacity": 0, "errors": 0,
                       "actions": 0, "stale_rejected": 0, "absent": 0, "replans": 0}
         self.finished = False
+        self.judge_errors: dict = {}
         self.stop = threading.Event()
         self.orders_key = f"sim:orders:{self.run_id}"
         self.pos_key = f"sim:pos:{self.run_id}"
@@ -301,6 +302,8 @@ class Driver:
             self.store_order(lo)
             return
         code = (body or {}).get("error", {}).get("code") if isinstance(body, dict) else None
+        if code in ("LATER_SLOT_OFFERED", "INTAKE_PAUSED"):  # Step 6: an unconfirmed later slot / paused intake
+            code = "REFUSED_CAPACITY"
         if code in ("NO_SINGLE_STORE", "REFUSED_CAPACITY"):
             self.outcome[o.id] = code
             self.stats["refused_stock" if code == "NO_SINGLE_STORE" else "refused_capacity"] += 1
@@ -323,6 +326,12 @@ class Driver:
                     lambda res: None if self.ok(res) else log.warning("restock_failed", id=rs.id, res=res[0]))
 
     def weather(self, t, c) -> None:
+        if self.ctx.settings.ruleset == "v2":  # Step 6: a weather READING; Rain Mode decides the level
+            from app.services.step6_common import rules as _r6
+            mm = _r6()["rain"]["mm_for_v1_condition"].get(c, 0.0)
+            self.submit(lambda: self.api.cmd("ops", "ops", "/ops/weather", f"{self.run_id}:W:{int(t)}", {"mm": mm}),
+                        lambda res: None if self.ok(res) else log.warning("weather_failed", condition=c, res=res[0]))
+            return
         self.submit(lambda: self.api.cmd("ops", "ops", "/ops/dev/travel-condition", f"{self.run_id}:W:{int(t)}",
                                          {"condition": c}),
                     lambda res: None if self.ok(res) else log.warning("weather_failed", condition=c, res=res[0]))
@@ -380,7 +389,15 @@ class Driver:
             return
 
         def job():
+            missing = self._judge_missing(store_id, lo)
+            for sku, q in missing.items():  # Step 6 judge stock error: the picker's shelf check finds it
+                st, body = self.api.cmd("store", store_id, f"/store/orders/{uid}/missing",
+                                        f"{self.run_id}:{lo.tape_id}:missing:{sku}", {"sku": sku, "qty": q})
+                if st >= 400 or (isinstance(body, dict) and body.get("action") not in ("SUBSTITUTE", "SEND_REST", "SPLIT")):
+                    return st, None  # moved / asked / cancelled: the store's queue is re-read on the next sweep
             for item_id, _sku in lo.items:
+                if _sku in missing:
+                    continue
                 st, _ = self.api.cmd("store", store_id, f"/store/orders/{uid}/items/{item_id}/pick",
                                      f"{self.run_id}:{lo.tape_id}:pick:{item_id}", {"picked": True})
                 if st >= 400:
@@ -604,11 +621,56 @@ class Driver:
                 r.drops = [d for d in r.drops if d[0] in here] or [(x[0], x[1]) for x in at_store[rid]]
                 r.assignment, r.order = r.drops[0]
                 self.collect(r, r.assignment)
+        self._judge_poll()
         if tc is not None and tc.version != self.cond_version:
             worse = self.cond_version is not None and SEVERITY[tc.condition] > SEVERITY[self.cond]
             self.cond, self.cond_version = tc.condition, tc.version
             if worse:
                 self.replan_legs(tc.condition)
+
+    # ------------------------------------------------------------ Step 6 judge test buttons (live runs only)
+    def _judge_poll(self) -> None:
+        from app.adapters.db.models import JudgeAction
+        with self.sf() as s, s.begin():
+            rows = s.execute(select(JudgeAction).where(JudgeAction.applied.is_(False), JudgeAction.run_id == self.run_id)
+                             .order_by(JudgeAction.id).with_for_update(skip_locked=True)).scalars().all()
+            for j in rows:
+                p = j.params or {}
+                if j.kind == "stock_error":
+                    k = (p.get("store_id", "S1"), p.get("sku"))
+                    self.judge_errors[k] = self.judge_errors.get(k, 0) + int(p.get("units", 3))
+                elif j.kind == "demand_surge":
+                    self._judge_surge(float(p.get("factor", 1.8)), float(p.get("minutes", 20)), j.id)
+                j.applied = True
+
+    def _judge_missing(self, store_id: str, lo) -> dict:
+        """Shelf units the judge removed (hidden from planners): the first orders picking that SKU find one missing
+        unit each until the error is used up. A button without a SKU hits the first item of the next order."""
+        out = {}
+        skus = [sku for _i, sku in lo.items]
+        for (st, sku), units in list(self.judge_errors.items()):
+            if st != store_id or units <= 0:
+                continue
+            hit = sku if sku in skus else (skus[0] if sku is None and skus else None)
+            if hit is not None and hit not in out:
+                out[hit] = 1
+                self.judge_errors[(st, sku)] = units - 1
+        return out
+
+    def _judge_surge(self, factor: float, minutes: float, jid: int) -> None:
+        """Extra customers: copies of upcoming tape baskets at other delivery points (deterministic per button)."""
+        from app.sim.rng import stream
+        t0 = self.t()
+        later = [o for o in self.tape.orders if t0 <= o.t < t0 + minutes * 60]
+        r = stream(self.tape.seed, "judge-surge", jid)
+        extra = int(len(later) * max(0.0, factor - 1.0))
+        for k in range(extra):
+            base = later[int(r.random() * len(later))] if later else None
+            if base is None:
+                break
+            from dataclasses import replace as _rep
+            o = _rep(base, id=f"J{jid}-{k:04d}", t=t0 + r.random() * minutes * 60)
+            self.at(o.t, self.place_order, o)
 
     def refresh_manual(self) -> None:
         with self.sf() as s:

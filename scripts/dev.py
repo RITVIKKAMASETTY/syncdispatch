@@ -310,6 +310,8 @@ def build_procs(env: dict, api_port: str, web_port: str, reload: bool = True) ->
         py("store-worker", ["-m", "app.workers.store_worker"]),
         py("dispatch-worker", ["-m", "app.workers.dispatch_worker"]),
         py("scheduler", ["-m", "app.workers.scheduler"]),
+        py("forecast-worker", ["-m", "app.workers.forecast_worker"]),  # Step 5: forecasts and standby suggestions
+        py("conditions-worker", ["-m", "app.workers.conditions_worker"]),  # Step 6: rain / shortage levels, timeouts, transfers
         Proc("web", [npm(), "run", "dev", "--", "--port", web_port, "--strictPort", "--host", "127.0.0.1"],
              FRONTEND, {**env, "VITE_API_TARGET": f"http://127.0.0.1:{api_port}"}, "", True),
     ]

@@ -71,6 +71,7 @@ class PlanCtx:
     leg: Callable[[str, str, str], tuple | None]  # (profile, a, b) -> (base s, m) | None
     return_leg: Callable[[str, str], tuple | None]  # (profile, point) -> base (s, m) to nearest store
     break_policy: BreakPolicy = field(default_factory=BreakPolicy)
+    shortage: str = "NORMAL"  # Step 6 (v2): rider shortage level; v1 always NORMAL
 
     @property
     def profile(self) -> str:
@@ -250,6 +251,20 @@ def urgent(cfg: dict, ctx: PlanCtx, o: OrderSnap, best_completion_s: float | Non
 def wait_cost(cfg: dict, o: OrderSnap, is_urgent: bool) -> float:
     p = cfg["priority"]
     return p["unassigned_base"] + p["w_age_per_s"] * o.age_s + (p["urgent_bonus"] if is_urgent else 0.0)
+
+
+def wait_cost_shortage(cfg: dict, ctx: PlanCtx, o: OrderSnap, is_urgent: bool, best_completion_s: float | None) -> float:
+    """Step 6 proposed priority during SHORTAGE / CRITICAL: accepted orders that are late or packed over 10 minutes
+    come first, oldest first (only when a safe trip exists - otherwise no cell exists to take); then least spare
+    time (service window - age - best completion). Larger cost = more important to serve now."""
+    p = cfg["priority"]
+    late = o.age_s > ctx.window_s
+    packed_long = o.packed_for_s is not None and o.packed_for_s > p.get("shortage_packed_s", 600)
+    base = p["unassigned_base"] + (p["urgent_bonus"] if (late or packed_long) else 0.0)
+    if late or packed_long:
+        return base + p["w_age_per_s"] * o.age_s
+    spare = ctx.window_s - o.age_s - (best_completion_s if best_completion_s is not None else 0.0)
+    return base + p["w_age_per_s"] * max(0.0, ctx.window_s - spare) + (p["urgent_bonus"] / 2 if is_urgent else 0.0)
 
 
 def release_due(cfg: dict, calc: TripCalc, rider: RiderSnap, jit: bool) -> bool:

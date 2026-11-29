@@ -1,0 +1,49 @@
+{
+  "ml_config_version": "ml-1",
+  "_note": "Step 5 settings (versioned assumptions). Separate from sim/config.json so frozen tapes and results never change.",
+  "seeds": {
+    "development": [1, 20],
+    "train": [100, 159],
+    "validation": [160, 179],
+    "test": [180, 199],
+    "reserved_step6": [200, 299],
+    "reserved_step7": [[3000, 3009], [4000, 4009]],
+    "already_used_in_step4": {"final_evaluation_1": [1000, 1009], "final_evaluation_2_partial": [2000, 2009]},
+    "scenario_rule": "scenario = S1..S5 by (seed mod 5): 0->S1, 1->S2, 2->S3, 3->S4, 4->S5"
+  },
+  "grid": {"cell_m": 500},
+  "demand": {
+    "update_every_s": 300,
+    "horizons_s": [900, 1800],
+    "lookback_s": [900, 1800, 3600],
+    "top_k": 5,
+    "selection_rule": "Use LightGBM only if its validation MAE is lower than the historical average at BOTH horizons (all periods pooled); otherwise use the historical average.",
+    "lightgbm": {"objective": "poisson", "num_leaves": 31, "learning_rate": 0.05, "n_estimators": 300,
+                 "min_child_samples": 20, "seed": 7, "deterministic": true, "force_row_wise": true, "num_threads": 1},
+    "stale_after_s": 600
+  },
+  "rain_forecast": {"horizon_s": 1800, "error_rate": 0.15},
+  "standby": {
+    "enabled": false,
+    "every_s": 300,
+    "window_s": 900,
+    "slice_s": 300,
+    "orders_per_trip": 1.0,
+    "orders_per_trip_heavy": 1.0,
+    "min_net_benefit_s": 120,
+    "travel_cost_weight": 1.0,
+    "km_cost_s_per_km": 60,
+    "hold_advice_s": 300,
+    "acceptance": 0.8,
+    "about_to_free_s": 120
+  },
+  "eta": {
+    "enabled": false,
+    "objective": "l1",
+    "lightgbm": {"objective": "l1", "num_leaves": 31, "learning_rate": 0.05, "n_estimators": 400,
+                 "min_child_samples": 20, "seed": 11, "deterministic": true, "force_row_wise": true, "num_threads": 1},
+    "selection_rule": "Use LightGBM only if its validation MAE beats BOTH the formula and the store x condition average correction.",
+    "target_mae_s": 120,
+    "live_timeout_ms": 50
+  }
+}

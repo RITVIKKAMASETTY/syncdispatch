@@ -52,6 +52,7 @@ export function initials(name: string): string {
 }
 
 const ORDER_LABEL: Record<string, string> = {
+  HELD: "Held - confirm to order",
   CONFIRMED: "Confirmed",
   PICKING: "Picking",
   PACKED: "Packed",
@@ -109,7 +110,7 @@ export const waitLabel = (s: string | null | undefined) => (s ? WAIT_LABEL[s] ??
 
 export type Tone = "ok" | "warn" | "bad" | "info" | "brand" | "dark" | "";
 export function orderTone(s: string): Tone {
-  return ({ CONFIRMED: "info", PICKING: "brand", PACKED: "warn", PICKED_UP: "brand", DELIVERED: "ok", CANCELLED: "bad" } as Record<string, Tone>)[s] ?? "";
+  return ({ HELD: "warn", CONFIRMED: "info", PICKING: "brand", PACKED: "warn", PICKED_UP: "brand", DELIVERED: "ok", CANCELLED: "bad" } as Record<string, Tone>)[s] ?? "";
 }
 export function riderTone(s: string): Tone {
   return ({ IDLE: "ok", BUSY: "brand", ON_BREAK: "warn", OFF_DUTY: "", RETURNING: "info" } as Record<string, Tone>)[s] ?? "";

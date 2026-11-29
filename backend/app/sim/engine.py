@@ -94,6 +94,7 @@ class SimOrder:
     waiting_since_t: float | None = None
     features: dict = field(default_factory=dict)
     packed_event: object = None
+    customer_eta_t: float | None = None  # Step 5: display-only model ETA (never used by capacity or dispatch)
 
 
 @dataclass
@@ -122,7 +123,7 @@ class SimRider:
     km: float = 0.0
     trips: int = 0
     time: dict = field(default_factory=lambda: {"to_store": 0.0, "wait": 0.0, "delivery": 0.0, "handover": 0.0,
-                                                "return": 0.0, "break": 0.0})
+                                                "return": 0.0, "break": 0.0, "standby": 0.0})
 
 
 @dataclass
@@ -190,6 +191,18 @@ class Engine:
         self.excluded: dict[str, set] = {}
         self._seen: set[str] = set()
         self.cycle_stats = {"cycles": 0, "max_compute_s": 0.0, "splits": {}, "rain_alerts": 0}
+        # Step 5 (all off for the baseline and the frozen Step 4 method)
+        self._pick_err, self._leg_ratio = deque(maxlen=30), deque(maxlen=30)
+        self.eta_model = getattr(policy, "eta_model", None)
+        self.standby_cfg = getattr(policy, "standby", None)
+        self.standby_stats = {"rounds": 0, "advised": 0, "accepted": 0, "declined": 0, "moves_s": 0.0, "moves_m": 0.0,
+                              "paused_stale": 0, "blocked_unsafe": 0, "source": None}
+        self._advice_at: dict[str, float] = {}
+        if self.standby_cfg:
+            from app.ml.runtime import Forecaster, LiveDay
+            self.forecaster = Forecaster(self.standby_cfg["model"])
+            self.standby_stats["source"] = self.forecaster.source
+            self.live_day = LiveDay(tape, self.forecaster.grid, self.forecaster.point_xy)
 
     # ------------------------------------------------------------------ helpers
     def log(self, _type: str, **data) -> None:
@@ -240,6 +253,8 @@ class Engine:
         env.process(self._sweeper())
         if self.cycle:
             env.process(self._cycle_timer())
+        if self.standby_cfg:
+            env.process(self._standby_loop())
         env.run(until=tape.hard_stop_s)
         self._finish()
 
@@ -263,6 +278,8 @@ class Engine:
             o = SimOrder(to.id, to.origin, to.t, to.point_id, basket, sum(basket.values()), to.mode, to.backup,
                          to.pick_s, to.handover_factor, planned_pick_s(self.ec.cfg, to.basket))
             self.orders[o.id] = o
+            if self.standby_cfg:
+                self.live_day.add(o.point, o.t)  # the forecast only ever sees attempts that already happened
             self._checkout(o)
 
     def _feed_restocks(self):
@@ -351,7 +368,17 @@ class Engine:
             "pickers": self.pickers(store, self.env.now), "idle_riders": len(self._idle()),
             "waiting_orders": len(self.waiting), "capacity_load": decision.load,
             "quoted_eta_s": decision.quoted_eta_s,
+            # Step 5 ETA inputs (known now; recent errors from COMPLETED work only). Records only, never in the event log.
+            "first_eta_s": round(o.first_eta_t - self.env.now, 1) if o.first_eta_t is not None else None,
+            "soon_free_riders": sum(1 for r in self.riders.values() if r.status in (RiderStatus.BUSY, RiderStatus.RETURNING)
+                                    and 0 <= r.free_at_t - self.env.now <= 600),
+            "picking_now": len(self.picking[store]),
+            "recent_pick_err_s": round(sum(self._pick_err) / len(self._pick_err), 1) if self._pick_err else 0.0,
+            "recent_leg_ratio": round(sum(self._leg_ratio) / len(self._leg_ratio), 4) if self._leg_ratio else 1.0,
         }
+        if self.eta_model is not None and o.first_eta_t is not None:  # Step 5 customer ETA: display only
+            o.customer_eta_t = self.eta_model.customer_eta(o.features, self.env.now, o.first_eta_t,
+                                                           self.ec.rules.handover_s(self.cond), trip.to_customer_s)
         self.log("ORDER_CONFIRMED", order=o.id, store=store, first_eta_t=round(o.first_eta_t, 3) if o.first_eta_t else None,
                  capacity=o.capacity["outcome"], load=decision.load)
         o.packed_event = self.env.event()
@@ -447,6 +474,7 @@ class Engine:
         order_transition(o.status, OrderStatus.PACKED)
         o.status, o.packed_t = OrderStatus.PACKED.value, self.env.now
         self.log("PACKED", order=o.id, store=o.store, pick_s=round(o.pick_s, 3))
+        self._pick_err.append(o.pick_s - o.planned_pick_s)  # completed picking only (Step 5 ETA input)
         o.packed_event.succeed()
         self.pick_busy[o.store] -= 1
         self._try_pick(o.store)
@@ -621,6 +649,8 @@ class Engine:
         took = self.env.now - dep
         r.km += base[1] / 1000
         self.log("LEG_END", rider=r.id, order=order, kind=kind, took_s=took, dist_m=base[1], profile=prof)
+        if planned > 0:
+            self._leg_ratio.append(took / planned)  # completed legs only (Step 5 ETA input)
         return took
 
     def _trip(self, r: SimRider, o: SimOrder, aid: str):
@@ -909,6 +939,73 @@ def _engine_step4():
         r.point, r.order, r.proc = dest, None, None
         self._set_status(r, RiderStatus.IDLE, "arrived_at_store")
         r.idle_since_t = env.now
+        self._safe_point(r)
+
+    def _standby_loop(self):
+        """Step 5 standby advice every 5 minutes for idle riders (shared rule: domain.standby). Advice, not orders."""
+        from app.domain.safety_guard import TripPlan
+        from app.domain.standby import Counted, gaps, plan_moves
+        c = self.forecaster.cfg["standby"]
+        acc = self.standby_cfg.get("acceptance", c["acceptance"])
+        while True:
+            yield self.env.timeout(c["every_s"])
+            now = self.env.now
+            if now < self.tape.open_s or now >= self.tape.close_s:
+                continue
+            self.standby_stats["rounds"] += 1
+            exp = self.forecaster.store_pickups(self.live_day, now)  # next 15 minutes, from past attempts only
+            opt = c["orders_per_trip_heavy"] if self.cond == "HEAVY" else c["orders_per_trip"]
+            counted, free = [], []
+            for r in sorted(self.riders.values(), key=lambda x: x.id):
+                if r.ended or r.ledger is None or r.status == RiderStatus.OFF_DUTY or now >= r.shift_end:
+                    continue
+                if r.status == RiderStatus.IDLE and r.proc is None:
+                    counted.append(Counted(r.id, r.point, 0.0))
+                    if now - self._advice_at.get(r.id, -1e18) >= c["hold_advice_s"]:  # advice changes at most every 5 min
+                        free.append((r.id, r.point))
+                elif r.status in (RiderStatus.BUSY, RiderStatus.RETURNING) and r.free_at_t - now <= c["window_s"]:
+                    counted.append(Counted(r.id, r.next_free_point, max(0.0, r.free_at_t - now)))  # counted once
+            gap = gaps({st: exp.get(st, 0.0) for st in self.stores}, counted, opt, c["window_s"], c["slice_s"])
+            cap = self.ec.rules.rule(self.cond).planning_speed_cap_kmh
+
+            def travel(a, b):
+                leg = self.base(self.profile(), a, b)
+                return (max(self.planned(leg[0]), min_leg_s(leg[1], cap)), leg[1]) if leg else None
+
+            def safe(rid, st, secs, metres):
+                r = self.riders[rid]
+                if break_due(self.ec.break_policy, self.ec.limits, r.ledger, self.dt(), r.break_after, self.dt(r.shift_end)):
+                    return False  # a break is due: the rider takes it at this safe point instead
+                plan = TripPlan(distance_km=metres / 1000, to_store_s=secs, wait_at_store_s=0.0, to_customer_s=0.0,
+                                handover_s=0.0, orders=0, speed_cap_kmh=cap)
+                ok = safety_guard.check(self.ec.limits, r.ledger, plan, self.dt(), phase="offer",
+                                        available_until=self.dt(r.shift_end)).allowed
+                self.standby_stats["blocked_unsafe"] += not ok
+                return ok
+            for mv in plan_moves(free, gap, travel, c, safe):
+                r = self.riders[mv.rider_id]
+                self._advice_at[r.id] = now
+                self.standby_stats["advised"] += 1
+                u = stream(self.tape.travel_seed, "standby-accept", f"{r.id}|{int(now // 900)}").random()
+                accepted = u < acc  # tape-seeded per rider and 15-minute block: independent of suggestion order
+                self.log("STANDBY_ADVICE", rider=r.id, frm=r.point, to=mv.store, travel_s=round(mv.travel_s, 3),
+                         net_benefit_s=round(mv.net_benefit_s, 1), accepted=accepted)
+                if not accepted:
+                    self.standby_stats["declined"] += 1  # no penalty, idle time unchanged
+                    continue
+                self.standby_stats["accepted"] += 1
+                r.proc = self.env.process(self._standby_move(r, mv))
+
+    def _standby_move(self, r, mv):
+        """Treated like a returning rider: busy while riding, available on arrival (no mid-road position)."""
+        self._set_status(r, RiderStatus.BUSY, "standby_move")
+        r.free_at_t, r.next_free_point = self.env.now + mv.travel_s, mv.store
+        took = yield from self._leg(r, r.point, mv.store, "standby", "-")
+        r.time["standby"] += took  # work time; distance is in r.km (cost)
+        self.standby_stats["moves_s"] += took
+        self.standby_stats["moves_m"] += mv.distance_m
+        r.point, r.proc = mv.store, None
+        self._set_status(r, RiderStatus.IDLE, "standby_arrived")
         self._safe_point(r)
 
     for _n, _f in list(locals().items()):

@@ -62,6 +62,8 @@ class DispatchPrep:
     excluded_idle: int = 0
     return_legs: list[BaseLegs] | None = None  # customer -> each store (Step 3 return-to-store)
     return_store_ids: list[str] = field(default_factory=list)  # store ids, same order as return_legs
+    store_pt: GeoPoint | None = None  # Step 6: for the closure proof
+    dest: GeoPoint | None = None
 
 
 def _mark_waiting(session: Session, ctx, o: Order, reason: str, detail: dict | None = None) -> str:
@@ -96,6 +98,9 @@ def prepare(ctx, order_id) -> DispatchPrep:
             Assignment.order_id == o.id, Assignment.status.in_(EXCLUDED_AFTER))).scalars())
         idle = s.execute(select(Rider).where(Rider.status == RiderStatus.IDLE.value)
                          .order_by(Rider.idle_since, Rider.id)).scalars().all()
+        now0 = ctx.clock.now()
+        # Step 6: a stopped or paused rider gets no new work (no penalty for pausing)
+        idle = [r for r in idle if r.stopped_at is None and (r.paused_until is None or r.paused_until <= now0)]
         riders = [r for r in idle if r.id not in excluded]
         prep.excluded_idle = len(idle) - len(riders)
         store_pt = store_point(ctx, s.get(Store, o.store_id))
@@ -106,6 +111,7 @@ def prepare(ctx, order_id) -> DispatchPrep:
         prep.candidates = ctx.policy.rank(RiderCandidate(r.id, r.idle_since, rider_point(ctx, r)) for r in riders)
         prep.rider_versions = {r.id: r.version for r in riders}
     # ---- network, outside any transaction: one table call per profile covering every candidate ----
+    prep.store_pt, prep.dest = store_pt, dest
     origins = [c.location for c in prep.candidates] + [store_pt]
     table = ctx.planner.base_table(origins, [store_pt, dest])
     for c, row in zip(prep.candidates, table):
@@ -141,6 +147,14 @@ def dispatch_order(session: Session, ctx, order_id, prep: DispatchPrep | None = 
     cust = prep.to_customer.for_profile(profile) if prep.to_customer else None
     if leg_s(cust) is None:
         return _hold_for_routing(session, ctx, o, "store -> customer")
+    v2 = ctx.settings.ruleset == "v2"
+    if v2:
+        from app.services.closures_live import allowed
+        from app.services.rain_live import new_trips_allowed
+        if not new_trips_allowed(session):
+            return _mark_waiting(session, ctx, o, "SEVERE_RAIN_NO_NEW_TRIPS")
+        if not allowed(ctx, prep.store_pt, prep.dest, leg_m(cust)):
+            return _mark_waiting(session, ctx, o, "CLOSURE_HOLD", {"leg": "store -> customer"})
 
     now = ctx.clock.now()
     ret = _return_leg(prep, profile)
@@ -151,6 +165,8 @@ def dispatch_order(session: Session, ctx, order_id, prep: DispatchPrep | None = 
         cell = legs.for_profile(profile) if legs else None
         if leg_s(cell) is None:
             return Skip("routing_unavailable" if cell is None else "no_route")
+        if v2 and not allowed(ctx, cand.location, prep.store_pt, leg_m(cell)):
+            return Skip("closure_hold")
         r = session.execute(
             select(Rider).where(Rider.id == cand.rider_id, Rider.status == RiderStatus.IDLE.value,
                                 Rider.version == prep.rider_versions[cand.rider_id])

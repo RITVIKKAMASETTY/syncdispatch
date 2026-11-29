@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import timedelta
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -73,11 +74,15 @@ def prepare(ctx, location_id: str) -> CheckoutPrep:
     profile = ctx.planner.profile(state)
     now = ctx.clock.now()
     ranked, unroutable = [], []
-    for st, row in zip(stores, table):
+    from app.services.closures_live import allowed
+    for st, origin, row in zip(stores, origins, table):
         legs = row[0]
         cell = legs.for_profile(profile)
         if leg_s(cell) is None:
             unroutable.append(st.id)
+            continue
+        if ctx.settings.ruleset == "v2" and not allowed(ctx, origin, dest, leg_m(cell)):
+            unroutable.append(st.id)  # Step 6: cannot be proved to avoid a closed road -> not used
             continue
         ranked.append(RankedStore(st.id, ctx.planner.planned(leg_s(cell), state, now), leg_m(cell), legs))
     order = rank_stores(StoreOption(r.store_id, r.planned_s, r.distance_m) for r in ranked)  # shared rule
@@ -95,6 +100,7 @@ class CheckoutInput:
     missing_item_mode: str
     missing_item_backup: str | None = None
     substitutes: dict[str, str] = field(default_factory=dict)
+    hold: bool = False  # Step 6 two-step checkout: reserve and show the ETA, confirm within 5 minutes
 
 
 def place_order(session: Session, ctx, customer_id: str, req: CheckoutInput, prep: CheckoutPrep) -> Order:
@@ -147,8 +153,17 @@ def place_order(session: Session, ctx, customer_id: str, req: CheckoutInput, pre
         if ctx.settings.capacity_limit_enabled:
             # shared capacity limit (Step 3) for the first store that can fill the whole cart
             from app.domain.capacity import CapacityOutcome
-            from app.services.capacity_live import decide_for
-            d = decide_for(session, ctx, o, store.id, prep.state)
+            from app.services.capacity_live import decide_for_ex
+            d, windows, committed, est_new, _, _ = decide_for_ex(session, ctx, o, store.id, prep.state)
+            if ctx.settings.ruleset == "v2":  # Step 6: rain / shortage levels and unconfirmed later slots
+                from app.services.recovery_live import intake_for, refuse_intake
+                ik = intake_for(session, ctx, d, store.id, windows, committed, est_new)
+                if d.outcome != CapacityOutcome.REFUSED_CAPACITY and not ik.accepted:
+                    sp.rollback()  # nothing reserved
+                    raise refuse_intake(ik, store.id, ctx.clock.now())
+                if d.outcome == CapacityOutcome.REFUSED_CAPACITY and ik.outcome == "LATER_SLOT":
+                    sp.rollback()
+                    raise refuse_intake(ik, store.id, ctx.clock.now())
             if d.outcome == CapacityOutcome.REFUSED_CAPACITY:
                 sp.rollback()  # nothing reserved
                 raise Conflict(
@@ -160,6 +175,8 @@ def place_order(session: Session, ctx, customer_id: str, req: CheckoutInput, pre
                 "outcome": d.outcome.value, "load": d.load, "reasons": list(d.reasons), "quoted_eta_s": d.quoted_eta_s,
                 "feasible_rider": d.feasible_rider, "stress_bypass": ctx.settings.capacity_stress_bypass}}
             quote_s = d.quoted_eta_s
+        if req.hold and ctx.settings.ruleset == "v2":
+            return _hold(session, ctx, sp, o, store, wanted, customer_id, prep.state, quote_s)
         return _confirm(session, ctx, sp, o, store, wanted, customer_id, prep.state, quote_s)
 
     raise Conflict(
@@ -207,6 +224,7 @@ def _confirm(session, ctx, sp, o: Order, store, wanted, customer_id, state: Cond
         o.first_eta_info = {"source": "capacity_quote", "quoted_eta_s": quote_s, "condition": state.condition,
                             "condition_version": state.version, "computed_at": now.isoformat()}
     refresh_eta(session, ctx, o, state=state)
+    _customer_eta(ctx, o, store.id, state, wanted)
     inv_version = session.execute(select(func.max(Inventory.version)).where(
         Inventory.store_id == store.id, Inventory.sku.in_(sorted(wanted)))).scalar() or 1
     emit_order(session, ctx, o, "OrderConfirmed", {"total_paise": o.total_paise})
@@ -216,6 +234,26 @@ def _confirm(session, ctx, sp, o: Order, store, wanted, customer_id, state: Cond
          payload={}, order_id=o.id, store_id=store.id, customer_id=customer_id)
     request_dispatch(session, ctx, o, "order_confirmed")
     audit(session, ctx, f"customer:{customer_id}", "order.place", "order", o.id, {"store_id": store.id})
+    sp.commit()
+    return o
+
+
+def _hold(session, ctx, sp, o: Order, store, wanted, customer_id, state: ConditionState, quote_s: float | None) -> Order:
+    """Step 6 two-step checkout, step 1: items reserved (all or nothing, done above), capacity ETA and choices shown.
+    Nothing is picked or dispatched until the customer confirms; an unconfirmed hold is released after 5 minutes."""
+    from app.services.step6_common import rules
+    now = ctx.clock.now()
+    if quote_s is not None:
+        o.first_eta_at, o.first_eta_label = now + timedelta(seconds=quote_s), "quote"
+        o.first_eta_info = {"source": "capacity_quote", "quoted_eta_s": quote_s, "condition": state.condition,
+                            "condition_version": state.version, "computed_at": now.isoformat()}
+    refresh_eta(session, ctx, o, state=state)
+    _customer_eta(ctx, o, store.id, state, wanted)
+    o.status, o.hold_expires_at = OrderStatus.HELD.value, now + timedelta(seconds=rules()["checkout"]["hold_s"])
+    emit_order(session, ctx, o, "OrderHeld", {"total_paise": o.total_paise, "hold_expires_at": o.hold_expires_at.isoformat()})
+    emit(session, ctx, E.INVENTORY, "StockReserved", entity_type="store_inventory", entity_id=store.id,
+         version=1, payload={"lines": wanted, "order_id": str(o.id), "hold": True}, order_id=o.id, store_id=store.id)
+    audit(session, ctx, f"customer:{customer_id}", "order.hold", "order", o.id, {"store_id": store.id})
     sp.commit()
     return o
 
@@ -232,3 +270,34 @@ def record_refusal(ctx, customer_id: str, location_id: str, code: str, details: 
                            trace_id=ctx.trace_id))
     except Exception:  # recording must never turn a clear refusal into a server error
         pass
+
+
+_ETA = {"model": None, "failures": 0}
+
+
+def _customer_eta(ctx, o: Order, store_id: str, state: ConditionState, wanted: dict) -> None:
+    """Step 5 customer ETA (display only): formula first ETA + model correction, never physically impossible. Any
+    problem -> the formula, labelled, counted; after 5 failures the model is switched off (circuit breaker)."""
+    if not ctx.settings.eta_model_enabled or o.first_eta_at is None:
+        return
+    now = ctx.clock.now()
+    info = o.eta_info or {}
+    ride, hand = float(info.get("planned_travel_s") or 0.0), float(info.get("handover_s") or 0.0)
+    source = "formula"
+    corr = 0.0
+    if _ETA["failures"] < 5:
+        try:
+            if _ETA["model"] is None:
+                from app.ml.eta import EtaModel
+                _ETA["model"] = EtaModel.load()
+            loc = now.astimezone(ZoneInfo(ctx.settings.timezone))
+            f = {"hour": loc.hour, "lines": len(wanted), "units": sum(wanted.values()), "planned_travel_s": ride,
+                 "first_eta_s": (o.first_eta_at - now).total_seconds(), "store": store_id, "condition": state.condition}
+            corr = _ETA["model"].correction(f)
+            source = _ETA["model"].kind
+        except Exception:
+            _ETA["failures"] += 1
+            source = "formula (model failed)"
+    eta = max(o.first_eta_at + timedelta(seconds=corr), now + timedelta(seconds=hand + ride))
+    o.customer_eta_at = eta
+    o.customer_eta_info = {"source": source, "correction_s": round(corr, 1), "formula_first_eta": o.first_eta_at.isoformat()}

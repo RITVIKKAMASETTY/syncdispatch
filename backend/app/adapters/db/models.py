@@ -125,6 +125,15 @@ class Order(Base):
     routing_info: Mapped[dict] = mapped_column(JSONB, default=dict)  # per profile: source, data_version
     eta_info: Mapped[dict] = mapped_column(JSONB, default=dict)  # condition, versions, source, factor of current ETA
     first_eta_info: Mapped[dict | None] = mapped_column(JSONB)  # same, frozen with the first ETA
+    # Step 5: customer ETA (display only; capacity and dispatch keep using the formula ETA above)
+    customer_eta_at: Mapped[datetime | None] = mapped_column(TS)
+    customer_eta_info: Mapped[dict | None] = mapped_column(JSONB)
+    # Step 6: two-step checkout hold, stock-out recovery, split / duplicate shipments
+    hold_expires_at: Mapped[datetime | None] = mapped_column(TS)
+    recovery_status: Mapped[str | None] = mapped_column(String(16))
+    substituted: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
+    partial: Mapped[bool] = mapped_column(Boolean, default=False, server_default=text("false"))
+    parent_order_id: Mapped[uuid.UUID | None] = mapped_column()
     items: Mapped[list["OrderItem"]] = relationship(
         back_populates="order", order_by="OrderItem.sku", lazy="selectin"
     )
@@ -161,7 +170,10 @@ class Reservation(Base):
     version: Mapped[int] = mapped_column(Integer, default=1)
     created_at: Mapped[datetime] = mapped_column(TS)
     updated_at: Mapped[datetime] = mapped_column(TS)
-    __table_args__ = (UniqueConstraint("order_id", "sku", name="uq_reservations_order_sku"),)
+    # Step 6: one ACTIVE row per (order, store, sku) - an order moved to another store holds the new store's rows
+    # BEFORE the old ones are released
+    __table_args__ = (Index("uq_reservations_active_order_store_sku", "order_id", "store_id", "sku", unique=True,
+                            postgresql_where=text("status = 'ACTIVE'")),)
 
 
 class PickingTask(Base):
@@ -202,6 +214,8 @@ class Rider(Base):
     shift_end_at: Mapped[datetime | None] = mapped_column(TS)  # scheduled shift end (live replay rosters)
     shift_start_at: Mapped[datetime | None] = mapped_column(TS)  # scheduled shift start (live replay rosters)
     planned_break_after_s: Mapped[float | None] = mapped_column(Float)  # staggered break plan (shared break policy)
+    paused_until: Mapped[datetime | None] = mapped_column(TS)  # Step 6: rider pause (rain), no penalty
+    stopped_at: Mapped[datetime | None] = mapped_column(TS)  # Step 6: rider stopped mid-shift: no new work
 
 
 class Assignment(Base):
@@ -272,6 +286,34 @@ class DecisionExplanation(Base):
     assignment_id: Mapped[uuid.UUID | None] = mapped_column()
     created_at: Mapped[datetime] = mapped_column(TS)
     explanation: Mapped[dict] = mapped_column(JSONB)
+
+
+class Forecast(Base):
+    """Step 5: one demand forecast (per store expected pickups, need, gap, rush / stock warnings, top cells)."""
+    __tablename__ = "forecasts"
+    run_id: Mapped[str] = run_col()
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    created_at: Mapped[datetime] = mapped_column(TS, index=True)
+    model: Mapped[str] = mapped_column(String(40))
+    payload: Mapped[dict] = mapped_column(JSONB)
+
+
+class StandbyAdvice(Base):
+    """Step 5: a SUGGESTION for an idle rider to wait at another store. Never an order; declining has no penalty."""
+    __tablename__ = "standby_advice"
+    run_id: Mapped[str] = run_col()
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    rider_id: Mapped[str] = mapped_column(ForeignKey("riders.id"), index=True)
+    store_id: Mapped[str] = mapped_column(ForeignKey("stores.id"))
+    status: Mapped[str] = mapped_column(String(12))  # SUGGESTED | ACCEPTED | DECLINED | EXPIRED | REPLACED
+    travel_s: Mapped[float] = mapped_column(Float)
+    distance_m: Mapped[float] = mapped_column(Float)
+    message: Mapped[str] = mapped_column(String(300))
+    reason: Mapped[dict] = mapped_column(JSONB)
+    forecast_id: Mapped[int | None] = mapped_column(BigInteger)
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    created_at: Mapped[datetime] = mapped_column(TS)
+    decided_at: Mapped[datetime | None] = mapped_column(TS)
 
 
 class Outbox(Base):
@@ -383,7 +425,7 @@ class TravelCondition(Base):
     __table_args__ = (
         CheckConstraint("id = 1", name="ck_travel_conditions_single_row"),
         CheckConstraint("condition IN ('DRY','LIGHT','HEAVY')", name="ck_travel_conditions_condition"),
-        CheckConstraint("closure_version = 0", name="ck_travel_conditions_closure_v0"),
+        CheckConstraint("closure_version >= 0", name="ck_travel_conditions_closure_ge0"),
     )
 
 
@@ -432,3 +474,148 @@ class AuditLog(Base):
     entity_id: Mapped[str] = mapped_column(String(64), index=True)
     detail: Mapped[dict] = mapped_column(JSONB, default=dict)
     trace_id: Mapped[str | None] = mapped_column(String(64))
+
+
+# ---------------------------------------------------------------------------- Step 6 (ruleset v2)
+class RainState(Base):
+    """The one rain level in force (row 1). Weather readings arrive in weather_readings; the conditions worker applies
+    domain.rain and keeps travel_conditions in step (SEVERE uses HEAVY travel; no new trips)."""
+    __tablename__ = "rain_state"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    level: Mapped[str] = mapped_column(String(8), default="DRY")
+    measured_level: Mapped[str] = mapped_column(String(8), default="DRY")
+    since_at: Mapped[datetime | None] = mapped_column(TS)
+    below_since_at: Mapped[datetime | None] = mapped_column(TS)
+    last_reading_at: Mapped[datetime | None] = mapped_column(TS)
+    last_mm: Mapped[float | None] = mapped_column(Float)
+    stale: Mapped[bool] = mapped_column(Boolean, default=False)
+    prepare: Mapped[bool] = mapped_column(Boolean, default=False)
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    reasons: Mapped[list] = mapped_column(JSONB, default=list)
+    updated_at: Mapped[datetime | None] = mapped_column(TS)
+    __table_args__ = (CheckConstraint("id = 1", name="ck_rain_state_single_row"),
+                      CheckConstraint("level IN ('DRY','LIGHT','HEAVY','SEVERE')", name="ck_rain_state_level"))
+
+
+class WeatherReading(Base):
+    __tablename__ = "weather_readings"
+    run_id: Mapped[str] = run_col()
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    at: Mapped[datetime] = mapped_column(TS, index=True)
+    mm: Mapped[float | None] = mapped_column(Float)
+    prob_heavy_30: Mapped[float | None] = mapped_column(Float)
+    source: Mapped[str] = mapped_column(String(40))
+
+
+class RoadClosure(Base):
+    __tablename__ = "road_closures"
+    section_id: Mapped[str] = mapped_column(String(8), primary_key=True)
+    name: Mapped[str] = mapped_column(String(120))
+    status: Mapped[str] = mapped_column(String(12), default="OPEN")  # OPEN | REPORTED | CLOSED | CLEAR_SEEN
+    flooded: Mapped[bool] = mapped_column(Boolean, default=False)
+    reported_at: Mapped[datetime | None] = mapped_column(TS)
+    reported_by: Mapped[str | None] = mapped_column(String(40))
+    checked_at: Mapped[datetime | None] = mapped_column(TS)
+    clear_seen_at: Mapped[datetime | None] = mapped_column(TS)
+    reopened_at: Mapped[datetime | None] = mapped_column(TS)
+    version: Mapped[int] = mapped_column(Integer, default=1)
+
+
+class ShortageState(Base):
+    __tablename__ = "shortage_state"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    level: Mapped[str] = mapped_column(String(10), default="NORMAL")
+    since_at: Mapped[datetime | None] = mapped_column(TS)
+    clear_since_at: Mapped[datetime | None] = mapped_column(TS)
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    reasons: Mapped[list] = mapped_column(JSONB, default=list)
+    ratio: Mapped[float | None] = mapped_column(Float)
+    load: Mapped[float | None] = mapped_column(Float)
+    critical_stores: Mapped[list] = mapped_column(JSONB, default=list)
+    updated_at: Mapped[datetime | None] = mapped_column(TS)
+    __table_args__ = (CheckConstraint("id = 1", name="ck_shortage_state_single_row"),)
+
+
+class RecoveryCase(Base):
+    __tablename__ = "recovery_cases"
+    run_id: Mapped[str] = run_col()
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    order_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("orders.id"), index=True)
+    store_id: Mapped[str] = mapped_column(ForeignKey("stores.id"))
+    status: Mapped[str] = mapped_column(String(12))  # ASKED | RESOLVED
+    missing: Mapped[dict] = mapped_column(JSONB)
+    plan: Mapped[dict] = mapped_column(JSONB)
+    options: Mapped[list] = mapped_column(JSONB, default=list)
+    default_choice: Mapped[str | None] = mapped_column(String(16))
+    deadline_at: Mapped[datetime | None] = mapped_column(TS)
+    decided_at: Mapped[datetime | None] = mapped_column(TS)
+    decision: Mapped[str | None] = mapped_column(String(16))
+    consent: Mapped[str | None] = mapped_column(String(24))
+    replies: Mapped[list] = mapped_column(JSONB, default=list)
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    created_at: Mapped[datetime] = mapped_column(TS)
+
+
+class Shipment(Base):
+    __tablename__ = "shipments"
+    run_id: Mapped[str] = run_col()
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    order_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("orders.id"), index=True)
+    child_order_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("orders.id"))
+    store_id: Mapped[str] = mapped_column(ForeignKey("stores.id"))
+    kind: Mapped[str] = mapped_column(String(12))  # split | duplicate
+    status: Mapped[str] = mapped_column(String(12))
+    lines: Mapped[dict] = mapped_column(JSONB)
+    consent: Mapped[str] = mapped_column(String(24))
+    operator_approved: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(TS)
+    delivered_at: Mapped[datetime | None] = mapped_column(TS)
+
+
+class StockTransfer(Base):
+    __tablename__ = "stock_transfers"
+    run_id: Mapped[str] = run_col()
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    sku: Mapped[str] = mapped_column(ForeignKey("products.sku"))
+    from_store: Mapped[str] = mapped_column(ForeignKey("stores.id"))
+    to_store: Mapped[str] = mapped_column(ForeignKey("stores.id"))
+    qty: Mapped[int] = mapped_column(Integer)
+    state: Mapped[str] = mapped_column(String(12))
+    version: Mapped[int] = mapped_column(Integer, default=1)
+    reasons: Mapped[list] = mapped_column(JSONB, default=list)
+    cost_inr: Mapped[float] = mapped_column(Float, default=0.0)
+    created_at: Mapped[datetime] = mapped_column(TS)
+    approved_at: Mapped[datetime | None] = mapped_column(TS)
+    dispatched_at: Mapped[datetime | None] = mapped_column(TS)
+    received_at: Mapped[datetime | None] = mapped_column(TS)
+    cancelled_at: Mapped[datetime | None] = mapped_column(TS)
+    __table_args__ = (CheckConstraint("qty > 0", name="ck_stock_transfers_qty"),
+                      CheckConstraint("from_store <> to_store", name="ck_stock_transfers_stores"))
+
+
+class JudgeAction(Base):
+    """A judge test button press (live simulation runs only). Never touches benchmark tapes or results."""
+    __tablename__ = "judge_actions"
+    run_id: Mapped[str] = run_col()
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    at: Mapped[datetime] = mapped_column(TS)
+    kind: Mapped[str] = mapped_column(String(24))
+    params: Mapped[dict] = mapped_column(JSONB)
+    actor: Mapped[str] = mapped_column(String(60))
+    applied: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
+class Step6Decision(Base):
+    """'Why this decision?' for rain, shortage, closure, recovery and transfer choices; also the response timeline
+    (detected_at -> at = level or plan changed; effect = what it did to orders)."""
+    __tablename__ = "step6_decisions"
+    run_id: Mapped[str] = run_col()
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    at: Mapped[datetime] = mapped_column(TS, index=True)
+    kind: Mapped[str] = mapped_column(String(16), index=True)
+    entity_type: Mapped[str | None] = mapped_column(String(24))
+    entity_id: Mapped[str | None] = mapped_column(String(64), index=True)
+    summary: Mapped[str] = mapped_column(String(300))
+    why: Mapped[dict] = mapped_column(JSONB)
+    effect: Mapped[dict] = mapped_column(JSONB, default=dict)
+    detected_at: Mapped[datetime | None] = mapped_column(TS)

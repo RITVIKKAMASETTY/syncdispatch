@@ -7,6 +7,7 @@ from app.domain.errors import InvalidTransition
 
 
 class OrderStatus(StrEnum):
+    HELD = "HELD"  # Step 6 two-step checkout: items reserved, waiting for the customer to confirm (v2 only)
     CONFIRMED = "CONFIRMED"
     PICKING = "PICKING"
     PACKED = "PACKED"
@@ -42,9 +43,11 @@ class PickingStatus(StrEnum):
 
 
 ORDER_TRANSITIONS: dict[OrderStatus, frozenset[OrderStatus]] = {
+    OrderStatus.HELD: frozenset({OrderStatus.CONFIRMED, OrderStatus.CANCELLED}),
     OrderStatus.CONFIRMED: frozenset({OrderStatus.PICKING, OrderStatus.CANCELLED}),
-    OrderStatus.PICKING: frozenset({OrderStatus.PACKED, OrderStatus.CANCELLED}),
-    OrderStatus.PACKED: frozenset({OrderStatus.PICKED_UP, OrderStatus.CANCELLED}),
+    # Step 6 recovery (v2): an order moved to another store before collection is picked again there
+    OrderStatus.PICKING: frozenset({OrderStatus.PACKED, OrderStatus.CANCELLED, OrderStatus.CONFIRMED}),
+    OrderStatus.PACKED: frozenset({OrderStatus.PICKED_UP, OrderStatus.CANCELLED, OrderStatus.CONFIRMED}),
     OrderStatus.PICKED_UP: frozenset({OrderStatus.DELIVERED}),
     OrderStatus.DELIVERED: frozenset(),
     OrderStatus.CANCELLED: frozenset(),
@@ -65,10 +68,13 @@ ASSIGNMENT_TRANSITIONS: dict[AssignmentStatus, frozenset[AssignmentStatus]] = {
 
 RIDER_TRANSITIONS: dict[RiderStatus, frozenset[RiderStatus]] = {
     RiderStatus.OFF_DUTY: frozenset({RiderStatus.IDLE}),
-    RiderStatus.IDLE: frozenset({RiderStatus.OFF_DUTY, RiderStatus.BUSY, RiderStatus.ON_BREAK}),
-    RiderStatus.BUSY: frozenset({RiderStatus.IDLE, RiderStatus.RETURNING}),
-    RiderStatus.ON_BREAK: frozenset({RiderStatus.IDLE, RiderStatus.OFF_DUTY}),
-    RiderStatus.RETURNING: frozenset({RiderStatus.IDLE}),
+    # Step 5 live standby: an idle rider who ACCEPTS a suggestion rides to another store like a returning rider
+    RiderStatus.IDLE: frozenset({RiderStatus.OFF_DUTY, RiderStatus.BUSY, RiderStatus.ON_BREAK, RiderStatus.RETURNING}),
+    # Step 6 (ruleset v2 only; v1 never makes these changes): a rider who STOPS mid-order goes off duty; a rider
+    # holding at shelter takes the required break there and then carries on with the same trip.
+    RiderStatus.BUSY: frozenset({RiderStatus.IDLE, RiderStatus.RETURNING, RiderStatus.OFF_DUTY, RiderStatus.ON_BREAK}),
+    RiderStatus.ON_BREAK: frozenset({RiderStatus.IDLE, RiderStatus.OFF_DUTY, RiderStatus.BUSY, RiderStatus.RETURNING}),
+    RiderStatus.RETURNING: frozenset({RiderStatus.IDLE, RiderStatus.OFF_DUTY, RiderStatus.ON_BREAK}),
 }
 
 PICKING_TRANSITIONS: dict[PickingStatus, frozenset[PickingStatus]] = {

@@ -1,0 +1,114 @@
+{
+  "ruleset": "v2",
+  "ruleset_version": "rules-v2.0",
+  "_note": "Step 6 shared rules (ruleset v2). Every number is an ASSUMED project setting, not a weather standard, labour law or a proven safe limit. Ruleset v1 is everything frozen before Step 6 (sim/config.json + sim/smart-dispatch.json, no file of its own) and is never changed. A v1 run is never compared with a v2 run. Times in seconds, rain in mm/h, money in Indian rupees.",
+  "rain": {
+    "levels": ["DRY", "LIGHT", "HEAVY", "SEVERE"],
+    "heavy_min_mm": 7.5,
+    "severe_min_mm": 30.0,
+    "read_every_s": 60,
+    "relax_after_s": 900,
+    "prepare_probability": 0.6,
+    "prepare_horizon_s": 1800,
+    "stale_after_s": 300,
+    "travel_condition": {"DRY": "DRY", "LIGHT": "LIGHT", "HEAVY": "HEAVY", "SEVERE": "HEAVY"},
+    "batch_max_added_delay_s": {"DRY": 180, "LIGHT": 120, "HEAVY": null, "SEVERE": null},
+    "mm_for_v1_condition": {"DRY": 0.0, "LIGHT": 3.0, "HEAVY": 12.0},
+    "_note": "DRY = 0 mm/h; LIGHT = above 0 and below 7.5; HEAVY = 7.5 to below 30; SEVERE = 30 or more (no new trips in the zone). Stricter at once; relax ONE level after readings stay below the current level's lower limit for relax_after_s. A forecast of >= 60 % chance of heavy rain within 30 min starts PREPARE (warnings only, level unchanged). Weather data older than stale_after_s: never relax, use at least HEAVY rules, keep any SEVERE pause, alert operations."
+  },
+  "shelter": {
+    "reach_min_s": 60,
+    "reach_max_s": 300,
+    "_note": "A rider told to stop reaches a safe sheltered spot after a tape-seeded delay drawn uniformly in [min, max] (keyed by rider and event id). The rider keeps riding at the stricter planned time while looking for shelter (never faster). Shelter waiting is paid work."
+  },
+  "capacity": {
+    "window_s": 1800,
+    "accept_max": 0.7,
+    "warn_max": 0.85,
+    "max_quote_s": 1800,
+    "later_slot_s": 1800,
+    "later_slots": 4,
+    "later_slot_max_load": 0.7,
+    "_note": "Same load rule as v1 at every level for both policies. Above 85 %, no safe rider, or capacity ETA over 30 min: the immediate order is not accepted; an UNCONFIRMED later slot is offered if one fits (projected load <= later_slot_max_load), otherwise intake pauses. SEVERE: no immediate delivery. DEFERRED (later slot taken) is a final benchmark outcome, never on time; delivering later slots is outside this project."
+  },
+  "shortage": {
+    "levels": ["NORMAL", "WATCH", "SHORTAGE", "CRITICAL"],
+    "check_every_s": 60,
+    "relax_after_s": 600,
+    "watch_ratio": 0.9,
+    "shortage_ratio": 0.75,
+    "critical_ratio": 0.5,
+    "watch_load": 0.7,
+    "shortage_load": 0.85,
+    "packed_wait_s": 300,
+    "shortage_intake_max_load": 0.8,
+    "reserve_arrival_s": 1200,
+    "reserve_shift_s": 10800,
+    "reserve_request_batch": 5,
+    "reserve_callout_cost_inr": 400,
+    "priority_packed_s": 600,
+    "_note": "Planned safe rider-minutes = the roster plan for the same 30 minutes before absences, stops and rain pauses. Stricter at once; relax one level after its trigger stays clear for relax_after_s. Reserve riders exist only when the scenario says so; they arrive reserve_arrival_s after the request and are paid. A shortage never changes breaks, batch size or batch delay."
+  },
+  "stopped_rider": {
+    "operator_check_s": 600,
+    "_note": "Benchmark operator rule for a rider who stops with a COLLECTED bag: after operator_check_s the operator has checked on the rider; the bag is tracked and written off (never delivered by another rider). A duplicate is sent only if the customer consents (tape reply) AND a store can fill the whole order AND the new trip passes capacity, Safety Guard and the 30-minute ETA; otherwise the order is cancelled with notice. An UNCOLLECTED bag is released from the rider and reassigned."
+  },
+  "checkout": {
+    "hold_s": 300,
+    "_note": "Two-step checkout: items, capacity ETA and choices are shown and the reservation is held; it is released if not confirmed within hold_s. Benchmark customers confirm at once unless the tape says otherwise. No real payments."
+  },
+  "recovery": {
+    "shelf_check_s": 60,
+    "ask_timeout_s": 120,
+    "consent_timeout_s": 120,
+    "two_store_split": true,
+    "_note": "Missing at picking: shelf check (<= 1 min); confirmed missing -> block the stock line (record set to what is on the shelf), recount, recheck other orders holding it; pre-approved named substitute; else another single store (reserve there BEFORE releasing the old items); else a two-store split with consent; ASK_ME shows only valid options for ask_timeout_s, then the saved backup. A new store / ETA must pass capacity and Safety Guard; otherwise saved CANCEL, or ask consent for a later time (no reply in consent_timeout_s -> cancel)."
+  },
+  "transfers": {
+    "enabled_for": ["proposed"],
+    "every_s": 900,
+    "safety_stock_units": 3,
+    "ambient_categories": ["Snacks", "Beverages", "Staples", "Household", "Personal Care"],
+    "pack_size": 1,
+    "vehicle_capacity_units": 120,
+    "approval_s": 300,
+    "packing_s": 600,
+    "vehicle_wait_s": 0,
+    "shelving_s": 300,
+    "handling_cost_inr": 150,
+    "vehicle_cost_per_km_inr": 12,
+    "lost_order_value_inr": 60,
+    "ambient_categories_only": true,
+    "_note": "Stock transfers prevent FUTURE shortages; they never replace immediate recovery. One simulated stock vehicle (not a delivery rider), same speed caps and closures, no trips in SEVERE rain. Need = demand before next restock + safety - unreserved - incoming in time; Spare = unreserved + incoming in time - demand before the sender's restock - safety; quantity = min(need, spare, vehicle space) rounded down to the pack size."
+  },
+  "closures": {
+    "proof_margin_m": 25,
+    "densify_m": 10,
+    "sections": [
+      {"id": "C1", "name": "Millers Road (near S1)", "coords": [[12.98598, 77.58958], [12.98565, 77.58922], [12.98521, 77.58877], [12.98493, 77.5885], [12.98477, 77.5884], [12.98469, 77.58832]]},
+      {"id": "C2", "name": "Mother Teresa Road (near S2)", "coords": [[12.96667, 77.60876], [12.96658, 77.60881], [12.96555, 77.60959], [12.96507, 77.60995]]},
+      {"id": "C3", "name": "Aluri Venkata Rao Road (near S3)", "coords": [[12.95921, 77.57652], [12.95931, 77.57619], [12.95944, 77.57574], [12.9596, 77.57518], [12.95972, 77.57466]]}
+    ],
+    "_note": "A small fixed list of closable road sections ([lat, lng] polylines on OSM roads of the clipped map). closure_version identifies the set of closed sections. A route avoids a section for certain when every section point q has d(a,q) + d(q,b) > road length - margin (a route of length L stays inside that ellipse). Matrices built for a closure set are used only when their identity names that closure_version; otherwise new trips that cannot be proved to avoid every closed section are held. Never fall back to open-road data after a closure."
+  },
+  "operator": {
+    "closure_confirm_s": 600,
+    "road_report_check_s": 900,
+    "collected_batch_rule": "deliver_in_order_if_each_leg_safe_else_hold_at_shelter",
+    "_note": "Benchmark operator rules: a road reopens only when the tape shows it clear AND an operator confirms (closure_confirm_s later); a rider road report blocks that section for new routes until the operator checks it (road_report_check_s). A collected batch that no longer passes checks is held for an operator decision; the fixed benchmark rule delivers the bags one by one when each leg passes the Safety Guard, otherwise the rider waits at shelter."
+  },
+  "costs": {
+    "rain_pay_per_hour_inr": 40,
+    "shelter_pay_per_hour_inr": 110,
+    "recovery_extra_pick_inr": 15,
+    "duplicate_order_cost_inr": 120,
+    "_note": "Added to the v1 cost model (rider, picker, travel, extra rider pay): rain pay for rider hours in HEAVY or SEVERE, shelter time, recovery extra picks, written-off duplicates, reserve callouts and transfers."
+  },
+  "seeds": {
+    "ml_training": [200, 259],
+    "ml_validation": [260, 279],
+    "ml_test": [280, 299],
+    "development": [1, 20],
+    "never_open": [[3000, 3009], [4000, 4009]]
+  }
+}
