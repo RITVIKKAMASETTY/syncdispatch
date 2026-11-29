@@ -12,6 +12,7 @@ stock transfers (domain.transfers).
 """
 from __future__ import annotations
 
+import copy
 import time as wallclock
 from collections import defaultdict, deque
 
@@ -259,6 +260,11 @@ class EngineV2(Engine):
         self._last_cap = None
 
     # ------------------------------------------------------------------ helpers
+    def log(self, _type: str, **data) -> None:
+        """v2 changes baskets and reservations after they were logged (recovery), so every event keeps a COPY of
+        its dict / list values (v1 never mutates them, so its log is unchanged)."""
+        Engine.log(self, _type, **{k: copy.deepcopy(v) if isinstance(v, (dict, list)) else v for k, v in data.items()})
+
     def _draw(self, oid: str, purpose: str) -> float:
         return stream(self.beh["seed"], purpose, oid).random()
 
@@ -1277,6 +1283,10 @@ class EngineV2(Engine):
         lim = self.ec.limits
         if r.ledger is None or r.status == RiderStatus.ON_BREAK:
             return
+        if r.ledger.current_shift_seconds(self.dt()) >= lim.max_shift_s - 300 and r.id not in self.no_more_work:
+            self.no_more_work.add(r.id)
+            self.v2["operator_tasks"] += 1
+            self.log("OPERATOR_TASK", rider=r.id, task="shift limit while sheltering: no new work after this trip")
         if r.ledger.current_work_seconds(self.dt()) < lim.max_continuous_work_s - 300:
             return
         prev = r.status
@@ -1499,10 +1509,13 @@ class EngineV2(Engine):
             self.vehicle["busy"] = False
 
     def _vehicle_leg(self, a, b, tid):
+        while not self.rain.new_trips_allowed or not self._leg_ok(self.profile(), a, b):
+            yield self.env.timeout(60)  # same rules as riders: no trip in severe rain or over an unproved closed road
         dep = self.env.now
         prof, base, planned, var, total = self._leg_values(a, b, dep, self.cond)
         self.log("LEG_START", rider="VEHICLE", order=tid, kind="transfer", frm=a, to=b, profile=prof, condition=self.cond,
-                 base_s=base[0], planned_s=planned, variation=var, actual_s=total, dist_m=base[1])
+                 base_s=base[0], planned_s=planned, variation=var, actual_s=total, dist_m=base[1],
+                 closure_matrix=self.guard.matrix_version())
         yield self.env.timeout(total)
         self.vehicle["km"] += base[1] / 1000
         self.vehicle["at"] = b

@@ -64,6 +64,9 @@ def audit(events: list, limits: dict | None = None, points: dict | None = None) 
     in_transit: dict[str, dict] = {}
     closure_checked = 0
     built: set = set()
+    held_from: dict[str, float] = {}  # rider -> start of a shelter / held period (trip active when conditions changed)
+    held_s: dict[str, float] = defaultdict(float)
+    limits_after_change: list = []
 
     def leg_bad(a, b, dist):
         nonlocal closure_checked
@@ -149,6 +152,10 @@ def audit(events: list, limits: dict | None = None, points: dict | None = None) 
                 if hit:
                     bad("leg_started_through_known_closure", t, rider=d["rider"], leg=[d["frm"], d["to"]], sections=hit)
                 open_leg[d["rider"]] = (t, d["frm"], d["to"])
+            if typ in ("LEG_HELD", "SHELTER"):
+                held_from.setdefault(d["rider"], t)
+            if typ in ("LEG_RELEASED", "LEG_RESUME", "LEG_ABORT", "RIDER_STOPPED") and d["rider"] in held_from:
+                held_s[d["rider"]] += t - held_from.pop(d["rider"])
             if typ in ("LEG_END", "LEG_ABORT"):
                 open_leg.pop(d["rider"], None)
                 if typ == "LEG_ABORT":
@@ -348,11 +355,20 @@ def audit(events: list, limits: dict | None = None, points: dict | None = None) 
             for r in list(seg_start):
                 close_segment(r, t)
 
+    for r, t0 in held_from.items():  # still held at the end of the log
+        held_s[r] += max(0.0, max(seg_start.values(), default=t0) - t0)
     for r in set(max_work) | set(max_shift):
-        if max_work[r] > lim["max_continuous_work_s"] + TIME_TOL_S:
-            bad("continuous_work", None, rider=r, work_s=round(max_work[r], 1))
-        if max_shift[r] > lim["max_shift_s"] + TIME_TOL_S:
-            bad("shift_length", None, rider=r, shift_s=round(max_shift[r], 1))
+        for check, val, cap in (("continuous_work", max_work[r], lim["max_continuous_work_s"]),
+                                ("shift_length", max_shift[r], lim["max_shift_s"])):
+            if val <= cap + TIME_TOL_S:
+                continue
+            if v2 and val - held_s.get(r, 0.0) <= cap + TIME_TOL_S:
+                # v2: crossed only because an ACTIVE trip was held at shelter after conditions changed (severe rain,
+                # closure). Reported separately, as the rules ask; any overrun the held time does not explain counts.
+                limits_after_change.append({"check": check, "rider": r, "value_s": round(val, 1),
+                                            "held_s": round(held_s[r], 1)})
+                continue
+            bad(check, None, rider=r, **({"work_s": round(val, 1)} if check == "continuous_work" else {"shift_s": round(val, 1)}))
     for o, evs in order_events.items():
         seq = [e for e in evs if e in ORDER_SEQ]
         if seq != ORDER_SEQ[: len(seq)]:
@@ -380,4 +396,5 @@ def audit(events: list, limits: dict | None = None, points: dict | None = None) 
             **({"ruleset": "v2", "shipments": len(shipments), "in_transit_at_end": in_transit,
                 "closure_legs_checked": closure_checked, "closure_check": "skipped (no point coordinates)" if points is None else "own ellipse proof",
                 "active_when_conditions_changed": active_when_changed[:200],
-                "active_when_conditions_changed_count": len(active_when_changed)} if v2 else {})}
+                "active_when_conditions_changed_count": len(active_when_changed),
+                "limits_crossed_by_trips_held_after_a_change": limits_after_change} if v2 else {})}

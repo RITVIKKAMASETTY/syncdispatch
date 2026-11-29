@@ -1027,10 +1027,15 @@ def _closure_verify(url: str, prof: str, ids: list[str], valid: list[dict]) -> N
     """Routes near the section must avoid it; no route may exceed the profile's speed cap."""
     import math
     import random
-    sec = [q for sid in ids for q in _densify(_sections()[sid]["coords"])]
+    sec_all = [q for sid in ids for q in _densify(_sections()[sid]["coords"])]
+
+    def _m(p, q):
+        return math.hypot((p[0] - q[0]) * 110574, (p[1] - q[1]) * 111320 * math.cos(math.radians(p[0])))
+    ends = [tuple(_sections()[sid]["coords"][k]) for sid in ids for k in (0, -1)]
+    sec = [q for q in sec_all if min(_m(q, e) for e in ends) > 15]  # interior: crossing at a junction is allowed
     cap = {"dry": 30, "rain": 20}[prof]
-    clat = sum(q[0] for q in sec) / len(sec)
-    clng = sum(q[1] for q in sec) / len(sec)
+    clat = sum(q[0] for q in sec_all) / len(sec_all)
+    clng = sum(q[1] for q in sec_all) / len(sec_all)
     near = sorted(valid, key=lambda p: (p["lat"] - clat) ** 2 + (p["lng"] - clng) ** 2)[:40]
     rnd = random.Random(11)
     checked = 0
@@ -1042,11 +1047,9 @@ def _closure_verify(url: str, prof: str, ids: list[str], valid: list[dict]) -> N
         if j.get("code") != "Ok":
             continue
         rt = j["routes"][0]
-        for lng, lat in rt["geometry"]["coordinates"]:
-            for q in sec:
-                d = math.hypot((lat - q[0]) * 110574, (lng - q[1]) * 111320 * math.cos(math.radians(lat)))
-                if d < 5:
-                    die(f"[{prof}] a route from {a['id']} to {b['id']} still uses the closed section")
+        on = sum(1 for lng, lat in rt["geometry"]["coordinates"] if any(_m((lat, lng), q) < 4 for q in sec))
+        if on >= 2:  # two or more route points along the interior of the section = the route rides it
+            die(f"[{prof}] a route from {a['id']} to {b['id']} still uses the closed section")
         if rt["duration"] > 0 and rt["distance"] / rt["duration"] * 3.6 > cap + 0.5:
             die(f"[{prof}] a route exceeds the {cap} km/h cap after the closure update")
         checked += 1

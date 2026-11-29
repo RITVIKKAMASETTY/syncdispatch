@@ -938,9 +938,15 @@ Seeds 3000–3009 and 4000–4009 are refused by every v2 command.
 
 ### 14.8 Simplifications and what was not done
 
-* **No closure matrices are built yet** (you asked to wait). Until `scripts/map.py closures --build` runs, any new
-  trip that cannot be proved to avoid a closed road is held — correct but slow. The live system never uses closure
-  matrices yet (it always uses the proof).
+* **Closure data built for C2 only** (the S9 road; `closure_version 2525358966`, 106 MB, about a minute): OSRM
+  segment-speed update with speed 0 on both directions, then dry + rain matrices; 60 routes around the section were
+  checked to avoid it and stay within 30 / 20 km/h. The simulator uses it when exactly C2 is closed; any other
+  closed set (C1, C3, C1+C2 ...) still holds every new trip it cannot prove safe. The live system always uses the
+  proof (it never loads closure matrices yet).
+* Found while generating the model data (and fixed before the final data run): the v2 event log kept references to
+  baskets that recovery later changed, so stock audits of stock-out days read wrong numbers; trips held at shelter
+  could pass the 9-hour shift limit — now an operator task, and the auditor reports such overruns separately
+  (only when the held time explains the whole overrun), as the rules ask.
 * Before a rider report the system does not know about a flood; legs ridden during that time are not slowed.
 * A rider's position during a leg is not modelled; shelter means "keep riding at the planned pace for the seeded
   reach time, then wait".
