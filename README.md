@@ -645,8 +645,54 @@ most pair candidates were rejected by the added-delay limit. Where the method is
 | Tests 1–17 of the Step 4 brief | **not written / not run** (by request) |
 | Baseline unchanged by Step 4 code (test 1) | **not verified** (the check was stopped on request) |
 | Ablation, tuning, S6 speed for the new method | **not run** |
-| Final evaluation on seeds 1000–1009 | **not run**: needs approval of `sim/evaluation-plan.md` |
+| Final evaluation on seeds 1000–1009 | **run (§12.6): targets met, safety audit FAILED (6/50 runs)** |
 | On-time target meaning (relative % vs percentage points) | **ask the organisers**; reported both ways |
+
+### 12.6 Frozen final evaluation (seeds 1000–1009, plan approved 2026-11-28)
+
+Frozen inputs: `sim/evaluation-freeze.json` (code sha `9603179…` at commit `74f2c84`, config `sim-config-4`, policy
+`smart-1`). Results: `data/sim/evaluation/final-attempt3-74f2c84fde/` (HTML, CSV, JSON, every run folder).
+Run history (nothing hidden): attempt 1 (`final-74f2c84fde`) aborted after 72/100 runs when the external drive
+disconnected (kept, marked `ABORTED.txt`, never inspected); attempt 2 died the same way before writing anything;
+attempt 3 ran from an internal-disk checkout of the same commit, was stopped after 81/100 runs when the session
+ended, and the 19 missing runs were completed with the same frozen inputs (`RESUMED.txt`).
+
+**Result: the delivery targets are met, but the evaluation FAILS the safety requirement** ("every safety audit must
+pass"): 6 of the 50 Step 4 runs are audit-invalid (S1–S4 seed 1006, S5 seeds 1005 and 1006). All 50 baseline runs are
+valid. Overall status: **FAIL** until the defects below are fixed and a new reserved seed set is evaluated.
+
+Paired means over 10 seeds (baseline → Step 4), 95 % paired bootstrap interval of the difference:
+
+| Scenario | on-time ≤ 15 min | delivery time mean | cost / delivered | delivered | audit-valid (Step 4) |
+|---|---|---|---|---|---|
+| **S3 (primary)** | 15.1% → 44.4% (+29.3 pp [28.3, 30.3]; +194% rel) | 1,596 → 991 s (−37.9%, [−615, −594] s) | ₹144.9 → ₹125.5 (−13.4%) | 2,352 → 2,488 (+5.8%) | 9 / 10 |
+| S1 | 19.4% → 55.9% (+36.5 pp; +188%) | 1,422 → 893 s (−37.2%) | ₹144.6 → ₹129.9 | 2,377 → 2,399 | 9 / 10 |
+| S2 | 14.8% → 45.7% (+30.9 pp; +209%) | 1,548 → 957 s (−38.2%) | ₹140.0 → ₹122.8 | 2,471 → 2,568 | 9 / 10 |
+| S4 | 14.0% → 44.2% (+30.3 pp; +217%) | 1,583 → 971 s (−38.7%) | ₹132.8 → ₹110.9 | 2,316 → 2,538 | 9 / 10 |
+| S5 | 14.8% → 46.7% (+31.9 pp; +216%) | 1,539 → 948 s (−38.4%) | ₹140.4 → ₹123.1 | 2,466 → 2,563 | 8 / 10 |
+
+Targets (S3): delivery time −15 %: **met** (−37.9 %); on-time +20 %: **met under both meanings** (relative +194 %,
++29.3 pp); cost not higher: **met**; completion did not get worse (more orders delivered, 0 unfinished). Orders
+delivered by BOTH methods (S3): 1,585 → 947 s. **But safety audits failed → overall FAIL.**
+
+Where Step 4 is better (S3): p95 delivery 3,190 → 1,800 s; capacity refusals 401 → 223; packed-bag wait 729 → 78 s;
+ETA error 697 → 145 s; orders per paid rider-hour 1.12 → 1.18; 13.7 % of deliveries batched.
+Where it is **worse** (S3): stock refusals 48 → 90 (+86 %; the store choice draws stock unevenly) and stock
+availability 98.3 % → 96.8 %; workload fairness CV 0.14 → 0.26 (trips concentrate on well-placed riders); rider
+utilisation 48 % → 27 % (much less waiting at stores, so riders are idle more of their paid shift); mean wait for a
+rider is lower in S2–S5 but higher in S1 (96 → 155 s, just-in-time calling); decision latency p99 higher in S1, S4, S5.
+
+**Defects behind the audit failures** (found only on the final seeds; not fixed yet, because the brief requires approval
+for shared changes and a NEW seed set after a change):
+1. *Speed*: drop-to-drop rides use matrix values; a few very short point-to-point values are faster than the 30 km/h
+   cap (e.g. 15.8 m in 1.8 s = 31.6 km/h). The Safety Guard checks the trip's overall speed, not each leg; the baseline
+   never rides drop to drop. Proposed fix (shared, baseline-neutral because every baseline leg is already within the
+   cap): plan every leg at no less than distance / cap.
+2. *"Batch collected apart"*: after a pair is split at the store, the released order was re-offered under the SAME trip
+   id (`T-<first order>`), so the auditor saw one trip collected at two times. Proposed fix: unique trip ids.
+
+Next steps (need approval): fix both on development seeds 1–20, re-freeze, evaluate once on a new reserved set
+(2000–2009); this result stays recorded as the first final result.
 
 ## 13. Next: Step 5 (not built)
 
