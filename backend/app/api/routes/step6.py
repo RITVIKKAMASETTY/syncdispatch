@@ -328,3 +328,18 @@ def ops_transfer(tid: int, action: str, request: Request, body: TransferActionIn
         return {"id": t.id, "state": t.state, "version": t.version}
     return run_command(request, ctx, p, key, {"tid": tid, "action": action, "version": v}, fn)
 
+
+
+# ----------------------------------------------------------------------------- Step 7: recorded replay (ops only)
+@router.get("/ops/replay/pairs", responses=ERR)
+def replay_pairs(_: Principal = Depends(ops)):
+    """Saved benchmark run pairs (baseline vs final method) that share one tape checksum."""
+    from app.services import replay
+    return {"label": "recorded simulation replay", "pairs": replay.pairs()}
+
+
+@router.get("/ops/replay", responses=ERR)
+def replay_pair(a: str = Query(max_length=120), b: str = Query(max_length=120), _: Principal = Depends(ops),
+                ctx=Depends(get_ctx)):
+    from app.services import replay
+    return replay.pair(a, b, ctx)

@@ -137,6 +137,10 @@ def commit_offer(ctx, off, state, roads) -> str:
     now = ctx.clock.now()
     plan = off.calc.plan
     with ctx.session_factory() as s, s.begin():
+        from app.services.fencing import check as fence_check
+        fence_check(s, ctx)  # Step 7: only the current lease holder may write (checked in THIS transaction)
+        from app.services.faults import fail_if
+        fail_if(ctx, "safety_guard")  # drill: Safety Guard unavailable -> no new assignment (fails closed)
         orders = []
         for oid in sorted(off.orders):
             o = s.get(Order, uuid.UUID(oid), with_for_update=True, populate_existing=True)

@@ -40,6 +40,8 @@ def _secs(ctx, dt) -> float:
 
 
 def run_round(ctx, fc) -> dict:
+    from app.services.faults import fail_if
+    fail_if(ctx, "forecast")  # drill: the round fails; forecasts go stale and standby advice pauses after 10 min
     cfg = fc.cfg["standby"]
     now = ctx.clock.now()
     t = _secs(ctx, now)

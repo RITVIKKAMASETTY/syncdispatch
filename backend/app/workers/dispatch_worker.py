@@ -70,6 +70,50 @@ def smart_loop(ctx, stop, stats: dict) -> None:
 rt_log = None
 
 
+class LeaseLock:
+    """Step 7 active / standby: wait as standby until the lease is free or expired, then hold it with renewals.
+    The fencing token goes into ctx.dispatch_fence and is re-checked inside every dispatcher write."""
+
+    def __init__(self, rt, worker):
+        from app.services import fencing
+        self.rt, self.w, self.f = rt, worker, fencing
+        self.holder = fencing.holder_id()
+        self.ttl = float(rt.ctx.settings.dispatch_lease_ttl_s)
+
+    def acquire(self, stop) -> bool:
+        import threading
+        warned = False
+        while not stop.stopped:
+            try:
+                tok = self.f.acquire(engine(), self.holder, self.ttl)
+            except Exception as exc:
+                tok = None
+                self.rt.log.warning("lease_error", error=str(exc).splitlines()[0])
+            if tok is not None:
+                self.rt.ctx.dispatch_fence = (self.holder, tok)
+                self.w.stats["lease"] = {"holder": self.holder, "token": tok, "role": "active"}
+                self.rt.log.info("dispatcher_active", token=tok)
+                threading.Thread(target=self._renew, args=(tok, stop), daemon=True, name="lease-renew").start()
+                return True
+            if not warned:
+                self.w.stats["lease"] = {"holder": self.holder, "role": "standby"}
+                self.rt.log.info("dispatcher_standby_waiting_for_lease")
+                warned = True
+            stop.wait(self.ttl / 3)
+        return False
+
+    def _renew(self, tok, stop):
+        while not stop.stopped and not getattr(self.w, "fenced", False):
+            stop.wait(self.ttl / 3)
+            try:
+                if not self.f.renew(engine(), self.holder, tok, self.ttl):
+                    self.w.fenced = True  # lease lost (e.g. this process was paused): stop; the supervisor restarts us
+                    self.w.stats["lease"] = {"holder": self.holder, "token": tok, "role": "lost"}
+                    self.rt.log.error("dispatcher_lease_lost", token=tok)
+            except Exception as exc:
+                self.rt.log.warning("lease_renew_error", error=str(exc).splitlines()[0])
+
+
 def main():
     global rt_log
     rt = boot("dispatch-worker")
@@ -77,7 +121,8 @@ def main():
     w = make_worker(rt.ctx, rt.bus, rt.stop)
 
     hb = Heartbeat(rt.ctx, "dispatch-worker", w.info).start()
-    lock = SingletonLock(engine(), "dispatch-worker")
+    lock = SingletonLock(engine(), "dispatch-worker") if not rt.ctx.settings.dispatch_lease_enabled else \
+        LeaseLock(rt, w)
     try:
         if lock.acquire(rt.stop):
             if rt.ctx.settings.dispatch_policy == "smart":  # only the lock holder plans (one planner)

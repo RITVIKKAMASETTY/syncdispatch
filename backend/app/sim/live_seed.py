@@ -31,6 +31,12 @@ def make_tape(scenario: str, seed: int, roster: int | None = None) -> tuple[Tape
     roster = roster or frozen_roster()
     if roster is None:
         raise SystemExit("no frozen roster: run scripts/sim.py freeze first, or pass --roster")
+    from app.sim.tape import SCENARIOS
+    if scenario not in SCENARIOS:  # Step 6/7: ruleset v2 scenarios (S7-S14, D1, extra-demand variants)
+        from app.sim.runner_v2 import load_rules_v2
+        from app.sim.tape_v2 import build_tape_v2
+        rules, _ = load_rules_v2()
+        return build_tape_v2(cfg, sha, rules, scenario, seed, roster, build_world()), cfg, sha
     return build_tape(cfg, sha, scenario, seed, roster, build_world()), cfg, sha
 
 

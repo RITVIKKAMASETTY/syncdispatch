@@ -619,3 +619,15 @@ class Step6Decision(Base):
     why: Mapped[dict] = mapped_column(JSONB)
     effect: Mapped[dict] = mapped_column(JSONB, default=dict)
     detected_at: Mapped[datetime | None] = mapped_column(TS)
+
+
+class DispatcherLease(Base):
+    """Step 7: ONE active dispatcher. A new holder always gets a larger token; every dispatcher write re-checks
+    holder + token + expiry inside its own transaction (services/fencing.py), so a paused old leader cannot write."""
+    __tablename__ = "dispatcher_lease"
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    holder: Mapped[str | None] = mapped_column(String(80))
+    token: Mapped[int] = mapped_column(BigInteger, default=0)
+    expires_at: Mapped[datetime | None] = mapped_column(TS)
+    renewed_at: Mapped[datetime | None] = mapped_column(TS)
+    __table_args__ = (CheckConstraint("id = 1", name="ck_dispatcher_lease_single_row"),)

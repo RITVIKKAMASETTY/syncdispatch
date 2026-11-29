@@ -1346,7 +1346,8 @@ class EngineV2(Engine):
         t0 = wallclock.perf_counter()
         ctx = dpl.PlanCtx(self.dt(), self.cond, self.ec.rules, self.ec.limits, self.ec.cfg["metrics"]["service_window_s"],
                           self.roads.leg, self.roads.return_leg, self.ec.break_policy,
-                          shortage=self.short.level if self.proposed else "NORMAL")
+                          shortage=self.short.level if (self.proposed and getattr(self.policy, "shortage_priority", True))
+                          else "NORMAL")
         res = self.policy.plan(PlanView(ctx, tuple(self._order_snaps()), tuple(self._rider_snaps()), self.env.now))
         compute = wallclock.perf_counter() - t0
         self.cycle_stats["cycles"] += 1

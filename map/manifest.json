@@ -23,6 +23,14 @@
     "tool": "osmium-tool=1.18.0-1",
     "zone": "central-bengaluru-10km"
   },
+  "closures": {
+    "2525358966": {
+      "built_at": "2026-11-29T15:41:04+00:00",
+      "sections": [
+        "C2"
+      ]
+    }
+  },
   "matrix": {
     "dry": {
       "build_seconds": 37.8,

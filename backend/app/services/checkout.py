@@ -287,6 +287,8 @@ def _customer_eta(ctx, o: Order, store_id: str, state: ConditionState, wanted: d
     corr = 0.0
     if _ETA["failures"] < 5:
         try:
+            from app.services.faults import fail_if
+            fail_if(ctx, "eta_model")  # drill: model failure -> formula ETA, labelled
             if _ETA["model"] is None:
                 from app.ml.eta import EtaModel
                 _ETA["model"] = EtaModel.load()

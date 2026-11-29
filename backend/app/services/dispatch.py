@@ -136,6 +136,10 @@ def dispatch_order(session: Session, ctx, order_id, prep: DispatchPrep | None = 
         raise StaleSnapshot(f"snapshot said {prep.skip} but the order is dispatchable now")
     if o.version != prep.order_version:
         raise StaleSnapshot(f"order version {prep.order_version} -> {o.version}")
+    from app.services.fencing import check as fence_check
+    fence_check(session, ctx)  # Step 7: only the current lease holder may write (checked in THIS transaction)
+    from app.services.faults import fail_if
+    fail_if(ctx, "safety_guard")  # drill: Safety Guard unavailable -> no new assignment (fails closed)
     state = current_condition(session, lock=True)
     if state.version != prep.state.version:
         raise StaleSnapshot(f"travel condition {prep.state.tag} -> {state.tag}")

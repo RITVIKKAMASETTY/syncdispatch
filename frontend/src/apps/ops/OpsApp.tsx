@@ -11,6 +11,7 @@ import { useLive } from "../../shared/live/useLive";
 import { RoadMap, type RoadMapData } from "../../shared/map/RoadMap";
 import { SimPanel, useSimStatus } from "./SimPanel";
 import { OpsStep6Tab } from "../../shared/components/step6";
+import { ReplayTab } from "../../shared/components/replay";
 import {
   DASH, ago, assignmentLabel, clock, duration, orderLabel, orderTone, riderLabel, riderTone, shortId, waitLabel,
 } from "../../shared/util/format";
@@ -28,7 +29,7 @@ const MAP = ["ops", "road-map"];
 const HEALTH = ["ops", "health"];
 
 function OpsHome() {
-  const [tab, setTab] = useState<"live" | "health" | "map" | "sim" | "forecast" | "step6">("live");
+  const [tab, setTab] = useState<"live" | "health" | "map" | "sim" | "forecast" | "step6" | "replay">("live");
   const sim = useSimStatus();
   const simOn = !!sim.data?.clock.enabled;
   const live = useLive({
@@ -65,6 +66,9 @@ function OpsHome() {
           <button className={tab === "step6" ? "on" : ""} onClick={() => setTab("step6")} data-testid="tab-step6">
             <I.Alert size={16} /> Rain, shortage & recovery
           </button>
+          <button className={tab === "replay" ? "on" : ""} onClick={() => setTab("replay")} data-testid="tab-replay">
+            <I.Clock size={16} /> Side-by-side replay
+          </button>
           {simOn && (
             <button className={tab === "sim" ? "on" : ""} onClick={() => setTab("sim")} data-testid="tab-sim">
               <I.Clock size={16} /> Live replay
@@ -77,6 +81,7 @@ function OpsHome() {
         {tab === "sim" && simOn && sim.data && <SimPanel status={sim.data} />}
         {tab === "forecast" && <ForecastTab />}
         {tab === "step6" && <OpsStep6Tab />}
+        {tab === "replay" && <ReplayTab />}
       </Shell>
     </div>
   );

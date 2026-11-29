@@ -32,7 +32,12 @@ from app.sim.world import ROOT, build_world, load_config, map_inputs
 RULES_V2 = ROOT / "sim" / "rules-v2.json"
 RUNS_DIR_V2 = ROOT / "data" / "sim" / "runs-v2"
 TAPES_DIR_V2 = ROOT / "data" / "sim" / "tapes-v2"
-POLICIES_V2 = ("baseline", "P6", "P6-noT", "P6-noS")
+POLICIES_V2 = ("baseline", "P6", "P6-noT", "P6-noS", "P6-noStore", "P6-noMatch", "P6-noJIT", "P6-noBatch", "P6-noETA",
+               "P4v2")
+# Ablations (final method = P6). Each removes ONE part; P4v2 = the frozen Step 4 method under ruleset v2 (no standby,
+# no customer ETA model, no transfers, no shortage priority).
+ABLATION_FEATURES = {"P6-noStore": {"store_choice": False}, "P6-noMatch": {"matching": False},
+                     "P6-noJIT": {"just_in_time": False}, "P6-noBatch": {"batching": False}}
 
 
 def load_rules_v2(path: Path | None = None) -> tuple[dict, str]:
@@ -40,11 +45,15 @@ def load_rules_v2(path: Path | None = None) -> tuple[dict, str]:
     return json.loads(raw), hashlib.sha256(raw).hexdigest()
 
 
-def check_seed_v2(seed: int, rules: dict, cfg: dict, allow_training: bool = False) -> str:
+def check_seed_v2(seed: int, rules: dict, cfg: dict, allow_training: bool = False, allow_final: bool = False) -> str:
+    """allow_final is passed ONLY by the frozen evaluation (evaluation_v2, after check_frozen)."""
     s = rules["seeds"]
     for a, b in s["never_open"]:
         if a <= seed <= b:
-            raise SystemExit(f"seed {seed} is reserved for Step 7 ({a}-{b}); it is never generated or inspected in Step 6")
+            if allow_final:
+                return "final_evaluation" if a == 3000 else "final_evaluation_backup"
+            raise SystemExit(f"seed {seed} is reserved for the frozen final evaluation ({a}-{b}); "
+                             "only `scripts/sim.py evaluate-v2` may open it")
     f = cfg["seeds"]["final_evaluation_reserved"]
     if f[0] <= seed <= f[1] or 2000 <= seed <= 2009:
         raise SystemExit(f"seed {seed} belongs to a frozen evaluation; not used under ruleset v2")
@@ -85,11 +94,15 @@ def make_policy_v2(name: str, smart_config: Path | None = None):
         return POLICIES["baseline"](), False, False
     if name not in POLICIES_V2:
         raise KeyError(name)
-    pol = SmartDispatchPolicy(load_smart_config(smart_config), name=name)
+    pol = SmartDispatchPolicy(load_smart_config(smart_config, **ABLATION_FEATURES.get(name, {})), name=name)
+    if name == "P4v2":
+        pol.shortage_priority = False
+        return pol, True, False
     if name != "P6-noS":
         pol.standby = {"model": "selected"}
-    from app.ml.eta import EtaModel
-    pol.eta_model = EtaModel.load()
+    if name != "P6-noETA":  # display only: delivery results must be identical with and without it
+        from app.ml.eta import EtaModel
+        pol.eta_model = EtaModel.load()
     return pol, True, name != "P6-noT"
 
 
@@ -128,6 +141,52 @@ def _final_records(e: EngineV2) -> list[dict]:
             rec["v2_outcome"] = "SUBSTITUTE_DELIVERED"
         out.append(rec)
     return out
+
+
+def breakdown(e: EngineV2, orders: list[dict]) -> dict:
+    """Delivery time parts for delivered complete orders. Sequential and non-overlapping, so the parts add up EXACTLY
+    to attempt -> delivery:
+      checkout (attempt -> confirmed) | wait_to_pick (-> first picking start) | picking (-> shelf check, or -> packed)
+      | recovery_delay (shelf check -> packed; includes a move to another store and re-picking)
+      | wait_for_rider (packed -> rider at the store, if later) | waiting_at_store (-> collected: batch partner when the
+      trip holds 2 orders, otherwise handing over the bag) | travel (collected -> arrival; includes shelter / held time)
+      | handover | split_last_part (own delivery -> last shipment of a split order)."""
+    first_pick, shelf, hand = {}, {}, {}
+    for t, _, typ, d in e.events:
+        if typ == "PICK_START":
+            first_pick.setdefault(d["order"], t)
+        elif typ == "SHELF_CHECK":
+            shelf.setdefault(d["order"], t)
+        elif typ == "DELIVER":
+            hand[d["order"]] = d["handover_s"]
+    parts = ("checkout", "wait_to_pick", "picking", "recovery_delay", "wait_for_rider", "waiting_for_batch_partner",
+             "waiting_at_store_solo", "travel", "handover", "split_last_part")
+    rows, skipped = [], 0
+    for r in orders:
+        if r["outcome"] != "DELIVERED" or not r["complete"] or r["duplicate"]:
+            continue
+        o = e.orders[r["id"]]
+        if None in (o.confirm_t, o.packed_t, o.at_store_t, o.collected_t, o.delivered_t) or o.id not in first_pick:
+            skipped += 1
+            continue
+        fp, sh = first_pick[o.id], shelf.get(o.id)
+        pk, ats, col, dl = o.packed_t, o.at_store_t, o.collected_t, o.delivered_t
+        ready = max(pk, ats)
+        ho = hand.get(o.id, 0.0)
+        x = {"checkout": o.confirm_t - o.t, "wait_to_pick": fp - o.confirm_t,
+             "picking": (sh if sh is not None else pk) - fp, "recovery_delay": (pk - sh) if sh is not None else 0.0,
+             "wait_for_rider": ready - pk,
+             "waiting_for_batch_partner": (col - ready) if r["trip_size"] == 2 else 0.0,
+             "waiting_at_store_solo": (col - ready) if r["trip_size"] != 2 else 0.0,
+             "travel": dl - col - ho, "handover": ho, "split_last_part": r["delivered_t"] - dl}
+        x["total"] = r["delivered_t"] - o.t
+        x["check_sum_error_s"] = round(sum(x[p] for p in parts) - x["total"], 6)
+        rows.append({"id": o.id, **{k: round(v, 3) for k, v in x.items()}})
+    n = len(rows)
+    mean = {p: (sum(r[p] for r in rows) / n if n else None) for p in parts + ("total",)}
+    return {"orders": n, "skipped_missing_times": skipped, "mean_s": mean,
+            "max_abs_sum_error_s": max((abs(r["check_sum_error_s"]) for r in rows), default=0.0),
+            "empty_travel_km_share": None, "rows": rows}
 
 
 def v2_report(e: EngineV2, orders: list[dict], k: dict, cfg: dict, rules: dict) -> dict:
@@ -206,10 +265,10 @@ def v2_report(e: EngineV2, orders: list[dict], k: dict, cfg: dict, rules: dict) 
 
 def run_one_v2(scenario: str, seed: int, policy: str = "baseline", roster: int | None = None,
                out_root: Path | None = None, save: bool = True, allow_training: bool = False,
-               smart_config: Path | None = None, rules_path: Path | None = None) -> dict:
+               smart_config: Path | None = None, rules_path: Path | None = None, allow_final: bool = False) -> dict:
     cfg, cfg_sha = load_config()
     rules, rules_sha = load_rules_v2(rules_path)
-    seed_cls = check_seed_v2(seed, rules, cfg, allow_training)
+    seed_cls = check_seed_v2(seed, rules, cfg, allow_training, allow_final)
     roster = roster or frozen_roster()
     if roster is None:
         raise SystemExit("no roster size: pass --roster N or freeze the baseline first")
@@ -246,6 +305,16 @@ def run_one_v2(scenario: str, seed: int, policy: str = "baseline", roster: int |
     aud = audit(e.events, points=points)
     k = M.kpis(orders, riders, legs, lat, cfg, picker_hours(tape), aud["violations"])
     k6 = v2_report(e, orders, k, cfg, rules)
+    bd = breakdown(e, orders)
+    km_ret = sum(d["dist_m"] for _, _, typ, d in e.events if typ == "LEG_START" and d.get("kind") == "return") / 1000
+    km_all = sum(d["dist_m"] for _, _, typ, d in e.events if typ == "LEG_START" and d["rider"] != "VEHICLE") / 1000
+    bd["empty_travel_km_share"] = (km_ret / km_all) if km_all else None
+    k6["delivery_time_parts"] = {x: bd[x] for x in ("orders", "skipped_missing_times", "mean_s", "max_abs_sum_error_s",
+                                                    "empty_travel_km_share")}
+    k6["formula_eta_error_mean_abs_s"] = k["eta_error_mean_abs_s"]
+    cust = [abs(o["delivered_t"] - o["customer_eta_t"]) for o in orders if o["outcome"] == "DELIVERED"
+            and o["complete"] and o.get("customer_eta_t") is not None]
+    k6["customer_eta_error_mean_abs_s"] = (sum(cust) / len(cust)) if cust else None
     run_id = f"v2-{scenario}-s{seed}-{policy}-r{roster}-{tape.sha256[:8]}"
     end = e.stock.totals()
     init_units = sum(sum(v.values()) for v in tape.initial_stock.values())
@@ -285,6 +354,7 @@ def run_one_v2(scenario: str, seed: int, policy: str = "baseline", roster: int |
         _csv(out / "orders.csv", [{k2: v for k2, v in o.items() if k2 != "features"} for o in orders])
         _csv(out / "riders.csv", [{**{k2: v for k2, v in r.items() if k2 != "time"}, **{f"time_{a}": b for a, b in r["time"].items()}}
                                   for r in riders])
+        _csv(out / "delivery_parts.csv", bd["rows"])
         _csv(out / "transfers.csv", [{k2: t.get(k2) for k2 in ("id", "sku", "frm", "to", "qty", "state", "suggested_t",
                                                                "received_t", "cost", "benefit", "reasons")}
                                      for t in e.transfers])

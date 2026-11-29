@@ -15,6 +15,8 @@ from typing import Callable
 import orjson
 import redis
 import structlog
+
+from app.services.fencing import FencedOut
 from sqlalchemy import select, text
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import DBAPIError, IntegrityError, OperationalError
@@ -237,6 +239,11 @@ class ConsumerWorker:
 
             try:
                 result = "duplicate" if self.prepare is not None and already_done() else run_once_with_prepare()
+            except FencedOut as f:  # Step 7: no longer the lease holder - nothing was written; stop consuming
+                self.stats["fenced"] = self.stats.get("fenced", 0) + 1
+                self.fenced = True
+                log.error("dispatcher_fenced_out", reason=str(f))
+                return "fenced"
             except Deferred as d:
                 self.stats["deferred"] += 1
                 log.info("event_deferred", reason=str(d), deliveries=m.deliveries)
@@ -297,7 +304,7 @@ class ConsumerWorker:
     def run(self):
         delays = None
         groups_ok = False
-        while not self.stop.stopped:
+        while not self.stop.stopped and not getattr(self, "fenced", False):
             try:
                 if not groups_ok:
                     self.ensure_groups()

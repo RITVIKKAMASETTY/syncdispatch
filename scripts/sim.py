@@ -22,6 +22,11 @@ Step 6 (ruleset v2 - never compared with v1 runs):
   python3 scripts/sim.py runs-v2    --scenarios S1,S7,S8 --seeds 1-20 --policies baseline,P6 [--jobs 4] [--estimate]
   python3 scripts/sim.py compare-v2 --policies baseline,P6 --scenarios S1-S5,S7-S14 --seeds 1-20 [--estimate]
 
+Step 7 (frozen final evaluation, ruleset v2):
+  python3 scripts/sim.py freeze-evaluation-v2 --approved-by "<name>"   (after the plan is approved and committed)
+  python3 scripts/sim.py evaluate-v2 [--estimate] [--jobs 4]            (seeds 3000-3009; never overwrites a result)
+  python3 scripts/sim.py report-v2                                       (tables from the saved runs)
+
 Seeds: development 1-20; training 100-199 need --training; final evaluation 1000-1009 are refused in Step 3.
 Windows: py scripts\\sim.py ...
 """
@@ -466,6 +471,48 @@ def cmd_compare_v2():
     print("development comparison under ruleset v2 (not final results):", *[str(f.relative_to(ROOT)) for f in files])
 
 
+def _eval_job(a):
+    from app.sim.runner_v2 import run_one_v2
+    scenario, seed, policy, out_root = a
+    r = run_one_v2(scenario, seed, policy, out_root=Path(out_root), allow_final=True)
+    return scenario, seed, policy, r["manifest"]["audit_valid"], r["manifest"]["wall_seconds"]
+
+
+def cmd_freeze_evaluation_v2():
+    from app.sim import evaluation_v2 as EV2
+    who = arg("--approved-by")
+    if not who:
+        raise SystemExit("--approved-by is required (the person who approved sim/evaluation-plan-v2.md)")
+    rec = EV2.freeze(list(range(3000, 3010)), who)
+    print(f"frozen at {rec['commit'][:10]}: {rec['runs']} runs, code {rec['code_sha256'][:12]}; commit "
+          "sim/evaluation-freeze-v2.json before evaluating")
+
+
+def cmd_evaluate_v2():
+    from app.sim import evaluation_v2 as EV2
+    rec = EV2.check_frozen()
+    if EV2.uncommitted() or EV2.git("status", "--porcelain", "--", "sim/evaluation-freeze-v2.json"):
+        raise SystemExit("commit sim/evaluation-freeze-v2.json first")
+    folder = EV2.out_dir(rec)
+    have = EV2.existing(folder)
+    todo = [(sc, d, p, str(folder / "runs")) for sc, d, p in EV2.jobs(rec["seeds"]) if (sc, d, p) not in have]
+    print(f"{len(have)} runs already saved (kept, never overwritten); {len(todo)} to run into {folder.relative_to(ROOT)}")
+    if "--estimate" in sys.argv or not todo:
+        return
+    with ProcessPoolExecutor(max_workers=int(arg("--jobs", 4))) as ex:
+        for sc, d, p, valid, wall in ex.map(_eval_job, todo):
+            print(f"{sc} seed {d} {p}: {wall:.0f} s, audit {'valid' if valid else 'INVALID'}", flush=True)
+    cmd_report_v2()
+
+
+def cmd_report_v2():
+    from app.sim import evaluation_v2 as EV2
+    rec = json.loads(EV2.FREEZE_FILE.read_text())
+    rep = EV2.report(rec)
+    print(json.dumps({"runs": f"{rep['runs_found']}/{rep['runs_expected']}", "primary_targets": rep["primary"],
+                      "safety": rep["safety_target"], "eta_on_off": rep["eta_on_off"]}, indent=1, default=str))
+
+
 def cmd_live():
     from app.sim.live import launch
     speed = float(arg("--speed", 60))
@@ -483,7 +530,8 @@ def main():
     cmds = {"tape": cmd_tape, "run": cmd_run, "runs": cmd_runs, "roster": cmd_roster, "freeze": cmd_freeze,
             "compare": cmd_compare, "audit": cmd_audit, "live": cmd_live, "ablation": cmd_ablation,
             "freeze-evaluation": cmd_freeze_evaluation, "evaluate": cmd_evaluate, "explain": cmd_explain,
-            "tape-v2": cmd_tape_v2, "run-v2": cmd_run_v2, "runs-v2": cmd_runs_v2, "compare-v2": cmd_compare_v2}
+            "tape-v2": cmd_tape_v2, "run-v2": cmd_run_v2, "runs-v2": cmd_runs_v2, "compare-v2": cmd_compare_v2,
+            "freeze-evaluation-v2": cmd_freeze_evaluation_v2, "evaluate-v2": cmd_evaluate_v2, "report-v2": cmd_report_v2}
     if sys.argv[1] not in cmds:
         raise SystemExit(f"unknown command {sys.argv[1]!r}; try: {', '.join(cmds)}")
     cmds[sys.argv[1]]()

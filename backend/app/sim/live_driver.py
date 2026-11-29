@@ -275,9 +275,12 @@ class Driver:
             self.at(max(t0, r.shift_end), self.safe_point, r.id)
         for rs in tp.restocks:
             self.at(rs.t, self.restock, rs)
-        for t, c in tp.weather:
-            if t > 0:
-                self.at(t, self.weather, t, c)
+        if (tp.notes or {}).get("ruleset") == "v2":
+            self._schedule_v2(tp, t0)
+        else:
+            for t, c in tp.weather:
+                if t > 0:
+                    self.at(t, self.weather, t, c)
         self.at(max(t0, tp.open_s), self.sweep)
         self.at(tp.hard_stop_s, self.finish)
 
@@ -627,6 +630,37 @@ class Driver:
             self.cond, self.cond_version = tc.condition, tc.version
             if worse:
                 self.replan_legs(tc.condition)
+
+    # ------------------------------------------------------------ Step 6/7: v2 tape events in a live replay
+    def _schedule_v2(self, tp, t0: float) -> None:
+        """Outside events of a v2 tape, sent through the same API a person would use."""
+        from app.sim.tape_v2 import disruption
+        w = disruption(tp, "weather_mm") or {"readings": []}
+        for t, mm in w["readings"]:
+            if t >= t0:
+                self.at(t, self._mm, t, mm)
+        for t, p in (disruption(tp, "rain_forecast") or {}).get("items", []):
+            if t >= t0:
+                self.at(t, self._mm, t, None, p)
+        for t, rid in (disruption(tp, "rider_stop") or {}).get("items", []):
+            if t >= t0:
+                self.at(t, lambda rid=rid, t=t: self.submit(
+                    lambda: self.api.cmd("rider", rid, "/rider/stop", f"{self.run_id}:stop:{rid}"), lambda res: None))
+        for st, sku, units in (disruption(tp, "stock_error") or {}).get("items", []):
+            self.judge_errors[(st, sku)] = self.judge_errors.get((st, sku), 0) + int(units)  # hidden: found at picking
+        for d in tp.disruptions:
+            if d.get("type") == "closure" and d["report"]["t"] >= t0:
+                sid = d["section"]
+                self.at(d["report"]["t"], lambda sid=sid: self.submit(lambda: self.api.cmd(
+                    "rider", self.tape.riders[0].id, "/rider/road-report", f"{self.run_id}:road:{sid}",
+                    {"section_id": sid}), lambda res: None))
+                self.at(d["clear_t"], lambda sid=sid: self.submit(lambda: self.api.cmd(
+                    "ops", "ops", f"/ops/closures/{sid}/clear-seen", f"{self.run_id}:clear:{sid}"), lambda res: None))
+
+    def _mm(self, t, mm, prob=None) -> None:
+        body = {"mm": mm} if prob is None else {"prob_heavy_30": prob}
+        self.submit(lambda: self.api.cmd("ops", "ops", "/ops/weather", f"{self.run_id}:mm:{int(t)}:{prob is not None}", body),
+                    lambda res: None if self.ok(res) else log.warning("weather_reading_failed", res=res[0]))
 
     # ------------------------------------------------------------ Step 6 judge test buttons (live runs only)
     def _judge_poll(self) -> None:

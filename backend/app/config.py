@@ -61,6 +61,9 @@ class Settings(BaseSettings):
     # Step 6: live rules version. "v2" = rain / shortage levels, closures, two-step checkout, stock-out recovery.
     # "v1" keeps the live system exactly as before Step 6 (benchmark tapes carry their own version).
     ruleset: str = "v2"
+    # Step 7: active / standby dispatch workers via a PostgreSQL lease with a fencing token (off = advisory lock)
+    dispatch_lease_enabled: bool = True
+    dispatch_lease_ttl_s: float = 10.0
 
     # safety guard (assumed project limits, not verified legal limits)
     max_planning_speed_kmh: float = 30.0

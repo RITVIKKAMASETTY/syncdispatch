@@ -961,8 +961,52 @@ Seeds 3000–3009 and 4000–4009 are refused by every v2 command.
 
 ### 14.9 Retraining (ml-2, seeds 200–259 / 260–279 / 280–299)
 
-RETRAIN_RESULTS_PLACEHOLDER
+Run (the only Step 6 runs, as allowed): config `sim/ml-config-v2.json` (ml-2); models in `data/ml/models-v2`
+(the Step 5 models are untouched). Data regenerated on the final Step 6 code: 100 P6 days, **all 100 audit-valid**.
 
-## 15. Next: Step 7 (not built)
+1. **Demand forecast** (validation 260–279, h1 = next 15 min, all periods): historical average MAE 0.190,
+   WAPE 1.71, top-5 hit 5.3 %; LightGBM MAE 0.186, WAPE 1.68, top-5 hit 8.4 % → **LightGBM selected** (it beats the
+   average at both horizons, the fixed rule). Still weak: cell-level demand is sparse.
+2. **Standby settings:** not re-tuned (kept from Step 5) — a development-seed check was not run.
+3. **Customer ETA model** (train 200–259: 142,849 orders; validation 48,041): validation MAE formula 120.5 s,
+   store × condition average 121.4 s, LightGBM 109.4 s → **LightGBM selected**.
 
-Failure recovery, the frozen final evaluation (seeds 3000–3009, 4000–4009), the demo and the pilot plan.
+Held-out test days 280–299 (opened once), mean absolute error in seconds, old Step 5 model (ml-1) vs new (ml-2) on the
+SAME days:
+
+| Scenario | all | S1 | S2 | S3 | S4 | S5 | S7 | S8 | S9 | S10 | S11 | S12 | S13 | S14 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| old ml-1 | 121 | 93 | 103 | 131 | 108 | 93 | 93 | 137 | 126 | 197 | 135 | 109 | 91 | 132 |
+| **new ml-2** | **114** | 93 | 99 | **127** | 111 | 93 | 93 | 129 | 125 | 146 | 126 | 107 | 92 | 129 |
+| < 2 min? | yes | yes | yes | **no** | yes | yes | yes | no | no | no | no | yes | yes | no |
+
+New model overall: median 66 s, 90th percentile 248 s, bias +34 s (deliveries a little later than shown), 71.9 %
+within 2 minutes. It misses the 2-minute target in S3 (the primary scenario) and in the other heavy-rain / surge
+scenarios (S8–S11, S14); S10 (severe rain) improves most (197 → 146 s).
+
+## 15. Step 7: recovery, final evaluation, judge rerun, demo and pilot plan
+
+Status is kept honest here: **built** means the code exists; **run** means it was actually run, with the result.
+
+| Part | Built | Run |
+| --- | --- | --- |
+| Recovery from the ten listed failures (restart with backoff, outbox, consumer-group recreation, breaker + matching saved data, fail-closed Safety Guard, ETA / forecast fallbacks, dead letters, fresh snapshots) | mostly from Steps 1–5; Step 7 added project-only drill faults (`services/faults.py`) | not yet |
+| `scripts/drill.py list / run / report` (refuses anything outside the live replay stack and the project's containers) | yes | not yet |
+| Backup + restore into a NEW test database + table-by-table compare: `scripts/backup.py` | yes | not yet |
+| Standby dispatcher: PostgreSQL lease with an increasing fencing token checked in every dispatcher write (migration 0009, `services/fencing.py`) | yes (extra) | not yet |
+| Redis Sentinel, two API copies | **skipped** (extras; approved): Docker port mapping on macOS makes Sentinel announce unreachable addresses for native processes, and no proxy is installed | – |
+| Frozen v2 evaluation: `freeze-evaluation-v2`, `evaluate-v2` (refuses changed / uncommitted inputs, never overwrites), `report-v2`; ablations P6-noStore / -noMatch / -noJIT / -noBatch / -noS / P4v2, transfers on/off, ETA on/off, S6 speed, cost sensitivity | yes | not yet (plan not written) |
+| Delivery-time parts that add up exactly (`runner_v2.breakdown`) | yes | – |
+| `scripts/judge.py` (checksums, one frozen S3 pair, audits, comparison with the frozen runs, HTML report; `--quick`, `--full`) | yes | not yet |
+| Side-by-side recorded replay (ops → *Side-by-side replay*), live replay of v2 tapes (D1) | yes | not yet |
+| `scripts/demo.py check / reset / start`, docs/demo-script.md | yes | no rehearsal yet |
+| docs/pilot-plan.md, docs/architecture.md, docs/assumptions.md, docs/licences.md (paid APIs: none) | yes | – |
+| Tests for §12 (`tests/sim/test_step7.py`, `tests/integration/test_step7_fencing.py`) | written | not run |
+
+Final seeds 3000–3009 and backup seeds 4000–4009 have never been generated or inspected.
+
+## 16. Known limits
+
+One city zone, three stores, simulated data only (demand, stock, picking, travel, rain, riders, customers, costs),
+no live traffic, one laptop (a single point of failure for every service), and no proof of real-world performance or
+safety.
