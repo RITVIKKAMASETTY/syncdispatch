@@ -635,10 +635,20 @@ class Driver:
     def _schedule_v2(self, tp, t0: float) -> None:
         """Outside events of a v2 tape, sent through the same API a person would use."""
         from app.sim.tape_v2 import disruption
-        w = disruption(tp, "weather_mm") or {"readings": []}
-        for t, mm in w["readings"]:
-            if t >= t0:
-                self.at(t, self._mm, t, mm)
+        w = disruption(tp, "weather_mm") or {"readings": [[0, 0.0]]}
+        steps = sorted(w["readings"])
+        every = int(w.get("every_s", 60))
+
+        def mm_at(t):
+            v = 0.0
+            for a, x in steps:
+                if a <= t:
+                    v = x
+            return v
+        # a weather station reports every minute (the rain rules treat data older than 5 minutes as stale)
+        start = int(t0 // every) * every
+        for t in range(start, int(tp.hard_stop_s) + 1, every):
+            self.at(max(t, t0), self._mm, t, mm_at(t))
         for t, p in (disruption(tp, "rain_forecast") or {}).get("items", []):
             if t >= t0:
                 self.at(t, self._mm, t, None, p)
