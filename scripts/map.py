@@ -929,7 +929,7 @@ def _closure_version(closed: list[str]) -> int:
     """Same id as backend/app/domain/closures.closure_version (sorted set -> sha256 -> 4 bytes)."""
     if not closed:
         return 0
-    return int.from_bytes(hashlib.sha256(",".join(sorted(closed)).encode()).digest()[:4], "big") or 1
+    return (int.from_bytes(hashlib.sha256(",".join(sorted(closed)).encode()).digest()[:4], "big") & 0x7FFFFFFF) or 1
 
 
 def _sections() -> dict:

@@ -53,7 +53,7 @@ def closure_version(closed: frozenset | set) -> int:
     """0 = no closure; otherwise a stable positive id of the sorted set of closed sections."""
     if not closed:
         return 0
-    return int.from_bytes(hashlib.sha256(",".join(sorted(closed)).encode()).digest()[:4], "big") or 1
+    return (int.from_bytes(hashlib.sha256(",".join(sorted(closed)).encode()).digest()[:4], "big") & 0x7FFFFFFF) or 1  # fits INTEGER
 
 
 def avoids(section: Section, a: tuple[float, float], b: tuple[float, float], road_m: float, margin_m: float) -> bool:
