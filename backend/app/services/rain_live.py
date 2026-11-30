@@ -48,7 +48,10 @@ def load(session, *, lock: bool = False) -> RainState:
 
 def state_of(ctx, row: RainState) -> RN.RainState:
     return RN.RainState(level=row.level, measured_level=row.measured_level, since_t=_secs(ctx, row.since_at) or 0.0,
-                        below_since_t=_secs(ctx, row.below_since_at), last_reading_t=_secs(ctx, row.last_reading_at),
+                        below_since_t=_secs(ctx, row.below_since_at),
+                        # before the first reading ever, the age is counted from when Rain Mode started (the data has
+                        # not been missing for 5 minutes yet); after 5 minutes without any reading the stale rule applies
+                        last_reading_t=_secs(ctx, row.last_reading_at or row.since_at),
                         last_mm=row.last_mm, stale=row.stale, prepare=row.prepare, version=row.version,
                         reasons=tuple(row.reasons or ()))
 
@@ -81,6 +84,8 @@ def run_round(ctx) -> dict:
     with ctx.session_factory() as s, s.begin():
         row = load(s, lock=True)
         now = ctx.clock.now()
+        if row.since_at is None:
+            row.since_at = now
         t = _secs(ctx, now)
         old = state_of(ctx, row)
         st = old
