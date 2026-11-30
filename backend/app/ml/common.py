@@ -57,7 +57,7 @@ def scenario_for_v2(seed: int) -> str:
 def weather_of(tape) -> list:
     """[[t, condition], ...]. v1 tapes: the tape's list (unchanged). v2 tapes: derived from the mm/h readings on the
     tape with the shared rain-level boundaries (SEVERE counts as HEAVY: same model inputs as Step 5)."""
-    if (tape.notes or {}).get("ruleset") != "v2":
+    if (getattr(tape, "notes", None) or {}).get("ruleset") != "v2":  # live inputs carry no notes: v1 weather list
         return tape.weather
     cached = getattr(tape, "_weather_v2", None)
     if cached is not None:
