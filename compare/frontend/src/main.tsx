@@ -1,0 +1,51 @@
+import { StrictMode, useEffect } from "react";
+import type React from "react";
+import { createRoot } from "react-dom/client";
+import { createBrowserRouter, Outlet, RouterProvider, ScrollRestoration, useLocation, useNavigation } from "react-router";
+import "./index.css";
+import { PresenterKeys } from "./lib/presenter";
+
+const TITLES: [RegExp, string][] = [
+  [/^\/$/, "HyperSpeed · two delivery systems, one order"], [/^\/shop\/checkout/, "Checkout · HyperSpeed"], [/^\/shop/, "Shop · HyperSpeed"],
+  [/^\/track\//, "Your order · HyperSpeed"], [/^\/ops\/.+/, "Dashboard · HyperSpeed"], [/^\/ops/, "Runs · HyperSpeed"], [/^\/bill/, "Pricing for companies · HyperSpeed"], [/^\/results\//, "Results · HyperSpeed"],
+];
+
+// Each page loads its own code on first visit (maps and charts are only fetched where used).
+const page = (load: () => Promise<{ default: React.ComponentType }>) => async () => ({ Component: (await load()).default });
+
+/** Every page fades in; a thin lime bar runs along the top while the next page's code loads. */
+function Root() {
+  const { pathname } = useLocation();
+  const loading = useNavigation().state !== "idle";
+  useEffect(() => { document.title = TITLES.find(([re]) => re.test(pathname))?.[1] ?? "HyperSpeed"; }, [pathname]);
+  return (
+    <>
+      <PresenterKeys />
+      <div className={`route-progress ${loading ? "on" : ""}`} />
+      <div key={pathname} className="page-enter h-full">
+        <Outlet />
+      </div>
+      <ScrollRestoration />
+    </>
+  );
+}
+
+const router = createBrowserRouter([{
+  Component: Root,
+  children: [
+    { path: "/", lazy: page(() => import("./pages/Landing")) },
+    { path: "/shop", lazy: page(() => import("./pages/Shop")) },
+    { path: "/shop/checkout", lazy: page(() => import("./pages/Checkout")) },
+    { path: "/track/:runId", lazy: page(() => import("./pages/Track")) },
+    { path: "/ops", lazy: page(() => import("./pages/Runs")) },
+    { path: "/ops/:runId", lazy: page(() => import("./pages/Ops")) },
+    { path: "/bill", lazy: page(() => import("./pages/Bill")) },
+    { path: "/results/:runId", lazy: page(() => import("./pages/Results")) },
+  ],
+}]);
+
+createRoot(document.getElementById("root")!).render(
+  <StrictMode>
+    <RouterProvider router={router} />
+  </StrictMode>,
+);

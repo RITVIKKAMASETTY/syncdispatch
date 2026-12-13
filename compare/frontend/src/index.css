@@ -1,0 +1,168 @@
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --color-ink: #0a0a0a;
+  --color-panel: #161616;
+  --color-panel2: #1f1f1f;
+  --color-line: #2a2a2a;
+  --color-muted: #8a8a8a;
+  --color-lime: #c6f15a;
+  --color-lime-dim: #9bc23f;
+  --color-violet: #7b5cff;
+  --color-violet-soft: #c9bcff;
+  --color-cream: #f6f6f2;
+}
+
+html, body, #root { height: 100%; }
+body { @apply bg-cream text-neutral-900 antialiased; }
+.dark-app { @apply bg-ink text-white; }
+.card { @apply rounded-[22px] bg-panel border border-line; }
+.card-light { @apply rounded-[22px] bg-white border border-neutral-200 shadow-sm; }
+.pill { @apply rounded-full px-4 py-1.5 text-sm font-medium transition; }
+.leaflet-container { background: #111; font-family: inherit; }
+.light-map.leaflet-container { background: #eef0ea; }
+.dark-tiles .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(0.8) contrast(0.95) saturate(0.35); }
+.light-map .leaflet-tile-pane { filter: saturate(0.55) brightness(1.03); }
+.leaflet-control-attribution { font-size: 9px !important; background: #ffffffcc !important; }
+.dark-tiles .leaflet-control-attribution { background: #000a !important; color: #aaa; }
+.dark-tiles .leaflet-control-attribution a { color: #ccc; }
+.leaflet-div-icon { background: transparent; border: none; }
+.num { font-variant-numeric: tabular-nums; }
+@keyframes pulse-ring { 0% { transform: scale(.6); opacity: .9 } 100% { transform: scale(2.2); opacity: 0 } }
+.pulse::after { content: ""; position: absolute; inset: 0; border-radius: 9999px; background: currentColor; animation: pulse-ring 1.6s ease-out infinite; }
+
+/* guided stage transitions on the track page */
+@keyframes stage-in { from { opacity: 0; transform: translateY(18px) scale(.985) } to { opacity: 1; transform: none } }
+.stage-in { animation: stage-in .5s cubic-bezier(.2,.7,.2,1) both }
+.scroll-mt-header { scroll-margin-top: 76px }
+
+/* rain over a map card */
+@keyframes rain-fall { from { background-position: 0 0 } to { background-position: -40px 120px } }
+.rain-fx::after { content: ""; position: absolute; inset: 0; z-index: 450; pointer-events: none;
+  background: repeating-linear-gradient(105deg, rgba(147,197,253,.22) 0 1px, transparent 1px 11px), rgba(59,130,246,.10);
+  animation: rain-fall .7s linear infinite; }
+
+/* ===================================================================== motion & depth */
+:root {
+  --ease-out: cubic-bezier(.16, 1, .3, 1);       /* fast start, soft landing */
+  --ease-spring: cubic-bezier(.34, 1.56, .64, 1); /* small overshoot */
+}
+:focus-visible { outline: 2px solid var(--color-lime); outline-offset: 2px; }
+
+/* buttons: a pressed feel everywhere, lime buttons get depth and a light sweep */
+button, a.pill, .pill { transition: transform .18s var(--ease-out), background-color .2s, color .2s, box-shadow .25s, opacity .2s, border-color .2s; }
+button:not(:disabled):active, a.pill:active { transform: translateY(1px) scale(.97); }
+.btn-depth { box-shadow: 0 1px 0 rgba(255,255,255,.5) inset, 0 4px 0 #8fb43a, 0 10px 24px -8px rgba(155,194,63,.7); }
+.btn-depth:not(:disabled):hover { transform: translateY(-1px); box-shadow: 0 1px 0 rgba(255,255,255,.5) inset, 0 5px 0 #8fb43a, 0 16px 30px -8px rgba(155,194,63,.8); }
+.btn-depth:not(:disabled):active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(255,255,255,.5) inset, 0 1px 0 #8fb43a, 0 4px 10px -4px rgba(155,194,63,.6); }
+.shine { position: relative; overflow: hidden; isolation: isolate; }
+.shine::before { content: ""; position: absolute; inset: -50% auto -50% -60%; width: 40%; z-index: -1; transform: skewX(-20deg);
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.65), transparent); animation: shine 2.8s var(--ease-out) infinite; }
+.shine:disabled::before { animation: none; opacity: 0; }
+@keyframes shine { 0%, 55% { left: -60% } 100% { left: 130% } }
+
+/* pages fade and lift in; a thin lime bar shows while the next page's code loads */
+@keyframes page-in { from { opacity: 0; transform: translateY(10px) } to { opacity: 1; transform: none } }
+/* fill "backwards", not "both": a transform left on the page after the animation would trap fixed overlays (cart, dialogs) */
+.page-enter { animation: page-in .5s var(--ease-out) backwards; }
+.route-progress { position: fixed; top: 0; left: 0; height: 3px; width: 0; z-index: 5000; background: var(--color-lime);
+  box-shadow: 0 0 12px var(--color-lime); opacity: 0; transition: width .4s var(--ease-out), opacity .3s; }
+.route-progress.on { width: 75%; opacity: 1; transition: width 2.5s var(--ease-out), opacity .1s; }
+
+/* reveal on scroll (Reveal / useInView) */
+.reveal { opacity: 0; transform: translateY(22px) scale(.985); transition: opacity .7s var(--ease-out) var(--d, 0ms), transform .8s var(--ease-out) var(--d, 0ms); }
+.reveal.in { opacity: 1; transform: none; }
+/* simple staggered rise for lists that mount at once */
+@keyframes rise { from { opacity: 0; transform: translateY(16px) scale(.97) } to { opacity: 1; transform: none } }
+.rise { animation: rise .55s var(--ease-out) var(--d, 0ms) backwards; }
+@keyframes fade-up { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
+.fade-up { animation: fade-up .45s var(--ease-out) backwards; }
+@keyframes bump { 0% { transform: scale(1) } 35% { transform: scale(1.35) } 100% { transform: scale(1) } }
+.bump { animation: bump .45s var(--ease-spring); }
+@keyframes tick { from { opacity: 0; transform: translateY(-60%) } to { opacity: 1; transform: none } }
+.tick { display: inline-block; animation: tick .3s var(--ease-out); }
+@keyframes slide-in-left { from { opacity: 0; transform: translateX(-14px) } to { opacity: 1; transform: none } }
+.feed-in { animation: slide-in-left .45s var(--ease-out) backwards; }
+
+/* 3D tilt cards (Tilt component) */
+.tilt { position: relative; transform-style: preserve-3d;
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) scale(1);
+  transition: transform .6s var(--ease-out), box-shadow .6s var(--ease-out); }
+.tilt[data-tilt] { will-change: transform; transform: perspective(900px) rotateX(var(--rx)) rotateY(var(--ry)) scale(var(--ts, 1.02));
+  transition: transform .14s linear, box-shadow .3s; box-shadow: 0 30px 60px -28px rgba(0,0,0,.45), 0 10px 20px -12px rgba(0,0,0,.2); }
+.tilt-glare::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .4s;
+  background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgba(255,255,255,.28), transparent 55%); }
+.tilt-glare[data-tilt]::after { opacity: 1; }
+.tilt .pop { transform: translateZ(0); transition: transform .6s var(--ease-out); }
+.tilt[data-tilt] .pop { transform: translateZ(36px) scale(1.06); }
+.tilt .pop-sm { transform: translateZ(0); transition: transform .6s var(--ease-out); }
+.tilt[data-tilt] .pop-sm { transform: translateZ(18px); }
+
+/* stage changes on the Track page: the story card flips up, the two panels swing in from their side */
+@keyframes flip-up { from { opacity: 0; transform: perspective(1200px) rotateX(-18deg) translateY(24px); transform-origin: top } to { opacity: 1; transform: none } }
+.flip-up { animation: flip-up .7s var(--ease-out) backwards; transform-origin: top center; }
+@keyframes swing-l { from { opacity: 0; transform: perspective(1200px) rotateY(12deg) translateX(-24px) } to { opacity: 1; transform: none } }
+@keyframes swing-r { from { opacity: 0; transform: perspective(1200px) rotateY(-12deg) translateX(24px) } to { opacity: 1; transform: none } }
+.swing-l { animation: swing-l .65s var(--ease-out) backwards; transform-origin: right center; }
+.swing-r { animation: swing-r .65s var(--ease-out) .06s backwards; transform-origin: left center; }
+@keyframes node-flip { 0% { transform: perspective(300px) rotateY(0) scale(1) } 50% { transform: perspective(300px) rotateY(90deg) scale(1.15) } 100% { transform: perspective(300px) rotateY(0) scale(1) } }
+.node-flip { animation: node-flip .55s var(--ease-out); }
+
+/* drawers and dialogs (usePresence) */
+.backdrop { transition: opacity .3s var(--ease-out), backdrop-filter .3s; }
+.backdrop[data-state="closed"] { opacity: 0; }
+.backdrop[data-state="open"] { opacity: 1; backdrop-filter: blur(3px); }
+.drawer { transition: transform .45s var(--ease-out); }
+.drawer[data-state="closed"] { transform: translateX(105%); }
+.drawer[data-state="open"] { transform: none; }
+.dialog { transition: transform .45s var(--ease-out), opacity .3s; transform-origin: center 30%; }
+.dialog[data-state="closed"] { opacity: 0; transform: perspective(1200px) rotateX(14deg) translateY(30px) scale(.96); }
+.dialog[data-state="open"] { opacity: 1; transform: none; }
+
+/* map pin drops in when you tap */
+@keyframes pin-drop { 0% { transform: translateY(-40px) scale(.6); opacity: 0 } 60% { transform: translateY(3px) scale(1.05); opacity: 1 } 100% { transform: none } }
+.pin-drop { animation: pin-drop .5s var(--ease-spring) backwards; transform-origin: bottom center; }
+
+/* 3D loading cube */
+.cube-wrap { perspective: 600px; width: 44px; height: 44px; }
+.cube { position: relative; width: 44px; height: 44px; transform-style: preserve-3d; animation: cube-spin 2.4s var(--ease-out) infinite; }
+.cube > span { position: absolute; inset: 0; border: 2px solid var(--color-lime); background: rgba(198,241,90,.12); border-radius: 6px; }
+.cube > span:nth-child(1) { transform: translateZ(22px) } .cube > span:nth-child(2) { transform: rotateY(180deg) translateZ(22px) }
+.cube > span:nth-child(3) { transform: rotateY(90deg) translateZ(22px) } .cube > span:nth-child(4) { transform: rotateY(-90deg) translateZ(22px) }
+.cube > span:nth-child(5) { transform: rotateX(90deg) translateZ(22px) } .cube > span:nth-child(6) { transform: rotateX(-90deg) translateZ(22px) }
+@keyframes cube-spin { 0% { transform: rotateX(-25deg) rotateY(0) } 50% { transform: rotateX(-25deg) rotateY(180deg) } 100% { transform: rotateX(-25deg) rotateY(360deg) } }
+
+/* ============================================================ landing: 3D city scene */
+.scene { perspective: 1400px; perspective-origin: 50% 30%; }
+.scene-tilt { transform-style: preserve-3d; transition: transform .8s var(--ease-out);
+  transform: rotateX(var(--sx, 0deg)) rotateZ(var(--sz, 0deg)); }
+.scene-float { transform-style: preserve-3d; animation: scene-float 7s ease-in-out infinite; }
+@keyframes scene-float { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-10px) } }
+.plane { position: relative; transform-style: preserve-3d; transform: rotateX(57deg) rotateZ(-38deg); border-radius: 28px;
+  background-color: #121212;
+  background-image: linear-gradient(rgba(198,241,90,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(198,241,90,.07) 1px, transparent 1px);
+  background-size: 40px 40px; box-shadow: 0 0 0 1px #2a2a2a, 0 60px 120px -30px rgba(198,241,90,.18); }
+.plane > * { position: absolute; transform-style: preserve-3d; }
+.box > i { position: absolute; display: block; }
+.route-dash { stroke-dasharray: 2 10; animation: dash 1.2s linear infinite; }
+@keyframes dash { to { stroke-dashoffset: -24 } }
+.rider { width: 14px; height: 14px; offset-rotate: 0deg; animation: ride var(--dur) var(--ease-out) infinite; }
+.rider > b { position: absolute; inset: 0; border-radius: 9999px; transform: translateZ(10px); border: 2px solid #0a0a0a; }
+@keyframes ride { 0% { offset-distance: 0%; opacity: 0 } 6% { opacity: 1 } 78% { offset-distance: 100%; opacity: 1 } 92% { offset-distance: 100%; opacity: 1 } 100% { offset-distance: 100%; opacity: 0 } }
+@keyframes beacon { 0% { transform: translateZ(2px) scale(.6); opacity: .9 } 100% { transform: translateZ(2px) scale(2.6); opacity: 0 } }
+.beacon { border-radius: 9999px; animation: beacon 1.8s ease-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+  .reveal { opacity: 1; transform: none; }
+}
+
+/* moving speed lines in the shop banner */
+.speed-lines { background: repeating-linear-gradient(100deg, transparent 0 34px, rgba(198,241,90,.14) 34px 36px, transparent 36px 70px);
+  mask-image: linear-gradient(90deg, transparent, #000 40%); animation: speed 1.6s linear infinite; }
+@keyframes speed { from { background-position: 0 0 } to { background-position: -140px 0 } }
+
+/* presenter mode (P): everything sized in rem grows for a projector */
+html.presenter { font-size: 18px; }

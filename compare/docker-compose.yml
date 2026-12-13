@@ -1,0 +1,25 @@
+# Supporting services only (the app itself runs locally with ./dev.sh).
+#   docker compose up -d     -> OSRM road routing on 127.0.0.1:5121, Redis on 127.0.0.1:6391
+# OSRM serves the two-wheeler road data built by the main project. Load it once into named
+# volumes with ./load-osrm.sh (copies ../data/osrm; keeps working if the external drive drops).
+name: hyperspeed-compare
+services:
+  osrm:
+    image: ghcr.io/project-osrm/osrm-backend:v26.11.0-arm64-debian@sha256:d0aca1e4183ddb2ec4af56a6b5bfc9a2c47acac2baf30b8a907e4a2e937160ce
+    command: ["osrm-routed", "--algorithm", "mld", "--max-table-size", "2000", "--ip", "0.0.0.0", "--port", "5000", "/data/zone.osrm"]
+    volumes: ["osrm-dry:/data:ro"]
+    ports: ["127.0.0.1:5121:5000"]
+    restart: unless-stopped
+  osrm-rain:
+    image: ghcr.io/project-osrm/osrm-backend:v26.11.0-arm64-debian@sha256:d0aca1e4183ddb2ec4af56a6b5bfc9a2c47acac2baf30b8a907e4a2e937160ce
+    command: ["osrm-routed", "--algorithm", "mld", "--max-table-size", "2000", "--ip", "0.0.0.0", "--port", "5000", "/data/zone.osrm"]
+    volumes: ["osrm-rain:/data:ro"]
+    ports: ["127.0.0.1:5122:5000"]
+    restart: unless-stopped
+  redis:
+    image: redis:8.12-alpine
+    ports: ["127.0.0.1:6391:6379"]
+    restart: unless-stopped
+volumes:
+  osrm-dry:
+  osrm-rain:

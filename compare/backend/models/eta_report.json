@@ -1,0 +1,62 @@
+{
+  "rows": {
+    "train": 13852,
+    "validation": 3169,
+    "test": 3045
+  },
+  "testMaeMin": {
+    "formula": 6.0,
+    "lightgbm": 4.38
+  },
+  "bestIteration": 137,
+  "features": [
+    "base_s",
+    "wait_s",
+    "ready_s",
+    "travel_s",
+    "queue",
+    "awaiting",
+    "units",
+    "idle_riders",
+    "busy_riders",
+    "busy_left_s",
+    "awaiting_all",
+    "load_ratio",
+    "recent10",
+    "dist_km",
+    "fifo_wait_s",
+    "rain_next_hour_s",
+    "offline_riders"
+  ],
+  "seeds": {
+    "train": "100-219",
+    "validation": "220-249",
+    "test": "250-279"
+  },
+  "testMaeByLoad": {
+    "light (<0.2)": {
+      "rows": 839,
+      "maeMin": 1.1
+    },
+    "busy (0.2-0.6)": {
+      "rows": 1189,
+      "maeMin": 2.45
+    },
+    "overloaded (>0.6)": {
+      "rows": 1017,
+      "maeMin": 9.35
+    }
+  },
+  "testMaeDisruption": {
+    "none": {
+      "rows": 1365,
+      "formula": 2.71,
+      "lightgbm": 2.29
+    },
+    "disrupted": {
+      "rows": 1680,
+      "formula": 8.66,
+      "lightgbm": 6.09
+    }
+  }
+}

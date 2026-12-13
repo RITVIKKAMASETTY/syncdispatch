@@ -1,0 +1,198 @@
+"""Seeded scenario generator: one immutable scenario shared by both policies."""
+from __future__ import annotations
+
+import json
+import math
+import random
+from pathlib import Path
+from dataclasses import dataclass, field
+
+from .world import BBOX, haversine_km, PRODUCTS, PRODUCT_BY_SKU, SLA_MIN, STORES, initial_inventory, initial_riders, zone_of
+
+DEMAND_PATTERNS = ("normal", "peak", "surge")
+DISTRIBUTIONS = ("balanced", "clustered")
+DISRUPTION_TYPES = ("rain", "riders", "stockout")
+# Defaults (minutes into the hour). The judge's order lands at minute 36, inside every window.
+DISRUPTION_DEFAULTS = {
+    "rain": {"start_min": 15, "end_min": 50, "demand_boost": 0.5},     # +50 % orders while it rains
+    "riders": {"start_min": 20, "end_min": 55, "share": 0.5},          # half of one store's riders log off
+    "stockout": {"start_min": 10, "end_min": 60, "top_n": 4},          # supplier truck late at one store
+}
+
+# Customer homes are drawn from 2,050 road-snapped points. In the clustered layout
+# most demand sits around Ulsoor/Shivajinagar, so its nearest store (S2) gets
+# overloaded while the other stores have spare capacity.
+HOTSPOTS = [((12.9750, 77.6080), 0.9), ((12.9640, 77.6250), 0.8), ((12.9450, 77.5950), 1.2)]
+HOTSPOT_WEIGHTS = [0.45, 0.35, 0.20]
+SERVICE_RADIUS_KM = 3.5
+LOCAL_RUSH_KM = 0.5     # decay radius of the neighbourhood rush around the customer's pin
+JUDGE_AT = 0.6          # judge order time as a fraction of the demand window (the rush)
+_POINTS = json.loads((Path(__file__).with_name("points.json")).read_text())["points"]
+
+
+@dataclass
+class ScenarioConfig:
+    seed: int = 42
+    order_count: int = 100
+    window_min: int = 60
+    riders: int = 40
+    demand: str = "peak"
+    distribution: str = "clustered"
+    customer_order: dict | None = None   # {"items":[{"sku","qty"}], "lat", "lng"}
+    local_rush: float = 0.0              # share of other orders placed around the customer's pin
+    disruptions: list = field(default_factory=list)   # [{"type": "rain" | "riders" | "stockout", ...overrides}]
+
+    def to_dict(self) -> dict:
+        return {k: getattr(self, k) for k in self.__dataclass_fields__}
+
+
+@dataclass
+class Scenario:
+    config: ScenarioConfig
+    orders: list[dict]
+    inventory: dict[str, dict[str, int]]
+    riders: list[dict]
+    judge_order_id: str | None = None
+    disruptions: list[dict] = field(default_factory=list)   # resolved: seconds, rider ids, skus, text
+    stores: list[dict] = field(default_factory=lambda: [dict(s) for s in STORES])
+
+
+def _arrival(rng: random.Random, pattern: str, window_s: float) -> float:
+    if pattern == "normal":
+        return rng.uniform(0, window_s)
+    if pattern == "peak":
+        return rng.triangular(0, window_s, window_s * 0.5)
+    # surge: 45 % of orders land in a 5-minute burst in the middle
+    if rng.random() < 0.45:
+        mid = window_s * 0.5
+        return rng.uniform(mid - 150, mid + 150)
+    return rng.uniform(0, window_s)
+
+
+def _candidates() -> list[tuple[float, float]]:
+    return [tuple(p) for p in _POINTS
+            if min(haversine_km(p, (st["lat"], st["lng"])) for st in STORES) <= SERVICE_RADIUS_KM]
+
+
+_SERVICE_POINTS = _candidates()
+_CLUSTER_W = [[math.exp(-haversine_km(p, c) / r) for p in _SERVICE_POINTS] for c, r in HOTSPOTS]
+
+
+def _location(rng: random.Random, distribution: str) -> tuple[float, float]:
+    """A real road point inside the service area (within 3.5 km of a store)."""
+    if distribution == "clustered" and rng.random() < 0.8:
+        k = rng.choices(range(len(HOTSPOTS)), HOTSPOT_WEIGHTS)[0]
+        return rng.choices(_SERVICE_POINTS, _CLUSTER_W[k])[0]
+    return rng.choice(_SERVICE_POINTS)
+
+
+def _basket(rng: random.Random) -> list[dict]:
+    n = rng.choices([1, 2, 3, 4, 5, 6], [8, 22, 28, 22, 13, 7])[0]
+    skus: list[str] = []
+    weights = [p["popularity"] for p in PRODUCTS]
+    while len(skus) < n:
+        s = rng.choices(PRODUCTS, weights)[0]["sku"]
+        if s not in skus:
+            skus.append(s)
+    return [{"sku": s, "qty": rng.choices([1, 2, 3], [70, 25, 5])[0]} for s in skus]
+
+
+def _make_order(oid: str, t: float, lat: float, lng: float, items: list[dict], judge: bool) -> dict:
+    full = [{"sku": i["sku"], "name": PRODUCT_BY_SKU[i["sku"]]["name"], "emoji": PRODUCT_BY_SKU[i["sku"]]["emoji"],
+             "qty": int(i["qty"]), "price": PRODUCT_BY_SKU[i["sku"]]["price"]} for i in items]
+    return {"id": oid, "judge": judge, "created_t": round(t, 1), "promised_t": round(t + SLA_MIN * 60, 1),
+            "lat": round(lat, 6), "lng": round(lng, 6), "zone": zone_of(lat, lng), "items": full}
+
+
+def build_scenario(cfg: ScenarioConfig) -> Scenario:
+    if cfg.demand not in DEMAND_PATTERNS or cfg.distribution not in DISTRIBUTIONS:
+        raise ValueError("unknown demand pattern or distribution")
+    rng = random.Random(cfg.seed)
+    window_s = cfg.window_min * 60.0
+    orders = []
+    rush_w = None
+    if cfg.customer_order and cfg.local_rush > 0:
+        # A rush in the customer's own neighbourhood: the realistic case where their nearest
+        # store and its riders are swamped (office hours ending, rain, a match on TV).
+        pin = (float(cfg.customer_order["lat"]), float(cfg.customer_order["lng"]))
+        rush_w = [math.exp(-haversine_km(p, pin) / LOCAL_RUSH_KM) for p in _SERVICE_POINTS]
+    def place():
+        if rush_w and rng.random() < cfg.local_rush:
+            return rng.choices(_SERVICE_POINTS, rush_w)[0]
+        return _location(rng, cfg.distribution)
+
+    for _ in range(cfg.order_count):
+        t = _arrival(rng, cfg.demand, window_s)
+        lat, lng = place()
+        orders.append((t, lat, lng, _basket(rng)))
+    specs = _disruption_specs(cfg)
+    for d in specs:
+        if d["type"] == "rain" and d["demand_boost"] > 0:
+            # people order more when it rains: extra orders spread over the rain window
+            span = (d["end_min"] - d["start_min"]) / max(1, cfg.window_min)
+            for _ in range(round(cfg.order_count * d["demand_boost"] * span)):
+                t = rng.uniform(d["start_min"] * 60, d["end_min"] * 60)
+                lat, lng = place()
+                orders.append((t, lat, lng, _basket(rng)))
+    orders.sort(key=lambda o: o[0])
+    out = [_make_order(f"O{i + 1:04d}", *o, judge=False) for i, o in enumerate(orders)]
+
+    judge_id = None
+    if cfg.customer_order:
+        co = cfg.customer_order
+        items = [i for i in co["items"] if i["sku"] in PRODUCT_BY_SKU and int(i["qty"]) > 0]
+        if not items:
+            raise ValueError("customer order has no valid items")
+        # The judge's order arrives in the evening rush (60 % into the window), when
+        # orders are already waiting at every stage and both systems are under load.
+        judge_id = "YOU-001"
+        out.append(_make_order(judge_id, window_s * JUDGE_AT, float(co["lat"]), float(co["lng"]), items, judge=True))
+        out.sort(key=lambda o: o["created_t"])
+
+    inv = initial_inventory(cfg.seed)
+    riders = initial_riders(cfg.riders, cfg.seed)
+    judge = next((o for o in out if o["judge"]), None)
+    return Scenario(config=cfg, orders=out, inventory=inv, riders=riders, judge_order_id=judge_id,
+                    disruptions=_resolve(specs, judge, riders, inv))
+
+
+def _disruption_specs(cfg: ScenarioConfig) -> list[dict]:
+    out = []
+    for d in cfg.disruptions or []:
+        kind = d.get("type")
+        if kind not in DISRUPTION_TYPES:
+            raise ValueError(f"unknown disruption {kind!r}")
+        spec = {"type": kind, **DISRUPTION_DEFAULTS[kind], **{k: v for k, v in d.items() if v is not None}}
+        spec["start_min"] = max(0.0, min(float(spec["start_min"]), cfg.window_min))
+        spec["end_min"] = max(spec["start_min"] + 1, float(spec["end_min"]))
+        out.append(spec)
+    return out
+
+
+def _resolve(specs: list[dict], judge: dict | None, riders: list[dict], inv: dict) -> list[dict]:
+    """Turn disruption requests into concrete, seeded facts shared by both systems."""
+    name = {st["id"]: st["name"] for st in STORES}
+    # store-level shocks hit the customer's own nearest store (else the busiest one, Ulsoor)
+    target = min(STORES, key=lambda st: haversine_km((judge["lat"], judge["lng"]), (st["lat"], st["lng"])))["id"] if judge else "S2"
+    out = []
+    for d in specs:
+        t0, t1 = d["start_min"] * 60, d["end_min"] * 60
+        base = {"type": d["type"], "t0": round(t0, 1), "t1": round(t1, 1)}
+        if d["type"] == "rain":
+            out.append({**base, "label": "Heavy rain", "demandBoost": d["demand_boost"],
+                        "detail": f"Roads at most 20 km/h (rain road network), about {round(d['demand_boost'] * 100)}% more orders."})
+        elif d["type"] == "riders":
+            sid = d.get("store") or target
+            home = sorted((r["id"] for r in riders if r["home"] == sid), key=lambda x: int(x[1:]))
+            k = max(1, math.ceil(len(home) * float(d["share"])))
+            out.append({**base, "label": "Rider shortage", "store": sid, "riders": home[:k],
+                        "detail": f"{k} of {len(home)} riders based at {name[sid]} log off (bike trouble, rain gear)."})
+        else:
+            sid = d.get("store") or target
+            top = [p["sku"] for p in sorted(PRODUCTS, key=lambda p: -p["popularity"])[:int(d["top_n"])]]
+            mine = [i["sku"] for i in judge["items"]] if judge else []
+            skus = d.get("skus") or list(dict.fromkeys(top + mine))
+            out.append({**base, "label": "Stock-out", "store": sid, "skus": skus,
+                        "detail": f"Supplier truck late at {name[sid]}: "
+                                  + ", ".join(PRODUCT_BY_SKU[k]["name"] for k in skus) + " run out until it arrives."})
+    return out

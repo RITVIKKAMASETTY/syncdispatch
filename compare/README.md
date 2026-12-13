@@ -1,0 +1,304 @@
+# HyperSpeed Compare
+
+**HyperSpeed is decision software for quick-commerce delivery.** For every order it decides which store packs it, how the picker walks, which orders share a trip, which rider goes and what arrival time to promise.
+
+This app shows what those decisions are worth. You place a grocery order, then watch the same order go through two systems side by side: a **Traditional** rule-based one and **HyperSpeed**.
+
+| 100 orders in an evening peak, 40 riders | Traditional | HyperSpeed |
+|---|---|---|
+| Average delivery | 20.0 min | **16.5 min** |
+| Delivered within 20 min | 57% | **76%** |
+| Delivery cost per order | ₹102 | **₹86** |
+| Error in the promised arrival time | 6.8 min | **1.4 min** |
+
+These are simulated results: real Bengaluru roads, synthetic orders, average of 5 seeds. [All results](#measured-results-osrm-roads-100-orders-in-60-min-5-seeds-each) · [Limits](#assumptions-and-limits)
+
+**Contents:** [The problem](#the-problem) · [How it works](#how-it-works) · [Is the comparison fair?](#is-the-comparison-fair) · [What each step adds](#what-each-step-adds) · [Using it in an existing business](#using-it-in-an-existing-business) · [Run](#run) · [Screens](#screens) · [Presenting](#presenting) · [Methods in detail](#where-the-optimisation-and-ml-sit-backendhsenginepy) · [Disruptions](#disruptions)
+
+## The problem
+
+In an evening rush, simple rules fail together. The nearest store gets every order, so its pickers fall behind. Its riders are all out while riders at another store stand idle. Popular items run out. The customer was still promised the usual time, so the order is late as well as slow.
+
+Each rule looks sensible alone. The trouble is that none of them sees what the others are doing.
+
+## How it works
+
+Every order goes through 7 stages. Both systems do the same stages and decide differently:
+
+| Stage | Traditional | HyperSpeed |
+|---|---|---|
+| 1. Placed | Reorders an item after it runs out (40 min) | Forecasts demand and moves stock before the shelf is empty (15 min) |
+| 2. Store | Nearest store that has every item | Compares stock, picking queue, riders and road time across all stores |
+| 3. Picking | Walks in the order the items were listed | Shortest walk through the aisles |
+| 4. Packed | One order per trip | Up to 3 nearby orders per trip, if nobody is delayed much |
+| 5. Rider | First free rider of that store | Matches all waiting orders and free riders together, across stores |
+| 6. On the way | Straight to the customer | Stop order with the least total waiting |
+| 7. Delivered | Promised 15 min + 2 min per km | Promised time from a model using 17 live signals, updated as the order moves |
+
+HyperSpeed replans riders and batches every 15 seconds, so it adapts when it rains, riders log off or stock runs out.
+
+**Words used here**
+
+- **Dark store:** a small warehouse that only serves online orders.
+- **ETA:** estimated time of arrival, the delivery time promised to the customer. *ETA error* (MAE) is how many minutes off it was on average.
+- **On time:** delivered within the 20-minute promise.
+- **Batch:** orders that share one rider trip.
+
+## Is the comparison fair?
+
+- **Same inputs.** Both systems get the same orders, stock, riders, roads, travel variation and random seed. Each runs on its own copy of the city, so neither affects the other.
+- **Nothing is scripted.** The simulator computes every delivery result on screen, including runs where Traditional wins.
+- **The same disruptions** hit both at the same minute.
+
+**Where Traditional comes from.** It is a baseline made of simple rules. It is *not* a copy of Blinkit, Zepto or Instamart, whose systems are private and more advanced.
+
+| Rule | Basis |
+|---|---|
+| Nearest store with every item | [Shopify's default order routing](https://help.shopify.com/en/manual/fulfillment/setup/order-routing/understanding-order-routing) |
+| Simple rider assignment | Similar to [Tookan's nearest available agent](https://help.jungleworks.com/knowledge-base/auto-allocation/) and [Mixfood's earlier nearest-courier method](https://dev.to/mixfood/how-we-distribute-orders-among-couriers-at-mixfood-3ha1) |
+| Riders tied to one store, longest-waiting rider first, one bag per trip, list-order picking, 40-min restock, ETA formula | Our own simplifications |
+
+Some real apps already [suggest the shortest picking path](https://news24online.com/business/how-do-zepto-blinkit-instamart-and-other-apps-deliver-items-at-your-home-in-just-10-minutes-read-whole-mechanism-here/695870/). Giving Traditional that too barely changes the result: 19.8 min, against HyperSpeed's 16.5.
+
+HyperSpeed's rider matching follows published work: [FoodMatch](https://arxiv.org/pdf/2008.12905), co-written with Swiggy, also combines batching with minimum-cost matching.
+
+## What each step adds
+
+One HyperSpeed step switched off at a time (clustered peak, 40 riders, 5 seeds; `python scripts/ablation.py`):
+
+| Switched off | Avg delivery | On time | Cost / order | Other effect |
+|---|---|---|---|---|
+| Nothing (full HyperSpeed) | 16.5 min | 76% | ₹86 | |
+| Forecast restocking | 17.4 | 70% | ₹95 | |
+| Cross-store riders | 17.0 | 72% | ₹91 | |
+| Shortest picking walk | 16.7 | 76% | ₹88 | Walk 60 → 69 m |
+| Batching | 16.6 | 76% | ₹87 | |
+| Smart store choice | 16.6 | 73% | ₹87 | Complete orders 99.8 → 90.6% |
+| ETA model | 16.5 | 76% | ₹86 | ETA error 1.4 → 1.8 min |
+
+No single step explains the gain. Restocking and cross-store riders matter most; batching and picking add little alone.
+
+## Using it in an existing business
+
+HyperSpeed is meant to sit beside a company's current system. **This connection is planned, not built:** today's API only runs simulations.
+
+```mermaid
+flowchart LR
+  A["Company's system<br/>orders, stock, rider locations"] --> B["HyperSpeed<br/>decides"]
+  B --> C["Company's system<br/>store, picking, batch, rider, ETA"]
+  B -. "no answer in time" .-> D["Company's own rules"]
+```
+
+- **What stays:** the company's app, payments, inventory and rider app.
+- **Who it is for:** grocery chains, supermarkets and pharmacies without their own optimisation team.
+- **How it would roll out:** suggestions only, then one live store, then the rest.
+- **Proposed price:** free 30-day pilot, then ₹15,000 per store per month. See `/bill`. No customer has tested this price.
+
+## Run
+
+**You need** Python 3.12+, Node.js 22.12+ and, for real road times, Docker.
+
+First time only, from this folder:
+
+```bash
+python3 -m venv ../.venv
+../.venv/bin/pip install -r backend/requirements.txt
+```
+
+Then:
+
+```bash
+./dev.sh
+```
+
+Open http://localhost:5180 and click **Demo order**. The script installs the frontend packages on first use and starts everything:
+
+| Part | Port |
+|---|---|
+| Web app (React, Vite, Tailwind, Leaflet) | 5180 |
+| API (FastAPI, SQLite) | 8100 |
+| OSRM road routing, dry / rain (Docker) | 5121 / 5122 |
+| Redis, for screen sync (Docker) | 6391 |
+
+- Without Docker or road data the app still runs. Travel falls back to a straight-line estimate and screen sync uses memory.
+- `GET /api/health` reports which mode is active.
+- OSRM reads `../data/osrm/dry` and `../data/osrm/rain`, the two-wheeler profiles built by the map step of the main project in the parent folder. The rain network is used inside rain windows; without it, rain legs use dry times × 1.4.
+- If OSRM is busy, the app retries instead of silently switching a run to straight-line distances.
+
+**Checks**
+
+| What | Command | Time |
+|---|---|---|
+| Unit tests (15; pass with OSRM and with `HS_OSRM_URL=""`) | `cd backend && ../../.venv/bin/python -m pytest -q` | 20 s |
+| Browser smoke test (app running; main pages, guided stages, sync, disruptions; fails on any console error) | `cd frontend && node e2e/smoke.mjs` | 1 min |
+| Fleet results table | `python scripts/grid.py` (or `grid.py 30`) | 5 min |
+| What each step adds | `python scripts/ablation.py` | 1 min |
+| Disruption table | `python scripts/disruptions.py rain,riders,stockout` | 3 min |
+| Your single order, 30 random pins | `python scripts/single_order.py [rain,riders,stockout]` | 3 min |
+| Retrain the ETA model | `cd backend && python -m hs.train_eta` | 4 min |
+
+Run the measurement scripts at most 2–3 at a time: one local OSRM serves them all.
+
+## Screens
+
+| Route | What it shows |
+|---|---|
+| `/shop`, `/shop/checkout` | Catalogue, search, cart, map pin (moved to the nearest road), **Place order**, **Simulate 100 orders** |
+| `/track/:runId` | **Your order**: two 7-stage progress rows, live ETA, "Where your order's time went" (per-step minutes for both systems), "The city around your order", and per-stage visuals with a "Why" line. Includes store choice on road routes, the picking floor plan, the batch trip, the whole fleet at the moment of rider assignment (usable, other-store or busy), and the live road route. Guided: stays on each stage until **Next**, then animates to the next one (see "Your single order"). |
+| `/ops/:runId` | **All orders**: two city maps with riders moving along real roads, live KPIs, stage mix, decision feed, orders table |
+| `/results/:runId` | KPI comparison, charts, all metrics, targets, CSV export, replay |
+| `/bill` | Pricing for companies: plans, monthly bill estimate, sample invoice and how it fits an existing system (proposed prices) |
+| `/ops` | Past runs (SQLite) |
+
+**Sync screens:** this button on any playback bar puts every screen open on that run on one shared clock. For example, the judge's tracking page and a projected dashboard stay in step. It runs over a WebSocket at `/api/ws/runs/{id}`, with session state and pub/sub in Redis.
+
+## Presenting
+
+1. Start Docker (OSRM, OSRM rain, Redis) and `./dev.sh`. The landing header should read **Live road network + rain roads · sync: redis**. An amber pill there means straight-line travel; start Docker first.
+2. **Demo order** on the landing page fills a 4-item basket and a pin inside the evening rush near Ulsoor, then opens checkout. Press **Place order**.
+   - This pin was picked by testing 6 candidates over 12 random seeds each. HyperSpeed was faster in 12 of 12, with a median gain of 18.1 min. Single orders still vary; a given seed can show a smaller gain.
+3. On **Your order**, step through the 7 stages with → / Space / Enter or a presentation clicker (Page Down / Page Up). Pressing again while the map is moving skips the animation. ← goes back, R replays the stage, Home starts over. After stage 7 a verdict card links to **Watch all N orders**, **Full results** and **Pricing for companies**.
+4. On the dashboard, Space plays and pauses; ← / → move 1 minute.
+5. Anywhere: **P** turns on presenter mode (larger text, remembered), **F** goes full screen, **?** lists every key.
+
+## Where the optimisation and ML sit (`backend/hs/engine.py`)
+
+| Stage | HyperSpeed method |
+|---|---|
+| 1 Placed | Stock check at every store. Zone demand trend and smoothed forecast. Stock-out risk triggers a proactive 15-min transfer sized to 45 min of forecast demand (25–60 units). A shelf an order finds empty is refilled too, even if nobody could buy from it. Traditional reorders 25 units only when a shelf hits zero (40 min). |
+| 2 Store | Score = expected arrival (road time; orders ahead counted as rider trips at the live batch size) + 25 min per undeliverable item + 2 min per substitution (only from a fixed list of real substitutes, e.g. one bread for another; never milk → butter). Leaves the nearest store only for a gain of at least 3 min. |
+| 3 Picking | Exact shortest walk over the aisle graph (nearest-neighbour + 2-opt for long lists) |
+| 4 Packed | Batches of up to 3 orders and 16 units within 2 km. A batch may never make an order late, or add more than 2 min to one already late. |
+| 5 Rider | Hungarian assignment over idle and repositioning riders. Cost = road time to the store, minus an age priority, plus fairness and fatigue tie-breakers. Cross-store dispatch. |
+| 6 Route | OSRM road times; stop order minimises total customer wait |
+| 7 ETA | LightGBM on 17 features, including a fleet-queue estimate of when a rider frees up (riders about to log off count as unavailable), rain forecast for the next hour and riders offline. Trained on runs with and without disruptions. Seeds 100–219 train, 220–249 validation, 250–279 test. |
+
+ETA model test error (`models/eta_report.json`), by fleet load at checkout:
+
+| Load | MAE |
+|---|---|
+| Light | 1.1 min |
+| Busy | 2.5 min |
+| Overloaded | 9.4 min |
+| All | 4.4 min (formula: 6.0) |
+| No disruption | 2.3 min (formula: 2.7) |
+| Disrupted | 6.1 min (formula: 8.7) |
+
+The test set spans 20–40 riders, all demand levels and random disruptions, so it is harsher than the app's defaults (in the app's own scenarios the error is 0.9–2.0 min with 40 riders; see below).
+
+When riders are overloaded, waiting time can't be predicted well at checkout. The ETA shown to the customer is updated as the order moves.
+
+## Measured results (OSRM roads, 100 orders in 60 min, 5 seeds each)
+
+**40 riders (default)**
+
+| Customers | Demand | Avg delivery (Trad → HS) | On-time | Cost / order | ETA MAE | Complete orders |
+|---|---|---|---|---|---|---|
+| Clustered | normal | 16.5 → 13.8 min (−16%) | 74 → 93% | ₹103 → ₹90 | 5.8 → 0.9 | 98.8 → 99.8% |
+| Clustered | peak | 20.0 → 16.5 (−18%) | 57 → 76% | ₹102 → ₹86 | 6.8 → 1.4 | 98.4 → 99.8% |
+| Clustered | surge | 19.9 → 16.9 (−15%) | 58 → 75% | ₹104 → ₹88 | 6.7 → 1.7 | 98.8 → 99.6% |
+| Balanced | normal | 18.3 → 14.9 (−19%) | 67 → 88% | ₹112 → ₹94 | 6.3 → 1.1 | 98.6 → 99.6% |
+| Balanced | peak | 22.2 → 18.2 (−18%) | 52 → 67% | ₹112 → ₹91 | 8.0 → 1.6 | 98.4 → 99.6% |
+| Balanced | surge | 23.0 → 20.0 (−13%) | 48 → 58% | ₹113 → ₹97 | 8.0 → 2.0 | 98.6 → 99.2% |
+
+"Complete orders" counts orders that kept every item. When no store the system checks has an item, it is removed at checkout, so the customer knows before paying. Neither system ever sends a bag with an item silently missing.
+
+Dispatch rules:
+- **SLA triage:** orders that can still make their promise go first. Orders packed for more than 6 min get a starvation bonus.
+- **Store reserve:** a store lends riders only beyond its reserve plus the bags already on its counter.
+- **Committed riders:** a rider matched while still riding to a store is committed at once. Without this, an old bag could be skipped again and again by newer orders, because the plan is redone every 15 s.
+- **Repositioning:** a freed rider weighs one waiting order against 60 s of empty riding, so riders serve nearby stores instead of crossing the city.
+
+**30 riders (stress test: riders short in both systems)**
+
+| Customers | Demand | Avg delivery | On-time | Cost / order | ETA MAE | Complete orders |
+|---|---|---|---|---|---|---|
+| Clustered | normal | 21.0 → 16.2 (−23%) | 53 → 81% | ₹96 → ₹82 | 7.2 → 1.6 | 98.8 → 99.8% |
+| Clustered | peak | 26.5 → 21.4 (−19%) | 38 → 49% | ₹99 → ₹86 | 10.4 → 2.9 | 98.4 → 99.4% |
+| Clustered | surge | 25.8 → 21.3 (−17%) | 44 → 55% | ₹98 → ₹87 | 10.5 → 3.0 | 98.8 → 99.8% |
+| Balanced | normal | 24.7 → 18.5 (−25%) | 47 → 63% | ₹106 → ₹84 | 9.3 → 1.6 | 98.6 → 99.6% |
+| Balanced | peak | 29.9 → 24.1 (−19%) | 38 → 43% | ₹109 → ₹87 | 13.2 → 2.8 | 98.4 → 99.8% |
+| Balanced | surge | 29.9 → 25.1 (−16%) | 37 → 42% | ₹108 → ₹90 | 13.5 → 3.5 | 98.6 → 99.4% |
+
+HyperSpeed was faster and cheaper in every combination tested. The large gains come when demand piles up near one store. With 40 riders the ETA target (2 min or less) is met in all 6 scenarios, and the 15% delivery-time target in 5 of 6. Balanced surge reaches 13%: of its 20 min, about 10–11 min is the ride itself, fixed by road distance, and HyperSpeed already removes most of the rider wait; tuning batch size, batch radius and priorities did not move it further. HyperSpeed keeps more orders complete in every combination. With 30 riders HyperSpeed is still faster and cheaper everywhere, but on-time stays below 60% in peak and surge for both systems: better dispatch cannot create rider capacity. Traditional is slowest in the balanced layout, because a stock-out at the nearest store sends the whole order to a farther store, with a longer ride and riders based there.
+
+### Your single order
+
+A lone order says nothing about dispatch, so a judge's run always has other customers (at least 60).
+
+Checkout offers four scenarios:
+
+| Scenario | Other orders | Share near your pin |
+|---|---|---|
+| **Rush near you** (default) | 100 | half, within about 0.5 km |
+| Busy city | 100 | none (rush around Ulsoor / Shivajinagar) |
+| Heavy rush near you | 150 | half |
+| Quiet evening | 60 | none |
+
+Your order arrives 36 min into the hour. Each order uses a fresh random seed of 1000 or more, so it never reuses an ETA training or test seed. The seed is saved with the run, so it replays exactly.
+
+Measured over 30 random pins with "Rush near you" (3 items, 40 riders): With a random seed per pin, as checkout does: **HyperSpeed was faster for 27 of 30 and slower for 3 (by at most 2.1 min). Median 13.6 min sooner.**
+
+At a pin about the same distance from all three stores (12.9765, 77.5912), the gain was small (0–4 min in most seeds, measured before Traditional's stock check was added). Checkout warns about such pins: when the two nearest stores are less than 0.5 km apart in distance, it says the gap will be smaller and suggests a spot nearer one store or inside the orange evening-rush circles on the map.
+
+When nothing is congested ("Quiet evening"), both systems look alike and Traditional can be a little quicker, because its own riders stand idle at every store. When an item is out of stock nearby, Traditional sends the whole order to the next store that has everything. HyperSpeed weighs that trip against picking queues, free riders and close substitutes.
+
+**Track page:** guided by default. It stays on a stage until you press **Next**. The clock then runs smoothly to the moment both systems have reached the next stage, and the faster one visibly gets there first ("already at …" / "still at …"). Each stage has a plain-language card with both systems' numbers and the time gap. Below the stage panels:
+- "Where your order's time went": minutes per step.
+- "The city around your order": the live backlog in each system, plus the average for orders placed within 10 min of yours.
+
+"Free play" switches back to a normal clock.
+
+**Dashboards:** every chart and KPI has a "How to read" line and a sentence computed from the run.
+
+## Disruptions
+
+Checkout and **Simulate 100 orders** each have a disruption picker. Every disruption has a time window in minutes into the hour, and both systems face exactly the same one.
+
+| Disruption | What happens (both systems) | How HyperSpeed responds |
+|---|---|---|
+| **Rain** (default min 15–50) | Roads switch to a rain OSRM network (second OSRM on :5122, two-wheeler capped at 20 km/h, about 39% slower; without it, dry times × 1.4). Demand rises 50% inside the window. Legs ridden in rain are marked, and maps show rain. | The ETA uses rain road times and the live queue, so promises stay honest. Batching and dispatch use the slower times. |
+| **Rider shortage** (default min 20–55) | Half the riders of one store (your nearest) go offline. A rider busy with a delivery finishes it, then goes offline. They come back when the window ends. | Cross-store dispatch and repositioning move riders from other stores. Traditional's store just queues. |
+| **Stock-out** (default min 10–60) | The 4 most popular items, plus yours, run out at one store, and its supplier is late until the window ends. | A transfer from the store with the most stock (up to 25 units, 15 min) instead of waiting for the supplier. Store choice and substitutes route around it. Traditional sends the order to the next store that has everything, or removes the item at checkout. |
+
+**Measured** (clustered peak, 40 riders, 5 seeds, all orders; in-window numbers are similar):
+
+| Disruption | Avg delivery (Trad → HS) | On-time | ETA error | Complete orders | Cost / order |
+|---|---|---|---|---|---|
+| None | 20.0 → 16.5 min | 57 → 76% | 6.8 → 1.4 | 98.4 → 99.8% | ₹102 → ₹86 |
+| Rain | 33.6 → 27.2 | 25 → 31% | 15.3 → 3.6 | 97.5 → 98.6% | ₹105 → ₹88 |
+| Rider shortage | 24.8 → 19.2 | 48 → 59% | 11.7 → 2.4 | 98.4 → 99.6% | ₹115 → ₹96 |
+| Stock-out | 23.4 → 17.1 | 49 → 72% | 8.4 → 1.5 | 96.0 → 99.6% | ₹121 → ₹90 |
+| All three | 41.0 → 31.7 | 20 → 23% | 21.5 → 4.1 | 94.7 → 98.6% | ₹122 → ₹95 |
+
+**Your single order under disruption** (30 random pins, random seeds, "Rush near you", window covering your order):
+
+| Disruption | HS faster | Slower | Median gain | Worst case for HS |
+|---|---|---|---|---|
+| Rain | 28 | 2 | 21.8 min | 6.3 min slower |
+| Rider shortage | 26 | 4 | 20.8 min | 7.3 min slower |
+| Stock-out | 30 | 0 | 23.1 min | 3.9 min faster |
+| All three | 30 | 0 | 30.2 min | 1.9 min faster |
+
+Limits: in rain, on-time stays low for both systems, because better dispatch can't make roads faster and 50% more orders arrive. The ETA error in rain (3.6 min) is mostly the rider queue under overload, which no checkout estimate predicts precisely; the ETA shown is updated as the order moves. A few single orders are still slower with HyperSpeed under rain or a rider shortage. In those runs a stock-out sent Traditional to another store that happened to have idle riders: in the cases inspected this was chance, not a missed rule.
+
+## Project layout
+
+| Path | Contents |
+|---|---|
+| `backend/hs/engine.py` | The simulation and both systems' decisions |
+| `backend/hs/picking.py`, `routing.py`, `eta_model.py` | Picking walk, road times, ETA model |
+| `backend/hs/scenario.py`, `world.py` | Orders, riders, disruptions; stores, products and fixed assumptions |
+| `backend/hs/metrics.py` | How every KPI is calculated |
+| `backend/hs/api.py`, `live.py` | REST API and screen sync |
+| `frontend/src/pages/` | One file per screen |
+| `scripts/` | Scripts that reproduce the tables in this file |
+
+## Assumptions and limits
+
+- **Map:** central Bengaluru road network from OpenStreetMap (ODbL). Stores and 2,050 customer points are road-snapped points from the main project's map step. Customers, baskets and stock are synthetic.
+- **Travel:** OSRM two-wheeler free-flow time × 1.3 evening traffic, with seeded per-customer variation that is identical in both systems. Hard cap of 28 km/h.
+- **Cost:** riders ₹110/h and pickers ₹90/h for the whole run, plus ₹3.5/km.
+- **On-time:** the denominator is all orders, so cancellations count as not on time.
+- **Disruptions** are modelled simply: fixed slowdowns, a fixed set of riders offline, a supplier delay. They do not model real weather or labour data.
+- Simulated gains do not by themselves prove real-world performance.
