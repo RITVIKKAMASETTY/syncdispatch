@@ -7,7 +7,7 @@ import { PresenterKeys } from "./lib/presenter";
 
 const TITLES: [RegExp, string][] = [
   [/^\/$/, "HyperSpeed · two delivery systems, one order"], [/^\/shop\/checkout/, "Checkout · HyperSpeed"], [/^\/shop/, "Shop · HyperSpeed"],
-  [/^\/track\//, "Your order · HyperSpeed"], [/^\/ops\/.+/, "Dashboard · HyperSpeed"], [/^\/ops/, "Runs · HyperSpeed"], [/^\/bill/, "Pricing for companies · HyperSpeed"], [/^\/results\//, "Results · HyperSpeed"],
+  [/^\/track\//, "Your order · HyperSpeed"], [/^\/ops\/.+/, "Dashboard · HyperSpeed"], [/^\/ops/, "Runs · HyperSpeed"], [/^\/plan/, "Plan tomorrow · HyperSpeed"], [/^\/bill/, "Pricing for companies · HyperSpeed"], [/^\/results\//, "Results · HyperSpeed"],
 ];
 
 // Each page loads its own code on first visit (maps and charts are only fetched where used).
@@ -39,6 +39,7 @@ const router = createBrowserRouter([{
     { path: "/track/:runId", lazy: page(() => import("./pages/Track")) },
     { path: "/ops", lazy: page(() => import("./pages/Runs")) },
     { path: "/ops/:runId", lazy: page(() => import("./pages/Ops")) },
+    { path: "/plan", lazy: page(() => import("./pages/Plan")) },
     { path: "/bill", lazy: page(() => import("./pages/Bill")) },
     { path: "/results/:runId", lazy: page(() => import("./pages/Results")) },
   ],

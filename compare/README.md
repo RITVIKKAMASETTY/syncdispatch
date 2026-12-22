@@ -13,7 +13,7 @@ This app shows what those decisions are worth. You place a grocery order, then w
 
 These are simulated results: real Bengaluru roads, synthetic orders, average of 5 seeds. [All results](#measured-results-osrm-roads-100-orders-in-60-min-5-seeds-each) · [Limits](#assumptions-and-limits)
 
-**Contents:** [The problem](#the-problem) · [How it works](#how-it-works) · [Is the comparison fair?](#is-the-comparison-fair) · [What each step adds](#what-each-step-adds) · [Using it in an existing business](#using-it-in-an-existing-business) · [Run](#run) · [Screens](#screens) · [Presenting](#presenting) · [Methods in detail](#where-the-optimisation-and-ml-sit-backendhsenginepy) · [Disruptions](#disruptions)
+**Contents:** [The problem](#the-problem) · [How it works](#how-it-works) · [Is the comparison fair?](#is-the-comparison-fair) · [What each step adds](#what-each-step-adds) · [Using it in an existing business](#using-it-in-an-existing-business) · [Run](#run) · [Screens](#screens) · [Presenting](#presenting) · [Methods in detail](#where-the-optimisation-and-ml-sit-backendhsenginepy) · [Disruptions](#disruptions) · [Plan tomorrow](#plan-tomorrow)
 
 ## The problem
 
@@ -129,10 +129,11 @@ Open http://localhost:5180 and click **Demo order**. The script installs the fro
 
 | What | Command | Time |
 |---|---|---|
-| Unit tests (15; pass with OSRM and with `HS_OSRM_URL=""`) | `cd backend && ../../.venv/bin/python -m pytest -q` | 20 s |
+| Unit tests (21; pass with OSRM and with `HS_OSRM_URL=""`) | `cd backend && ../../.venv/bin/python -m pytest -q` | 20 s |
 | Browser smoke test (app running; main pages, guided stages, sync, disruptions; fails on any console error) | `cd frontend && node e2e/smoke.mjs` | 1 min |
 | Fleet results table | `python scripts/grid.py` (or `grid.py 30`) | 5 min |
 | What each step adds | `python scripts/ablation.py` | 1 min |
+| Riders needed per order volume, dry and rain (writes `backend/models/staffing.json`; needs both OSRM servers) | `python scripts/calibrate_staffing.py` | 20 min |
 | Disruption table | `python scripts/disruptions.py rain,riders,stockout` | 3 min |
 | Your single order, 30 random pins | `python scripts/single_order.py [rain,riders,stockout]` | 3 min |
 | Retrain the ETA model | `cd backend && python -m hs.train_eta` | 4 min |
@@ -147,6 +148,7 @@ Run the measurement scripts at most 2–3 at a time: one local OSRM serves them 
 | `/track/:runId` | **Your order**: two 7-stage progress rows, live ETA, "Where your order's time went" (per-step minutes for both systems), "The city around your order", and per-stage visuals with a "Why" line. Includes store choice on road routes, the picking floor plan, the batch trip, the whole fleet at the moment of rider assignment (usable, other-store or busy), and the live road route. Guided: stays on each stage until **Next**, then animates to the next one (see "Your single order"). |
 | `/ops/:runId` | **All orders**: two city maps with riders moving along real roads, live KPIs, stage mix, decision feed, orders table |
 | `/results/:runId` | KPI comparison, charts, all metrics, targets, CSV export, replay |
+| `/plan` | **Plan tomorrow**: orders per store and hour with a likely range, forecast accuracy, riders and pickers per hour, and a simulator check of the busiest hour |
 | `/bill` | Pricing for companies: plans, monthly bill estimate, sample invoice and how it fits an existing system (proposed prices) |
 | `/ops` | Past runs (SQLite) |
 
@@ -250,6 +252,49 @@ When nothing is congested ("Quiet evening"), both systems look alike and Traditi
 "Free play" switches back to a normal clock.
 
 **Dashboards:** every chart and KPI has a "How to read" line and a sentence computed from the run.
+
+## Plan tomorrow
+
+`/plan` forecasts tomorrow's orders per store and hour, then suggests the riders and pickers to cover them (`backend/hs/forecast.py`).
+
+**Forecast.** 12 weeks of order history per store and hour, 6:00 to midnight. The history is **synthetic**: we built in morning and evening peaks, busier weekends, about 50% more orders in rain, slow growth and day-to-day noise. The model isn't told these rules and has to learn them from the numbers.
+
+- **Model:** LightGBM. It uses the hour, weekday, store, tomorrow's rain forecast, and orders at that hour yesterday, a week ago and over the last 4 same weekdays. Two more models give the likely range (10th to 90th percentile).
+- **Test:** the last 2 weeks are held back and predicted:
+
+| Average error, city orders per hour | |
+|---|---|
+| Our model | 11.9 |
+| Average of the last 4 same weekdays | 13.0 |
+| Same as last week | 17.6 |
+
+The likely range held the real number 78% of the time; it should be about 80%.
+
+**Riders.** `scripts/calibrate_staffing.py` runs the simulator at 40 to 190 orders an hour, on dry roads and in rain. For each volume it finds the fewest riders at which HyperSpeed delivers 85% of orders within 20 minutes (3 seeds; pickers sized so picking never limits the result).
+
+| Orders per hour | 40 | 70 | 100 | 130 | 160 | 190 |
+|---|---|---|---|---|---|---|
+| Riders, dry roads | 13 | 23 | 31 | 39 | 47 | 54 |
+| Riders, rain | 26 | 47 | 71 | 86 | 92 | 110 |
+
+The plan staffs each hour for the **high end** of the likely range, splits riders between stores by their forecast orders, and adds pickers at 2.97 minutes per order, kept 75% busy.
+
+**Check in simulator** runs tomorrow's busiest hour at the high end of the forecast, with the plan and with the same riders split evenly across stores:
+
+| Busiest hour (9 pm), Wednesday | Riders | HyperSpeed on time | Traditional on time |
+|---|---|---|---|
+| Dry, plan (178 orders) | 52 | 87.6% | 60.1% |
+| Dry, same riders split evenly | 52 | 86.0% | 51.7% |
+| Rain 5–10 pm, plan (245 orders) | 143 | 82.9% | 68.6% |
+
+How riders are split barely matters for HyperSpeed, which shares riders across stores. It matters for Traditional, whose riders serve only their own store.
+
+**Limits**
+
+- **Rain:** on wet roads, 85% within 20 minutes is at the limit. At 70, 130, 160 and 190 orders an hour, the simulator reached only 82–84% however many riders it had, so the page says so for rain hours. In heavy rain a business would promise a longer time or cap orders.
+- **Above the sweep:** above 190 orders an hour the rider number is extended in a straight line, and the page flags it.
+- **Even arrivals:** the sweep spreads orders evenly over the hour, and a sharper peak within the hour needs more riders. This is why the main demo uses 40 riders for 100 orders arriving in a peak, while the plan needs 31 for 100 orders spread evenly.
+- **Synthetic history:** the history is synthetic and regenerated each day, so the dates are always current. A real deployment would read the company's own order history.
 
 ## Disruptions
 

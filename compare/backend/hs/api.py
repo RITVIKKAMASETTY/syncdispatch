@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 from . import db
 from .live import hub
 from .runner import run
+from . import forecast
 from .routing import RAIN_OSRM_URL, osrm_available, snap
 from .scenario import DEMAND_PATTERNS, DISRUPTION_DEFAULTS, DISRUPTION_TYPES, DISTRIBUTIONS, HOTSPOTS, SERVICE_RADIUS_KM, ScenarioConfig
 from .world import BBOX, CATEGORIES, PRODUCTS, SLA_MIN, STORES, haversine_km, initial_inventory
@@ -119,6 +120,53 @@ def create_run(req: RunRequest):
         raise HTTPException(422, str(e))
     db.save_run(result)
     return db.summary_of(result)
+
+
+class PlanCheck(BaseModel):
+    rain: str = "none"
+
+
+@app.get("/api/plan")
+def get_plan(rain: str = "none"):
+    """Tomorrow's orders per store and hour, the likely range, and the riders and pickers to cover them."""
+    try:
+        return forecast.plan(rain)
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+
+
+@app.get("/api/plan/history.csv")
+def plan_history():
+    return Response(forecast.history_csv(), media_type="text/csv",
+                    headers={"Content-Disposition": 'attachment; filename="order-history.csv"'})
+
+
+@app.post("/api/plan/check")
+def plan_check(req: PlanCheck):
+    """Run tomorrow's busiest hour in the simulator twice: with the plan, and with the same riders spread
+    evenly over the stores. Orders at the high end of the forecast range, spread over the hour."""
+    try:
+        p = forecast.plan(req.rain)
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+    peak = next(h for h in p["hours"] if h["hour"] == p["peakHour"])
+    riders = {s["store"]: s["riders"] for s in peak["stores"]}
+    pickers = {s["store"]: s["pickers"] for s in peak["stores"]}
+    total = sum(riders.values())
+    even = {sid: total // len(riders) + (1 if i < total % len(riders) else 0) for i, sid in enumerate(sorted(riders))}
+    seed = int(p["date"].replace("-", "")) % 100000
+    rain = [{"type": "rain", "start_min": 0, "end_min": 60, "demand_boost": 0}] if peak["rain"] else []
+    out = []
+    for label, by_store in (("plan", riders), ("even", even)):
+        cfg = ScenarioConfig(seed=seed, order_count=round(peak["high"]), window_min=60, riders=total, demand="normal",
+                             distribution="clustered", disruptions=rain, riders_by_store=by_store, pickers_by_store=pickers)
+        result = run(cfg)
+        db.save_run(result)
+        out.append({"label": label, "runId": result["runId"], "ridersByStore": by_store,
+                    "kpis": {pol: {k: result["policies"][pol]["kpis"][k] for k in ("onTimeRate", "avgDeliveryMin", "costPerOrder")}
+                             for pol in result["policies"]}})
+    return {"hour": peak["hour"], "orders": round(peak["high"]), "riders": total, "pickersByStore": pickers,
+            "rain": peak["rain"], "targetOnTime": p["staffing"]["targetOnTime"], "runs": out}
 
 
 @app.get("/api/runs")

@@ -38,7 +38,7 @@ def run(cfg: ScenarioConfig) -> dict:
         t0 = time.perf_counter()
         res = simulate(scen, pol, router, rain_router)
         decision_ms[pol] = round((time.perf_counter() - t0) * 1000 / max(1, len(scen.orders)), 2)
-        res["kpis"] = kpis(scen.orders, res, cfg.riders)
+        res["kpis"] = kpis(scen.orders, res, cfg.riders, sum(s["pickers"] for s in scen.stores))
         res["kpis"]["msPerOrder"] = decision_ms[pol]
         res["timeline"] = timeline(scen.orders, res)
         if router.mode == "osrm":

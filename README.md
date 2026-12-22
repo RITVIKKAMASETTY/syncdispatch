@@ -49,6 +49,10 @@ You can switch on three disruptions at checkout. Both systems face the same ones
 | Rider shortage | Brings in riders from other stores | 24.8 → **19.2 min** |
 | Stock-out | Moves stock between stores or offers a close substitute | 23.4 → **17.1 min** |
 
+## Plan tomorrow
+
+The **Plan tomorrow** page forecasts orders per store and hour from 12 weeks of (synthetic) history, with a weather switch. It then suggests riders and pickers for every hour, and checks the busiest hour in the simulator. On 2 held-back weeks, the forecast's error is 11.9 orders an hour, against 13.0 and 17.6 for two simple rules. [How it works and its limits](compare/README.md#plan-tomorrow)
+
 ## Run it
 
 **You need** Python 3.12+ and Node.js 22.12+, on macOS or Linux.

@@ -6,7 +6,7 @@ import statistics
 from .world import PER_KM, PICKER_PER_H, RIDER_PER_H, STORES
 
 
-def kpis(scen_orders: list[dict], res: dict, rider_count: int) -> dict:
+def kpis(scen_orders: list[dict], res: dict, rider_count: int, pickers: int | None = None) -> dict:
     by_id = {o["id"]: o for o in scen_orders}
     recs = res["orders"]
     delivered = [r for r in recs.values() if r["status"] == "DELIVERED"]
@@ -28,7 +28,8 @@ def kpis(scen_orders: list[dict], res: dict, rider_count: int) -> dict:
     rider_hours = rider_count * hours
     active_h = sum(x["activeMin"] for x in res["riders"]) / 60
     # Riders and pickers are paid for the whole run (start to last delivery), plus distance.
-    pickers = sum(s["pickers"] for s in STORES)
+    if pickers is None:
+        pickers = sum(s["pickers"] for s in STORES)
     total_cost = rider_hours * RIDER_PER_H + pickers * hours * PICKER_PER_H + res["totals"]["km"] * PER_KM
     per_rider = [x["deliveries"] for x in res["riders"]]
     store_load = {s["id"]: sum(1 for r in recs.values() if r["store_id"] == s["id"]) for s in STORES}

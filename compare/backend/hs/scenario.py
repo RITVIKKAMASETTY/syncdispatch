@@ -41,6 +41,8 @@ class ScenarioConfig:
     customer_order: dict | None = None   # {"items":[{"sku","qty"}], "lat", "lng"}
     local_rush: float = 0.0              # share of other orders placed around the customer's pin
     disruptions: list = field(default_factory=list)   # [{"type": "rain" | "riders" | "stockout", ...overrides}]
+    riders_by_store: dict | None = None  # {"S1": 5, ...}: riders based at each store; total must equal riders
+    pickers_by_store: dict | None = None # {"S1": 3, ...}: pickers on shift at each store (default: world.STORES)
 
     def to_dict(self) -> dict:
         return {k: getattr(self, k) for k in self.__dataclass_fields__}
@@ -150,10 +152,17 @@ def build_scenario(cfg: ScenarioConfig) -> Scenario:
         out.sort(key=lambda o: o["created_t"])
 
     inv = initial_inventory(cfg.seed)
-    riders = initial_riders(cfg.riders, cfg.seed)
+    if cfg.riders_by_store is not None:
+        if set(cfg.riders_by_store) - {s["id"] for s in STORES} or sum(cfg.riders_by_store.values()) != cfg.riders:
+            raise ValueError("riders_by_store must use known stores and add up to riders")
+    riders = initial_riders(cfg.riders, cfg.seed, cfg.riders_by_store)
     judge = next((o for o in out if o["judge"]), None)
+    stores = [dict(s) for s in STORES]
+    for s in stores:
+        if cfg.pickers_by_store and s["id"] in cfg.pickers_by_store:
+            s["pickers"] = max(1, int(cfg.pickers_by_store[s["id"]]))
     return Scenario(config=cfg, orders=out, inventory=inv, riders=riders, judge_order_id=judge_id,
-                    disruptions=_resolve(specs, judge, riders, inv))
+                    disruptions=_resolve(specs, judge, riders, inv), stores=stores)
 
 
 def _disruption_specs(cfg: ScenarioConfig) -> list[dict]:

@@ -155,11 +155,13 @@ def initial_inventory(seed: int) -> dict[str, dict[str, int]]:
     return inv
 
 
-def initial_riders(count: int, seed: int) -> list[dict]:
+def initial_riders(count: int, seed: int, by_store: dict[str, int] | None = None) -> list[dict]:
+    """Riders spread evenly over the stores, or `by_store` riders at each store (a staffing plan)."""
     rng = random.Random(seed * 104729 + 3)
+    homes = ([sid for sid, n in sorted(by_store.items()) for _ in range(n)] if by_store
+             else [STORES[i % len(STORES)]["id"] for i in range(count)])
     riders = []
-    for i in range(count):
-        home = STORES[i % len(STORES)]["id"]
+    for i, home in enumerate(homes):
         lat, lng = store_pos(home)
         riders.append({
             "id": f"R{i + 1:02d}", "home": home,

@@ -63,6 +63,13 @@ await p.waitForSelector("text=All metrics");
 await p.waitForTimeout(1000);
 await shot(p, "4-results");
 
+// plan tomorrow: forecast, accuracy and staffing render, and rain changes the forecast
+await p.goto(`${WEB}/plan`);
+await p.waitForSelector("text=Staff per hour");
+await p.getByRole("button", { name: "Rain all day" }).click();
+await p.waitForSelector("text=Rain hours expect more orders");
+await shot(p, "4b-plan");
+
 // two screens, synced
 const p2 = await page();
 await p.goto(`${WEB}/ops/${runId}`); await p.waitForSelector("text=Status overview");

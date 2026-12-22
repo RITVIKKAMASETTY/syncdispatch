@@ -79,6 +79,7 @@ export default function Landing() {
         </div>
         <div className="flex items-center gap-3">
           <Health />
+          <Link to="/plan" className="pill border border-line text-white/80 hover:border-white/40 hover:text-white">Plan tomorrow</Link>
           <Link to="/bill" className="pill border border-line text-white/80 hover:border-white/40 hover:text-white">For companies</Link>
           <Link to="/ops" className="pill border border-line text-white/80 hover:border-white/40 hover:text-white">Past runs</Link>
         </div>

@@ -81,7 +81,7 @@ class Env:
                 "state": "idle", "idle_since": 0.0, "busy_until": 0.0, "target": None,
                 "deliveries": 0, "active_s": 0.0, "cont_s": 0.0, "dist_km": 0.0, "trip_orders": [],
             }
-        self.pickers = {s["id"]: [0.0] * s["pickers"] for s in STORES}
+        self.pickers = {s["id"]: [0.0] * s["pickers"] for s in scen.stores}
         self.store_jobs: dict[str, list[tuple[float, str]]] = {s["id"]: [] for s in STORES}  # (packed_t, oid)
         self.pending: dict[str, list[str]] = {s["id"]: [] for s in STORES}
         self.awaiting_rider: dict[str, set[str]] = {s["id"]: set() for s in STORES}

@@ -1,0 +1,97 @@
+{
+  "targetOnTime": 85.0,
+  "sweep": {
+    "dry": [
+      {
+        "ordersPerHour": 40,
+        "riders": 13,
+        "onTime": 85.8,
+        "reachable": true
+      },
+      {
+        "ordersPerHour": 70,
+        "riders": 23,
+        "onTime": 86.7,
+        "reachable": true
+      },
+      {
+        "ordersPerHour": 100,
+        "riders": 31,
+        "onTime": 86.0,
+        "reachable": true
+      },
+      {
+        "ordersPerHour": 130,
+        "riders": 39,
+        "onTime": 85.1,
+        "reachable": true
+      },
+      {
+        "ordersPerHour": 160,
+        "riders": 47,
+        "onTime": 87.1,
+        "reachable": true
+      },
+      {
+        "ordersPerHour": 190,
+        "riders": 54,
+        "onTime": 85.1,
+        "reachable": true
+      }
+    ],
+    "rain": [
+      {
+        "ordersPerHour": 40,
+        "riders": 26,
+        "onTime": 87.5,
+        "reachable": true
+      },
+      {
+        "ordersPerHour": 70,
+        "riders": 47,
+        "onTime": 82.4,
+        "reachable": false
+      },
+      {
+        "ordersPerHour": 100,
+        "riders": 71,
+        "onTime": 85.0,
+        "reachable": true
+      },
+      {
+        "ordersPerHour": 130,
+        "riders": 86,
+        "onTime": 84.4,
+        "reachable": false
+      },
+      {
+        "ordersPerHour": 160,
+        "riders": 92,
+        "onTime": 83.1,
+        "reachable": false
+      },
+      {
+        "ordersPerHour": 190,
+        "riders": 110,
+        "onTime": 84.4,
+        "reachable": false
+      }
+    ]
+  },
+  "minRidersPerStore": 2,
+  "pickMinPerOrder": 2.97,
+  "pickerUtilisation": 0.75,
+  "storeShare": {
+    "S1": 0.222,
+    "S2": 0.481,
+    "S3": 0.297
+  },
+  "pickersInSweep": "enough that picking never limits riders",
+  "seeds": [
+    501,
+    502,
+    503
+  ],
+  "demand": "normal (even over the hour)",
+  "distribution": "clustered"
+}
