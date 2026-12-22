@@ -129,7 +129,7 @@ Open http://localhost:5180 and click **Demo order**. The script installs the fro
 
 | What | Command | Time |
 |---|---|---|
-| Unit tests (21; pass with OSRM and with `HS_OSRM_URL=""`) | `cd backend && ../../.venv/bin/python -m pytest -q` | 20 s |
+| Unit tests (26; pass with OSRM and with `HS_OSRM_URL=""`) | `cd backend && ../../.venv/bin/python -m pytest -q` | 20 s |
 | Browser smoke test (app running; main pages, guided stages, sync, disruptions; fails on any console error) | `cd frontend && node e2e/smoke.mjs` | 1 min |
 | Fleet results table | `python scripts/grid.py` (or `grid.py 30`) | 5 min |
 | What each step adds | `python scripts/ablation.py` | 1 min |
@@ -149,6 +149,7 @@ Run the measurement scripts at most 2–3 at a time: one local OSRM serves them 
 | `/ops/:runId` | **All orders**: two city maps with riders moving along real roads, live KPIs, stage mix, decision feed, orders table |
 | `/results/:runId` | KPI comparison, charts, all metrics, targets, CSV export, replay |
 | `/plan` | **Plan tomorrow**: orders per store and hour with a likely range, forecast accuracy, riders and pickers per hour, and a simulator check of the busiest hour |
+| `/plan/stock` | **Stock for tomorrow**: units of each item per store for 7–10 pm in the same shelf space, what each neighbourhood buys more of, items to move between stores, and a simulator check |
 | `/bill` | Pricing for companies: plans, monthly bill estimate, sample invoice and how it fits an existing system (proposed prices) |
 | `/ops` | Past runs (SQLite) |
 
@@ -296,6 +297,43 @@ How riders are split barely matters for HyperSpeed, which shares riders across s
 - **Even arrivals:** the sweep spreads orders evenly over the hour, and a sharper peak within the hour needs more riders. This is why the main demo uses 40 riders for 100 orders arriving in a peak, while the plan needs 31 for 100 orders spread evenly.
 - **Synthetic history:** the history is synthetic and regenerated each day, so the dates are always current. A real deployment would read the company's own order history.
 
+## Stock for tomorrow
+
+The **Stock** tab of `/plan` (`/plan/stock`, `backend/hs/stock.py`) suggests how many units of each item every store should hold for tomorrow's 7–10 pm rush. Each store keeps exactly the shelf space it has today.
+
+**Why it matters.** Neighbourhoods buy differently. In our data, Sadashivanagar buys more fresh food and household goods, Ulsoor more snacks and drinks, and Basavanagudi more dairy. These tastes are **synthetic**: we built them in (`TASTES` in `scenario.py`). The forecast isn't told them and learns them from each store's last 4 weeks of item sales.
+
+- **Without us ("same mix"):** every store gets the city-wide mix of items, scaled to its own shelf space. This is what a chain does without local data.
+- **Plan:** forecast each item's sales per store (each store's own mix × tomorrow's forecast orders from the Demand tab). Then give each unit of shelf space, one at a time, to the item most likely to sell it (a Poisson model). Every item keeps at least 2 units.
+- **Move today:** items that would run short in one store and are spare in another, as a short list of transfers.
+
+| Average error, units of one item at one store, 7–10 pm (last 14 days held back) | |
+|---|---|
+| Each store's own mix (ours) | 3.13 |
+| One list for every store | 4.44 |
+| Same as last week | 5.58 |
+
+Expected units customers want but can't get, all stores, 7–10 pm (Wednesday): **116 with the same mix, 55 with the plan**, in the same shelf space. With rain 5–10 pm it falls from 480 to 408 only, because Ulsoor expects about 1,220 units and holds 834. No mix fits that, so the page tells the store to plan an evening restock.
+
+**Check in simulator** runs tomorrow's 7–10 pm on the road network. Customers buy according to their nearest store's tastes. The run starts once with each stock and uses the same orders, riders and pickers:
+
+| 7–10 pm, Wednesday | Traditional, same mix | Traditional, plan | HyperSpeed, same mix | HyperSpeed, plan |
+|---|---|---|---|---|
+| **Dry** (359 orders, 46 riders): average delivery | 28.6 min | **19.6 min** | 12.7 min | 12.7 min |
+| On time | 69.9% | **75.8%** | 96.9% | 96.9% |
+| Orders sent to a farther store | 15.3% | **11.1%** | 3.1% | 3.1% |
+| Orders with every item | 99.7% | 100% | 100% | 100% |
+| **Rain 5–10 pm** (536 orders, 127 riders): average delivery | 27.7 min | **22.4 min** | 15.1 min | 15.1 min |
+| On time | 60.1% | 62.3% | 87.9% | 87.9% |
+| Orders with every item | 95.1% | 92.7% | 100% | 100% |
+
+What this shows:
+
+- **The plan helps a company's current system most.** When the nearest store lacks an item, Traditional sends the whole order to a store that has everything, so poor stock shows up as slower delivery. A better plan means fewer of those trips.
+- **In rain the result is mixed.** Ulsoor runs out whichever stock it starts with. With the plan, deliveries are faster but slightly fewer orders are complete. Placement can't replace a mid-evening restock.
+- **HyperSpeed barely changes,** because it restocks stores during the evening before items run out. The plan matters more to stores without that.
+- One simulated evening per case; another day would differ somewhat.
+
 ## Disruptions
 
 Checkout and **Simulate 100 orders** each have a disruption picker. Every disruption has a time window in minutes into the hour, and both systems face exactly the same one.
@@ -335,6 +373,7 @@ Limits: in rain, on-time stays low for both systems, because better dispatch can
 | `backend/hs/picking.py`, `routing.py`, `eta_model.py` | Picking walk, road times, ETA model |
 | `backend/hs/scenario.py`, `world.py` | Orders, riders, disruptions; stores, products and fixed assumptions |
 | `backend/hs/metrics.py` | How every KPI is calculated |
+| `backend/hs/forecast.py`, `stock.py` | Tomorrow's orders, staff and stock |
 | `backend/hs/api.py`, `live.py` | REST API and screen sync |
 | `frontend/src/pages/` | One file per screen |
 | `scripts/` | Scripts that reproduce the tables in this file |

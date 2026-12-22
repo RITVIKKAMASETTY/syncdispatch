@@ -22,6 +22,28 @@ DISRUPTION_DEFAULTS = {
 # Customer homes are drawn from 2,050 road-snapped points. In the clustered layout
 # most demand sits around Ulsoor/Shivajinagar, so its nearest store (S2) gets
 # overloaded while the other stores have spare capacity.
+# Local tastes (synthetic, off unless ScenarioConfig.local_tastes): how much more or less each store's
+# neighbourhood buys from a category than the city as a whole.
+#   Sadashivanagar: family homes - fresh food, dairy, household.  Ulsoor: offices and young renters -
+#   snacks, drinks, bakery.  Basavanagudi: older neighbourhood - dairy, fresh food, less on drinks.
+TASTES = {
+    "S1": {"Fruits & Vegetables": 1.5, "Dairy & Eggs": 1.3, "Bakery": 1.0, "Snacks": 0.7, "Beverages": 0.8, "Household": 1.2},
+    "S2": {"Fruits & Vegetables": 0.6, "Dairy & Eggs": 0.9, "Bakery": 1.2, "Snacks": 1.6, "Beverages": 1.6, "Household": 0.7},
+    "S3": {"Fruits & Vegetables": 1.3, "Dairy & Eggs": 1.5, "Bakery": 0.8, "Snacks": 0.9, "Beverages": 0.6, "Household": 1.1},
+}
+
+
+def basket_weights(store_id: str | None) -> list[float]:
+    """Item weights for a basket: popularity, times the local taste of the customer's nearest store."""
+    if store_id is None:
+        return [p["popularity"] for p in PRODUCTS]
+    return [p["popularity"] * TASTES[store_id][p["category"]] for p in PRODUCTS]
+
+
+def nearest_store(lat: float, lng: float) -> str:
+    return min(STORES, key=lambda st: haversine_km((lat, lng), (st["lat"], st["lng"])))["id"]
+
+
 HOTSPOTS = [((12.9750, 77.6080), 0.9), ((12.9640, 77.6250), 0.8), ((12.9450, 77.5950), 1.2)]
 HOTSPOT_WEIGHTS = [0.45, 0.35, 0.20]
 SERVICE_RADIUS_KM = 3.5
@@ -43,6 +65,8 @@ class ScenarioConfig:
     disruptions: list = field(default_factory=list)   # [{"type": "rain" | "riders" | "stockout", ...overrides}]
     riders_by_store: dict | None = None  # {"S1": 5, ...}: riders based at each store; total must equal riders
     pickers_by_store: dict | None = None # {"S1": 3, ...}: pickers on shift at each store (default: world.STORES)
+    local_tastes: bool = False           # baskets follow TASTES of the customer's nearest store
+    inventory: dict | None = None        # {"S1": {"FV01": 20, ...}, ...}: starting stock (default: initial_inventory)
 
     def to_dict(self) -> dict:
         return {k: getattr(self, k) for k in self.__dataclass_fields__}
@@ -88,10 +112,10 @@ def _location(rng: random.Random, distribution: str) -> tuple[float, float]:
     return rng.choice(_SERVICE_POINTS)
 
 
-def _basket(rng: random.Random) -> list[dict]:
+def _basket(rng: random.Random, weights: list[float] | None = None) -> list[dict]:
     n = rng.choices([1, 2, 3, 4, 5, 6], [8, 22, 28, 22, 13, 7])[0]
     skus: list[str] = []
-    weights = [p["popularity"] for p in PRODUCTS]
+    weights = weights or [p["popularity"] for p in PRODUCTS]
     while len(skus) < n:
         s = rng.choices(PRODUCTS, weights)[0]["sku"]
         if s not in skus:
@@ -123,10 +147,15 @@ def build_scenario(cfg: ScenarioConfig) -> Scenario:
             return rng.choices(_SERVICE_POINTS, rush_w)[0]
         return _location(rng, cfg.distribution)
 
+    taste = {st["id"]: basket_weights(st["id"]) for st in STORES} if cfg.local_tastes else None
+
+    def basket(lat, lng):
+        return _basket(rng, taste[nearest_store(lat, lng)] if taste else None)
+
     for _ in range(cfg.order_count):
         t = _arrival(rng, cfg.demand, window_s)
         lat, lng = place()
-        orders.append((t, lat, lng, _basket(rng)))
+        orders.append((t, lat, lng, basket(lat, lng)))
     specs = _disruption_specs(cfg)
     for d in specs:
         if d["type"] == "rain" and d["demand_boost"] > 0:
@@ -135,7 +164,7 @@ def build_scenario(cfg: ScenarioConfig) -> Scenario:
             for _ in range(round(cfg.order_count * d["demand_boost"] * span)):
                 t = rng.uniform(d["start_min"] * 60, d["end_min"] * 60)
                 lat, lng = place()
-                orders.append((t, lat, lng, _basket(rng)))
+                orders.append((t, lat, lng, basket(lat, lng)))
     orders.sort(key=lambda o: o[0])
     out = [_make_order(f"O{i + 1:04d}", *o, judge=False) for i, o in enumerate(orders)]
 
@@ -152,6 +181,10 @@ def build_scenario(cfg: ScenarioConfig) -> Scenario:
         out.sort(key=lambda o: o["created_t"])
 
     inv = initial_inventory(cfg.seed)
+    if cfg.inventory is not None:
+        if set(cfg.inventory) != set(inv) or any(set(cfg.inventory[s]) != set(inv[s]) for s in inv):
+            raise ValueError("inventory must give every product at every store")
+        inv = {s: {k: max(0, int(v)) for k, v in cfg.inventory[s].items()} for s in inv}
     if cfg.riders_by_store is not None:
         if set(cfg.riders_by_store) - {s["id"] for s in STORES} or sum(cfg.riders_by_store.values()) != cfg.riders:
             raise ValueError("riders_by_store must use known stores and add up to riders")

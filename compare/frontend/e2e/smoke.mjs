@@ -69,6 +69,11 @@ await p.waitForSelector("text=Staff per hour");
 await p.getByRole("button", { name: "Rain all day" }).click();
 await p.waitForSelector("text=Rain hours expect more orders");
 await shot(p, "4b-plan");
+await p.getByRole("link", { name: "Stock" }).click();
+await p.waitForSelector("text=Stock per item");
+await p.getByRole("button", { name: "Rain 5–10 pm" }).click();
+await p.waitForSelector("text=plan a restock delivery");
+await shot(p, "4c-stock");
 
 // two screens, synced
 const p2 = await page();

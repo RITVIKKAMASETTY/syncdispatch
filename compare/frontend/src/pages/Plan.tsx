@@ -4,6 +4,7 @@ import { Bar, CartesianGrid, ComposedChart, Legend, Line, ResponsiveContainer, T
 import { CloudRain, Download, FlaskConical, Loader2, TriangleAlert } from "lucide-react";
 import { api, type DayPlan, type PlanCheck } from "../api";
 import DarkNav from "../components/DarkNav";
+import PlanTabs from "../components/PlanTabs";
 import Loading from "../components/Loading";
 import { CountUp, Reveal } from "../lib/motion";
 
@@ -41,6 +42,7 @@ function PlanInner({ plan, rain, setRain, loading }: { plan: DayPlan; rain: stri
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 className="text-3xl">Plan tomorrow</h1>
+            <div className="my-2"><PlanTabs /></div>
             <p className="text-sm text-white/50">{plan.weekday}, {date} · forecast from {plan.historyDays / 7} weeks of order history · riders and pickers to cover it</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">

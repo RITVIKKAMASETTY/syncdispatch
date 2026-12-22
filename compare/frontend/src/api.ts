@@ -35,6 +35,16 @@ export interface PlanCheck {
   runs: { label: "plan" | "even"; runId: string; ridersByStore: Record<string, number>; kpis: { TRADITIONAL: Kpi; HYPERSPEED: Kpi } }[];
 }
 
+export interface StockItem { sku: string; name: string; emoji: string; category: string; demand: number; low: number; high: number; current: number; plan: number; shortNow: number; shortPlan: number }
+export interface StockPlan {
+  date: string; weekday: string; rain: string; window: number[]; shortNow: number; shortPlan: number;
+  stores: { id: string; name: string; orders: number; units: number; unitsWanted: number; shortNow: number; shortPlan: number; tastes: { category: string; vsCity: number }[]; items: StockItem[] }[];
+  moves: { sku: string; name: string; from: string; to: string; units: number }[];
+  accuracy: { testDays: number; unitMae: { model: number; oneList: number; sameAsLastWeek: number } };
+}
+type StockKpi = { completeOrderRate: number; stockoutItems: number; substitutions: number; onTimeRate: number; avgDeliveryMin: number; restocks: number; fartherStorePct: number; transfers: number };
+export interface StockCheck { orders: number; riders: number; rain: boolean; window: number[]; runs: { label: "current" | "plan"; runId: string; kpis: { TRADITIONAL: StockKpi; HYPERSPEED: StockKpi } }[] }
+
 export const api = {
   catalog: () => fetch("/api/catalog").then(j<Catalog>),
   health: () => fetch("/api/health").then(j<{ ok: boolean; routing: string; rainRouting: string; sync: string }>),
@@ -47,6 +57,9 @@ export const api = {
   planCheck: (rain: string) =>
     fetch("/api/plan/check", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rain }) }).then(j<PlanCheck>),
   planHistoryUrl: "/api/plan/history.csv",
+  stock: (rain: string) => fetch(`/api/stock?rain=${encodeURIComponent(rain)}`).then(j<StockPlan>),
+  stockCheck: (rain: string) =>
+    fetch("/api/stock/check", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rain }) }).then(j<StockCheck>),
 };
 
 const cache = new Map<string, Promise<Run>>();

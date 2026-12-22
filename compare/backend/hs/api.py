@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field
 from . import db
 from .live import hub
 from .runner import run
-from . import forecast
+from . import forecast, stock
 from .routing import RAIN_OSRM_URL, osrm_available, snap
 from .scenario import DEMAND_PATTERNS, DISRUPTION_DEFAULTS, DISRUPTION_TYPES, DISTRIBUTIONS, HOTSPOTS, SERVICE_RADIUS_KM, ScenarioConfig
 from .world import BBOX, CATEGORIES, PRODUCTS, SLA_MIN, STORES, haversine_km, initial_inventory
@@ -167,6 +167,50 @@ def plan_check(req: PlanCheck):
                              for pol in result["policies"]}})
     return {"hour": peak["hour"], "orders": round(peak["high"]), "riders": total, "pickersByStore": pickers,
             "rain": peak["rain"], "targetOnTime": p["staffing"]["targetOnTime"], "runs": out}
+
+
+@app.get("/api/stock")
+def get_stock(rain: str = "none"):
+    """Tomorrow's 7-10 pm demand per store and item, one-list stock against the local plan, and moves."""
+    try:
+        return stock.plan(rain)
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+
+
+@app.post("/api/stock/check")
+def stock_check(req: PlanCheck):
+    """Run tomorrow's 7-10 pm rush in the simulator (local tastes on) with the one-list stock and with
+    the plan: same orders, riders and pickers. Expected orders, riders and pickers from the day plan."""
+    try:
+        p = stock.plan(req.rain)
+        day = forecast.plan(req.rain)
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+    hours = [h for h in day["hours"] if h["hour"] in stock.WINDOW]
+    avg = lambda key, sid: round(sum(next(x for x in h["stores"] if x["store"] == sid)[key] for h in hours) / len(hours))
+    sids = [st["id"] for st in p["stores"]]
+    riders = {sid: avg("riders", sid) for sid in sids}
+    pickers = {sid: max(1, avg("pickers", sid)) for sid in sids}
+    rain = [{"type": "rain", "start_min": 0, "end_min": 60 * len(stock.WINDOW), "demand_boost": 0}] if any(h["rain"] for h in hours) else []
+    out = []
+    for label in ("current", "plan"):
+        cfg = ScenarioConfig(seed=stock.check_seed(forecast._today()), order_count=sum(s["orders"] for s in p["stores"]),
+                             window_min=60 * len(stock.WINDOW), riders=sum(riders.values()), demand="normal",
+                             distribution="clustered", disruptions=rain, riders_by_store=riders, pickers_by_store=pickers,
+                             local_tastes=True, inventory=stock.inventory(p, label))
+        result = run(cfg)
+        db.save_run(result)
+        keys = ("completeOrderRate", "stockoutItems", "substitutions", "onTimeRate", "avgDeliveryMin", "restocks")
+        kp = {}
+        for pol, res in result["policies"].items():
+            recs = [r for r in res["orders"].values() if "STORE_ASSIGNED" in r["stages"]]
+            farther = sum(1 for r in recs if r["stages"]["STORE_ASSIGNED"]["chosen"] != r["stages"]["STORE_ASSIGNED"]["nearest"])
+            kp[pol] = {**{k: res["kpis"][k] for k in keys}, "fartherStorePct": round(100 * farther / max(1, len(recs)), 1),
+                       "transfers": res["totals"].get("transfers", 0)}
+        out.append({"label": label, "runId": result["runId"], "kpis": kp})
+    return {"orders": sum(s["orders"] for s in p["stores"]), "riders": sum(riders.values()), "rain": bool(rain),
+            "window": stock.WINDOW, "runs": out}
 
 
 @app.get("/api/runs")
