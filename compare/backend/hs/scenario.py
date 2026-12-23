@@ -67,6 +67,10 @@ class ScenarioConfig:
     pickers_by_store: dict | None = None # {"S1": 3, ...}: pickers on shift at each store (default: world.STORES)
     local_tastes: bool = False           # baskets follow TASTES of the customer's nearest store
     inventory: dict | None = None        # {"S1": {"FV01": 20, ...}, ...}: starting stock (default: initial_inventory)
+    # the real world drifting away from what the system knows (used by the ETA learning demo):
+    # {"road_slowdown": 1.2, "door_extra_s": {"Z5": 180}}. Only actual rider travel changes; road-time
+    # estimates, dispatch and the ETA formula keep the old numbers, as they would in reality.
+    world_change: dict | None = None
 
     def to_dict(self) -> dict:
         return {k: getattr(self, k) for k in self.__dataclass_fields__}

@@ -38,35 +38,54 @@ def random_disruptions(rng: random.Random) -> list[dict]:
     return out
 
 
+def training_config(seed: int) -> ScenarioConfig:
+    """Random load and disruptions from the seed, so the model sees what the app can create."""
+    rng = random.Random(seed)
+    cfg = ScenarioConfig(seed=seed, demand=rng.choice(DEMANDS), distribution=rng.choice(DISTS),
+                         order_count=rng.choice([60, 100, 150]), riders=rng.choice([20, 30, 30, 40]))
+    cfg.disruptions = random_disruptions(rng)
+    if rng.random() < 0.3:   # neighbourhood rush around a random customer point, like checkout
+        lat, lng = rng.choice(_POINTS)
+        cfg.customer_order = {"items": [{"sku": "DY01", "qty": 1}], "lat": lat, "lng": lng}
+        cfg.local_rush = 0.5
+    return cfg
+
+
+def run_rows(seed: int, world_change: dict | None = None, cfg: ScenarioConfig | None = None) -> tuple[list, list, list, bool]:
+    """One simulated hour: ETA features at checkout and actual seconds to delivery for every
+    delivered HyperSpeed order."""
+    cfg = cfg or training_config(seed)
+    cfg.world_change = world_change
+    scen = build_scenario(cfg)
+    created = {o["id"]: o["created_t"] for o in scen.orders}
+    zone = {o["id"]: o["zone"] for o in scen.orders}
+    # same routing as the app: OSRM road times, and the rain network inside rain windows
+    router = Router(scenario_points(scen))
+    if rain_windows(scen):
+        rain = (Router(scenario_points(scen), url=RAIN_OSRM_URL, max_kmh=RAIN_MAX_KMH)
+                if router.mode == "osrm" and osrm_available(RAIN_OSRM_URL) else None)
+        router = WeatherRouter(router, rain, rain_windows(scen))
+    res = Env(scen, HYPERSPEED, router).run()
+    xs, ys, zones = [], [], []
+    for r in res["orders"].values():
+        if r["status"] != "DELIVERED" or "eta_feats" not in r:
+            continue
+        f = r["eta_feats"]
+        xs.append([f[k] for k in eta_model.FEATURES])
+        ys.append(r["delivered_t"] - created[r["id"]])
+        zones.append(zone[r["id"]])
+    return xs, ys, zones, bool(cfg.disruptions)
+
+
 def collect(seeds) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
-    xs, ys, base, dis = [], [], [], []
+    xs, ys, dis = [], [], []
     for seed in seeds:
-        rng = random.Random(seed)
-        cfg = ScenarioConfig(seed=seed, demand=rng.choice(DEMANDS), distribution=rng.choice(DISTS),
-                             order_count=rng.choice([60, 100, 150]), riders=rng.choice([20, 30, 30, 40]))
-        cfg.disruptions = random_disruptions(rng)
-        if rng.random() < 0.3:   # neighbourhood rush around a random customer point, like checkout
-            lat, lng = rng.choice(_POINTS)
-            cfg.customer_order = {"items": [{"sku": "DY01", "qty": 1}], "lat": lat, "lng": lng}
-            cfg.local_rush = 0.5
-        scen = build_scenario(cfg)
-        created = {o["id"]: o["created_t"] for o in scen.orders}
-        # same routing as the app: OSRM road times, and the rain network inside rain windows
-        router = Router(scenario_points(scen))
-        if rain_windows(scen):
-            rain = (Router(scenario_points(scen), url=RAIN_OSRM_URL, max_kmh=RAIN_MAX_KMH)
-                    if router.mode == "osrm" and osrm_available(RAIN_OSRM_URL) else None)
-            router = WeatherRouter(router, rain, rain_windows(scen))
-        res = Env(scen, HYPERSPEED, router).run()
-        for r in res["orders"].values():
-            if r["status"] != "DELIVERED" or "eta_feats" not in r:
-                continue
-            f = r["eta_feats"]
-            xs.append([f[k] for k in eta_model.FEATURES])
-            ys.append(r["delivered_t"] - created[r["id"]])
-            base.append(f["base_s"])
-            dis.append(bool(cfg.disruptions))
-    return np.array(xs), np.array(ys), np.array(base), np.array(dis)
+        x, y, _, d = run_rows(seed)
+        xs += x
+        ys += y
+        dis += [d] * len(y)
+    xs = np.array(xs)
+    return xs, np.array(ys), xs[:, eta_model.FEATURES.index("base_s")], np.array(dis)
 
 
 def main():

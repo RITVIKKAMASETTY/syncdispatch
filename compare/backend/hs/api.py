@@ -169,6 +169,17 @@ def plan_check(req: PlanCheck):
             "rain": peak["rain"], "targetOnTime": p["staffing"]["targetOnTime"], "runs": out}
 
 
+@app.get("/api/eta/learning")
+def eta_learning():
+    """Seven simulated weeks of the ETA model learning from deliveries (scripts/eta_learning.py)."""
+    import json
+    from .eta_model import MODEL_PATH
+    path = MODEL_PATH.parent / "eta_learning.json"
+    if not path.exists():
+        raise HTTPException(404, "Run scripts/eta_learning.py first")
+    return json.loads(path.read_text())
+
+
 @app.get("/api/stock")
 def get_stock(rain: str = "none"):
     """Tomorrow's 7-10 pm demand per store and item, one-list stock against the local plan, and moves."""

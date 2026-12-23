@@ -21,7 +21,7 @@ from .picking import pick_plan
 from .routing import Router, WeatherRouter
 from .scenario import Scenario
 from .world import (SUBSTITUTES, MAX_SPEED_KMH, HANDOFF_S, PER_KM, PICKER_PER_H, PICKUP_S, PRODUCT_BY_SKU, PRODUCTS, RIDER_PER_H, STORES,
-                    store_pos)
+                    store_pos, zone_of)
 
 TRADITIONAL = "TRADITIONAL"
 HYPERSPEED = "HYPERSPEED"
@@ -72,6 +72,7 @@ class Env:
         self.policy = policy
         self.hs = policy == HYPERSPEED
         self.seed = scen.config.seed
+        self.world_change = scen.config.world_change
         self.orders = {o["id"]: copy.deepcopy(o) for o in scen.orders}
         self.inv = copy.deepcopy(scen.inventory)
         self.riders = {}
@@ -542,8 +543,14 @@ class Env:
         return best
 
     def _leg_time(self, a, b, oid: str) -> float:
-        """Actual travel to a customer: expected time x that customer's variation, never above the speed cap."""
-        return max(self.router.time(a, b) * _noise(self.seed, oid), self.router.km(a, b) / self.router.max_kmh * 3600.0)
+        """Actual travel to a customer: expected time x that customer's variation, never above the speed cap.
+        A config.world_change makes the real trip slower than the map says (and adds time to reach the door)."""
+        t = max(self.router.time(a, b) * _noise(self.seed, oid), self.router.km(a, b) / self.router.max_kmh * 3600.0)
+        wc = self.world_change
+        if wc:
+            o = self.orders[oid]
+            t = t * wc.get("road_slowdown", 1.0) + wc.get("door_extra_s", {}).get(zone_of(o["lat"], o["lng"]), 0.0)
+        return t
 
     def plan_route_est(self, sid: str, oids: list[str]) -> dict:
         """Same as best_route but with expected (noise-free) travel; used for planning decisions."""

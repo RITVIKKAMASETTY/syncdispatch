@@ -129,7 +129,7 @@ Open http://localhost:5180 and click **Demo order**. The script installs the fro
 
 | What | Command | Time |
 |---|---|---|
-| Unit tests (26; pass with OSRM and with `HS_OSRM_URL=""`) | `cd backend && ../../.venv/bin/python -m pytest -q` | 20 s |
+| Unit tests (30; pass with OSRM and with `HS_OSRM_URL=""`) | `cd backend && ../../.venv/bin/python -m pytest -q` | 20 s |
 | Browser smoke test (app running; main pages, guided stages, sync, disruptions; fails on any console error) | `cd frontend && node e2e/smoke.mjs` | 1 min |
 | Fleet results table | `python scripts/grid.py` (or `grid.py 30`) | 5 min |
 | What each step adds | `python scripts/ablation.py` | 1 min |
@@ -137,6 +137,7 @@ Open http://localhost:5180 and click **Demo order**. The script installs the fro
 | Disruption table | `python scripts/disruptions.py rain,riders,stockout` | 3 min |
 | Your single order, 30 random pins | `python scripts/single_order.py [rain,riders,stockout]` | 3 min |
 | Retrain the ETA model | `cd backend && python -m hs.train_eta` | 4 min |
+| ETA learning replay, 49 days (writes `backend/models/eta_learning.json`; needs both OSRM servers) | `python scripts/eta_learning.py` | 2 min |
 
 Run the measurement scripts at most 2–3 at a time: one local OSRM serves them all.
 
@@ -149,6 +150,7 @@ Run the measurement scripts at most 2–3 at a time: one local OSRM serves them 
 | `/ops/:runId` | **All orders**: two city maps with riders moving along real roads, live KPIs, stage mix, decision feed, orders table |
 | `/results/:runId` | KPI comparison, charts, all metrics, targets, CSV export, replay |
 | `/plan` | **Plan tomorrow**: orders per store and hour with a likely range, forecast accuracy, riders and pickers per hour, and a simulator check of the busiest hour |
+| `/learn` | **ETA learning**: 7 simulated weeks where the city changes and the ETA model is retrained weekly from deliveries, with versions, a drift alarm and error by day |
 | `/plan/stock` | **Stock for tomorrow**: units of each item per store for 7–10 pm in the same shelf space, what each neighbourhood buys more of, items to move between stores, and a simulator check |
 | `/bill` | Pricing for companies: plans, monthly bill estimate, sample invoice and how it fits an existing system (proposed prices) |
 | `/ops` | Past runs (SQLite) |
@@ -334,6 +336,41 @@ What this shows:
 - **HyperSpeed barely changes,** because it restocks stores during the evening before items run out. The plan matters more to stores without that.
 - One simulated evening per case; another day would differ somewhat.
 
+## ETA learning
+
+`/learn` (`backend/hs/eta_learning.py`, `scripts/eta_learning.py`) shows the ETA model staying accurate as real deliveries come in.
+
+**The problem.** The ETA model was trained on simulated history before going live. Cities change: road works, new apartment towers, a new traffic pattern. The map and the ETA formula don't know about it, so a fixed model starts promising times it can't meet.
+
+**The loop.** Every delivered order gives one row: the 17 numbers the ETA used at checkout, and the time the order really took. Every 7 days:
+
+1. **Train a challenger.** Start from the live model and add trees fitted to what it got wrong over the last 4 weeks of deliveries (LightGBM boosting from the live model's predictions). A week-old delivery counts half as much as today's. This way it keeps what it knew and learns what changed.
+2. **Test it fairly.** Hold back the last 2 days, which neither model trained on. The challenger goes live only if its error there is at least 3% lower.
+3. **Watch for drift.** If ETAs are too early by more than 1.5 minutes on average over 3 days, raise an alarm.
+
+**The demo.** 49 simulated days on OSRM roads, one evening hour per day (normal or peak load, rain on some days), 6,302 orders. On day 8, the city changes in a way only the riders feel:
+- trips take 20% longer than the map says (road works);
+- reaching the door in zone Z6 around Ulsoor takes 3 more minutes (new gated towers).
+
+The same days are scored twice: once with the shipped model never retrained, once with the learning loop. This is fair, because the ETA only changes what the customer is shown and dispatch never reads it, so the deliveries are identical either way.
+
+| | Before the change | Last 2 weeks, never retrained | Last 2 weeks, learning |
+|---|---|---|---|
+| Average ETA error | 1.35 min | 3.32 min | **2.56 min** |
+| Orders 5+ min later than shown | | 18.4% | **8.5%** |
+| ETA too early, on average | about 0 | 2.61 min | **0.67 min** |
+| Error in zone Z6 (door change) | | 4.59 min | **2.97 min** |
+
+- The alarm fired on day 9, one day after the change.
+- 3 of 6 challengers went live (v2 on day 15, v4 on day 29, v6 on day 43); the others weren't better on the held-back days.
+
+**Limits**
+
+- The deliveries and the change are simulated, and we chose the change.
+- The error doesn't return to its old level. Slower roads also make the fleet busier, and a busier fleet is harder to predict.
+- The page shows a precomputed replay. A real deployment would run the same loop nightly on the company's delivery log and keep every model version, so rolling back is one switch.
+- The main demo keeps the shipped model (v1).
+
 ## Disruptions
 
 Checkout and **Simulate 100 orders** each have a disruption picker. Every disruption has a time window in minutes into the hour, and both systems face exactly the same one.
@@ -374,6 +411,7 @@ Limits: in rain, on-time stays low for both systems, because better dispatch can
 | `backend/hs/scenario.py`, `world.py` | Orders, riders, disruptions; stores, products and fixed assumptions |
 | `backend/hs/metrics.py` | How every KPI is calculated |
 | `backend/hs/forecast.py`, `stock.py` | Tomorrow's orders, staff and stock |
+| `backend/hs/train_eta.py`, `eta_learning.py` | Training the ETA model, and retraining it from deliveries |
 | `backend/hs/api.py`, `live.py` | REST API and screen sync |
 | `frontend/src/pages/` | One file per screen |
 | `scripts/` | Scripts that reproduce the tables in this file |

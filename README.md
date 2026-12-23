@@ -55,6 +55,10 @@ The **Plan tomorrow** page forecasts orders per store and hour from 12 weeks of 
 
 Its **Stock** tab suggests how many units of each item each store should hold for the evening rush, in the same shelf space, by learning what each neighbourhood buys more of. In one simulated dry evening, this cut expected missing items from 116 to 55. It also cut Traditional's average delivery from 28.6 to 19.6 minutes, because fewer orders had to go to a farther store. The neighbourhood tastes are synthetic. [Details](compare/README.md#stock-for-tomorrow)
 
+## ETA learning
+
+The **ETA learning** page shows the ETA model retraining itself from delivered orders. In 7 simulated weeks, the city changes on day 8: roads get slower and new apartment towers take longer to reach, and neither the map nor the formula knows. A drift alarm fires the next day. A new version is trained every week and goes live only if it beats the live one on 2 held-back days. Over the last 2 weeks, orders arriving 5+ minutes later than promised fall from 18.4% (never retrained) to 8.5%. [How it works and its limits](compare/README.md#eta-learning)
+
 ## Run it
 
 **You need** Python 3.12+ and Node.js 22.12+, on macOS or Linux.

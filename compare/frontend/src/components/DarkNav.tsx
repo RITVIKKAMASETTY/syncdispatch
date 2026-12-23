@@ -16,6 +16,7 @@ export default function DarkNav({ runId, right }: { runId?: string; right?: Reac
         {runId && <NavLink to={`/track/${runId}`} className={tab}>Track order</NavLink>}
         {runId && <NavLink to={`/results/${runId}`} className={tab}>Results</NavLink>}
         <NavLink to="/plan" className={tab}>Plan tomorrow</NavLink>
+        <NavLink to="/learn" className={tab}>ETA learning</NavLink>
         <NavLink to="/bill" className={tab}>Pricing</NavLink>
         <NavLink to="/ops" end className={tab}>Runs</NavLink>
       </nav>

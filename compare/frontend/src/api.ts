@@ -43,6 +43,14 @@ export interface StockPlan {
   accuracy: { testDays: number; unitMae: { model: number; oneList: number; sameAsLastWeek: number } };
 }
 type StockKpi = { completeOrderRate: number; stockoutItems: number; substitutions: number; onTimeRate: number; avgDeliveryMin: number; restocks: number; fartherStorePct: number; transfers: number };
+export interface LearnDay { day: number; week: number; changed: boolean; orders: number; frozenMae: number; learningMae: number; frozenLate: number; learningLate: number; frozenBias: number; learningBias: number; version: number; alarm: boolean; retrained: boolean }
+export interface LearnVersion { version: number; trainedOn: string; rows: number | null; afterDay: number | null; promoted: boolean; championMae: number | null; challengerMae: number | null; newTrees: number | null }
+export interface Learning {
+  changeText: string[]; changeDay: number; alarmDay: number | null; days: LearnDay[]; versions: LearnVersion[];
+  byZoneLast2Weeks: { zone: string; orders: number; frozenMae: number; learningMae: number }[];
+  summary: { before: { mae: number }; last2Weeks: { frozenMae: number; learningMae: number; frozenLate: number; learningLate: number; frozenBias: number; learningBias: number }; orders: number; promotions: number };
+  rules: { windowDays: number; halfLifeDays: number; holdoutDays: number; minGainPct: number; alarmMin: number; alarmDays: number; lateMin: number };
+}
 export interface StockCheck { orders: number; riders: number; rain: boolean; window: number[]; runs: { label: "current" | "plan"; runId: string; kpis: { TRADITIONAL: StockKpi; HYPERSPEED: StockKpi } }[] }
 
 export const api = {
@@ -57,6 +65,7 @@ export const api = {
   planCheck: (rain: string) =>
     fetch("/api/plan/check", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rain }) }).then(j<PlanCheck>),
   planHistoryUrl: "/api/plan/history.csv",
+  learning: () => fetch("/api/eta/learning").then(j<Learning>),
   stock: (rain: string) => fetch(`/api/stock?rain=${encodeURIComponent(rain)}`).then(j<StockPlan>),
   stockCheck: (rain: string) =>
     fetch("/api/stock/check", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rain }) }).then(j<StockCheck>),

@@ -75,6 +75,13 @@ await p.getByRole("button", { name: "Rain 5–10 pm" }).click();
 await p.waitForSelector("text=plan a restock delivery");
 await shot(p, "4c-stock");
 
+// ETA learning: precomputed weeks render and the metric switch works
+await p.goto(`${WEB}/learn`);
+await p.waitForSelector("text=Day by day");
+await p.getByRole("button", { name: "ETA too early by" }).click();
+await p.waitForSelector("text=the alarm watches this");
+await shot(p, "4d-learn");
+
 // two screens, synced
 const p2 = await page();
 await p.goto(`${WEB}/ops/${runId}`); await p.waitForSelector("text=Status overview");
