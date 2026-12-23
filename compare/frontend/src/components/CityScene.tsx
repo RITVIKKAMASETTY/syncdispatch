@@ -4,7 +4,7 @@ import { reducedMotion } from "../lib/motion";
 /**
  * Decorative 3D isometric city for the landing page, in plain CSS 3D (no WebGL):
  * three dark stores as extruded blocks, houses, roads, your pin, and two riders driving to it.
- * The violet (Traditional) rider comes from the nearest store the long way; the lime (HyperSpeed)
+ * The violet (Traditional) rider comes from the nearest store the long way; the cyan (HyperSpeed)
  * rider from a store with a free rider. Illustrative only: no numbers are shown.
  */
 const SIZE = 360;
@@ -26,8 +26,8 @@ function Box({ x, y, w, d, h, top, front, side, glow }: {
   );
 }
 
-const STORE = { top: "#c6f15a", front: "#7f9f33", side: "#a3c94a", glow: "rgba(198,241,90,.45)" };
-const HOUSE = { top: "#3a3a3a", front: "#1d1d1d", side: "#2a2a2a" };
+const STORE = { top: "#3be0ff", front: "#0e8fae", side: "#22c3e6", glow: "rgba(59,224,255,.45)" };
+const HOUSE = { top: "#2c3c5e", front: "#141f38", side: "#1d2a47" };
 const HOUSES: [number, number, number, number, number][] = [
   [150, 28, 24, 24, 18], [205, 36, 20, 30, 28], [300, 30, 28, 24, 22], [36, 140, 26, 22, 14], [150, 140, 32, 30, 32],
   [205, 186, 22, 22, 20], [150, 200, 22, 26, 12], [36, 200, 24, 26, 22], [36, 300, 26, 24, 16], [205, 300, 26, 26, 24],
@@ -51,19 +51,19 @@ export default function CityScene() {
 
   return (
     <div className="scene relative grid h-[440px] place-items-center select-none" onPointerMove={move} onPointerLeave={leave} aria-hidden>
-      <div className="pointer-events-none absolute inset-x-10 bottom-6 h-24 rounded-[50%] bg-lime/10 blur-3xl" />
+      <div className="pointer-events-none absolute inset-x-10 bottom-6 h-24 rounded-[50%] bg-hs/10 blur-3xl" />
       <div ref={tilt} className="scene-tilt">
         <div className="scene-float">
           <div className="plane" style={{ width: SIZE, height: SIZE }}>
             <svg width={SIZE} height={SIZE} style={{ left: 0, top: 0 }}>
               {[100, 260].map((v) => (
-                <g key={v} stroke="#262626" strokeWidth={16} strokeLinecap="round">
+                <g key={v} stroke="#22304d" strokeWidth={16} strokeLinecap="round">
                   <line x1={v} y1={14} x2={v} y2={SIZE - 14} /><line x1={14} y1={v} x2={SIZE - 14} y2={v} />
                 </g>
               ))}
-              <line x1={318} y1={260} x2={318} y2={318} stroke="#262626" strokeWidth={12} strokeLinecap="round" />
+              <line x1={318} y1={260} x2={318} y2={318} stroke="#22304d" strokeWidth={12} strokeLinecap="round" />
               <path d={TRAD} fill="none" stroke="#7b5cff" strokeWidth={3} strokeLinecap="round" className="route-dash" opacity={0.85} />
-              <path d={HS} fill="none" stroke="#c6f15a" strokeWidth={3} strokeLinecap="round" className="route-dash" />
+              <path d={HS} fill="none" stroke="#3be0ff" strokeWidth={3} strokeLinecap="round" className="route-dash" />
             </svg>
             {HOUSES.map(([x, y, w, d, h], i) => <Box key={i} x={x} y={y} w={w} d={d} h={h} {...HOUSE} />)}
             <Box x={40} y={36} w={46} h={46} d={46} {...STORE} />
@@ -78,16 +78,16 @@ export default function CityScene() {
               <b style={{ background: "#7b5cff", boxShadow: "0 0 14px #7b5cff" }} />
             </div>
             <div className="rider" style={{ offsetPath: `path("${HS}")`, "--dur": "4.2s" } as CSSProperties}>
-              <b style={{ background: "#c6f15a", boxShadow: "0 0 16px #c6f15a" }} />
+              <b style={{ background: "#3be0ff", boxShadow: "0 0 16px #3be0ff" }} />
             </div>
           </div>
         </div>
       </div>
       <div className="pointer-events-none absolute bottom-0 left-1/2 flex -translate-x-1/2 gap-2 text-xs whitespace-nowrap">
         <span className="flex items-center gap-1.5 rounded-full border border-line bg-black/70 px-3 py-1.5 text-white/80 backdrop-blur">
-          <span className="h-2.5 w-2.5 rounded-full bg-violet" /> Traditional rider</span>
+          <span className="h-2.5 w-2.5 rounded-full bg-tr" /> Traditional rider</span>
         <span className="flex items-center gap-1.5 rounded-full border border-line bg-black/70 px-3 py-1.5 text-white/80 backdrop-blur">
-          <span className="h-2.5 w-2.5 rounded-full bg-lime" /> HyperSpeed rider</span>
+          <span className="h-2.5 w-2.5 rounded-full bg-hs" /> HyperSpeed rider</span>
         <span className="flex items-center gap-1.5 rounded-full border border-line bg-black/70 px-3 py-1.5 text-white/80 backdrop-blur">
           <span className="h-2.5 w-2.5 rounded-full bg-[#ff5d8f]" /> You</span>
       </div>

@@ -6,7 +6,7 @@ import DarkNav from "../components/DarkNav";
 import Loading from "../components/Loading";
 import { CountUp, Reveal } from "../lib/motion";
 
-const HS = "#c6f15a", TR = "#a996ff";
+const HS = "#3be0ff", TR = "#a996ff";
 const METRICS = {
   mae: { label: "Average error", unit: "min", frozen: "frozenMae", learning: "learningMae", note: "How far the ETA shown was from the real delivery time, in minutes, averaged over the day's orders." },
   late: { label: "Late by 5+ min", unit: "%", frozen: "frozenLate", learning: "learningLate", note: "Share of orders that arrived more than 5 minutes after the ETA the customer was shown." },
@@ -42,8 +42,8 @@ function Inner({ d }: { d: Learning }) {
           </p>
         </div>
 
-        <div className="rounded-[22px] border border-violet-soft/40 bg-violet-soft/10 p-4 text-sm">
-          <p className="mb-1 font-semibold text-violet-soft">On day {d.changeDay}, the city changes, and the map and the ETA formula don't know:</p>
+        <div className="rounded-[22px] border border-tr-soft/40 bg-tr-soft/10 p-4 text-sm">
+          <p className="mb-1 font-semibold text-tr-soft">On day {d.changeDay}, the city changes, and the map and the ETA formula don't know:</p>
           <ul className="list-disc pl-5 text-white/75">{d.changeText.map((t) => <li key={t}>{t}</li>)}</ul>
         </div>
 
@@ -68,7 +68,7 @@ function Inner({ d }: { d: Learning }) {
           <div className="h-72">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={rows}>
-                <CartesianGrid stroke="#262626" vertical={false} />
+                <CartesianGrid stroke="#22304d" vertical={false} />
                 <XAxis dataKey="day" stroke="#666" fontSize={12} />
                 <YAxis stroke="#666" fontSize={12} unit={m.unit === "%" ? "%" : ""} />
                 <Tooltip contentStyle={{ background: "#111", border: "1px solid #333" }} labelFormatter={(v) => `Day ${v}`}
@@ -103,9 +103,9 @@ function Inner({ d }: { d: Learning }) {
                     <tr key={v.version} className="border-t border-line">
                       <td className="py-1.5 font-semibold">v{v.version}</td>
                       <td className="text-white/70">{v.trainedOn}{v.rows ? ` · ${v.rows.toLocaleString("en-IN")} orders` : ""}</td>
-                      <td>{v.championMae != null ? <>live ±{v.championMae} → <span className={v.promoted ? "text-lime" : ""}>new ±{v.challengerMae}</span></> : "—"}</td>
+                      <td>{v.championMae != null ? <>live ±{v.championMae} → <span className={v.promoted ? "text-hs" : ""}>new ±{v.challengerMae}</span></> : "—"}</td>
                       <td>{v.promoted
-                        ? <span className="inline-flex items-center gap-1 text-lime"><Check size={14} /> {v.afterDay ? `from day ${v.afterDay + 1}` : "at launch"}</span>
+                        ? <span className="inline-flex items-center gap-1 text-hs"><Check size={14} /> {v.afterDay ? `from day ${v.afterDay + 1}` : "at launch"}</span>
                         : <span className="inline-flex items-center gap-1 text-white/45"><X size={14} /> not better enough</span>}</td>
                     </tr>
                   ))}
@@ -121,7 +121,7 @@ function Inner({ d }: { d: Learning }) {
               {d.byZoneLast2Weeks.map((z) => (
                 <div key={z.zone} className="mb-2 flex items-center justify-between gap-2 text-sm">
                   <span className="text-white/70">{z.zone} <span className="text-white/40">({z.orders} orders)</span></span>
-                  <span className="num"><span className="text-violet-soft">±{z.frozenMae}</span> → <span className="font-semibold text-lime">±{z.learningMae}</span></span>
+                  <span className="num"><span className="text-tr-soft">±{z.frozenMae}</span> → <span className="font-semibold text-hs">±{z.learningMae}</span></span>
                 </div>
               ))}
             </div>
@@ -155,7 +155,7 @@ function Stat({ label, value, note, good, ...fmt }: { label: string; value: numb
   return (
     <div className="card p-5">
       <p className="text-sm text-white/60">{label}</p>
-      <p className={`num mt-2 text-3xl font-semibold ${good ? "text-lime" : ""}`}><CountUp value={value} duration={900} {...fmt} /></p>
+      <p className={`num mt-2 text-3xl font-semibold ${good ? "text-hs" : ""}`}><CountUp value={value} duration={900} {...fmt} /></p>
       <p className="mt-1 text-xs text-white/45">{note}</p>
     </div>
   );

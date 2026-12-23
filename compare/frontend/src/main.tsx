@@ -13,7 +13,7 @@ const TITLES: [RegExp, string][] = [
 // Each page loads its own code on first visit (maps and charts are only fetched where used).
 const page = (load: () => Promise<{ default: React.ComponentType }>) => async () => ({ Component: (await load()).default });
 
-/** Every page fades in; a thin lime bar runs along the top while the next page's code loads. */
+/** Every page fades in; a thin accent bar runs along the top while the next page's code loads. */
 function Root() {
   const { pathname } = useLocation();
   const loading = useNavigation().state !== "idle";

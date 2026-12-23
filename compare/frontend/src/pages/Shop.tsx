@@ -31,17 +31,17 @@ export default function Shop() {
   return (
     <div className="min-h-full bg-cream">
       <header className="sticky top-0 z-[1000] border-b border-neutral-200 bg-white/90 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl items-center gap-4 px-6 py-3">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-6">
           <Link to="/" className="flex items-center gap-2">
-            <span className="grid h-9 w-9 place-items-center rounded-full bg-black text-lime"><Zap size={18} fill="#c6f15a" /></span>
+            <span className="grid h-9 w-9 place-items-center rounded-full bg-black text-hs"><Zap size={18} fill="#3be0ff" /></span>
             <span className="text-lg font-semibold">HyperSpeed</span>
           </Link>
           <div className="hidden items-center gap-1.5 rounded-full bg-neutral-100 px-3 py-1.5 text-sm md:flex">
             <MapPin size={15} className="text-pink-500" />
             <span className="font-medium">{location ? `${location.lat.toFixed(4)}, ${location.lng.toFixed(4)}` : "Set location at checkout"}</span>
           </div>
-          <span className="rounded-full bg-lime/40 px-3 py-1 text-xs font-semibold text-neutral-800">Delivery in ~{cat?.slaMin ?? 20} min</span>
-          <div className="relative ml-auto flex-1 md:max-w-md">
+          <span className="rounded-full bg-hs/40 px-3 py-1 text-xs font-semibold text-neutral-800">Delivery in ~{cat?.slaMin ?? 20} min</span>
+          <div className="relative order-last w-full md:order-none md:ml-auto md:w-auto md:max-w-md md:flex-1">
             <Search size={16} className="absolute top-1/2 left-3 -translate-y-1/2 text-neutral-400" />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search milk, bread, chips…"
               className="w-full rounded-full border border-neutral-200 bg-neutral-50 py-2 pr-4 pl-9 text-sm outline-none focus:border-neutral-400" />
@@ -51,7 +51,7 @@ export default function Shop() {
           </button>
           <button onClick={() => setOpen(true)} className="relative flex items-center gap-2 rounded-full bg-black px-4 py-2 text-sm font-semibold text-white">
             <ShoppingCart size={16} /> Cart
-            {count > 0 && <span key={count} className="bump grid h-5 min-w-5 place-items-center rounded-full bg-lime px-1 text-xs text-black">{count}</span>}
+            {count > 0 && <span key={count} className="bump grid h-5 min-w-5 place-items-center rounded-full bg-hs px-1 text-xs text-black">{count}</span>}
           </button>
         </div>
       </header>
@@ -60,11 +60,11 @@ export default function Shop() {
         <div className="relative mb-6 overflow-hidden rounded-[26px] bg-black p-8 text-white">
           {/* speed lines */}
           <div className="speed-lines pointer-events-none absolute inset-y-0 right-0 w-1/2" />
-          <div className="pointer-events-none absolute -top-24 right-24 h-64 w-64 rounded-full bg-lime/20 blur-3xl" />
+          <div className="pointer-events-none absolute -top-24 right-24 h-64 w-64 rounded-full bg-hs/20 blur-3xl" />
           <p className="relative text-sm text-white/60">Evening essentials</p>
-          <h1 className="relative mt-1 text-3xl font-semibold">Groceries at your door. <span className="text-lime">Then see how it got there.</span></h1>
+          <h1 className="relative mt-1 text-3xl font-semibold">Groceries at your door. <span className="text-hs">Then see how it got there.</span></h1>
           <p className="relative mt-2 max-w-2xl text-white/60">After checkout you can follow your order through all 7 stages in both systems, side by side.</p>
-          <button onClick={demo} className="btn-depth shine relative mt-4 inline-flex items-center gap-2 rounded-full bg-lime px-5 py-2 text-sm font-semibold text-black">
+          <button onClick={demo} className="btn-depth shine relative mt-4 inline-flex items-center gap-2 rounded-full bg-hs px-5 py-2 text-sm font-semibold text-black">
             Demo order: 4 items, pin in the evening rush
           </button>
         </div>
@@ -82,7 +82,7 @@ export default function Shop() {
               const n = items[p.sku] ?? 0;
               return (
                 <div key={p.sku} className="rise" style={{ "--d": `${Math.min(i, 18) * 28}ms` } as React.CSSProperties}>
-                <Tilt className={`card-light flex h-full flex-col p-3 ${n ? "ring-2 ring-lime" : ""}`} max={9} scale={1.03}>
+                <Tilt className={`card-light flex h-full flex-col p-3 ${n ? "ring-2 ring-hs" : ""}`} max={9} scale={1.03}>
                   <div className="pop mb-3 grid aspect-square place-items-center rounded-2xl bg-gradient-to-b from-neutral-50 to-neutral-100 text-5xl">
                     <span className="drop-shadow-[0_10px_8px_rgba(0,0,0,.18)]">{p.emoji}</span>
                   </div>

@@ -6,7 +6,7 @@ import { stageAt } from "../lib/sim";
 /** Where an order's minutes went, split at the stage timestamps the engine records. */
 const SEGMENTS: { key: string; label: string; color: string; span: (r: OrderRecord, created: number) => [number | undefined, number | undefined] }[] = [
   { key: "queue", label: "Waiting for a picker", color: "#f59e0b", span: (r, c) => [c, r.stages.PICKING?.start] },
-  { key: "pick", label: "Picking & packing", color: "#38bdf8", span: (r) => [r.stages.PICKING?.start, r.stage_t.PACKED] },
+  { key: "pick", label: "Picking & packing", color: "#34d399", span: (r) => [r.stages.PICKING?.start, r.stage_t.PACKED] },
   { key: "rider", label: "Waiting for a rider", color: "#ef4444", span: (r) => [r.stage_t.PACKED, r.stage_t.RIDER_ASSIGNED] },
   { key: "pickup", label: "Rider to store & pickup", color: "#a78bfa", span: (r) => [r.stage_t.RIDER_ASSIGNED, r.stages.OUT_FOR_DELIVERY?.depart] },
   { key: "road", label: "On the road", color: "#22c55e", span: (r) => [r.stages.OUT_FOR_DELIVERY?.depart, r.delivered_t ?? undefined] },

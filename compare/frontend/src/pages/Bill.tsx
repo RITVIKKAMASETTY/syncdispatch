@@ -48,7 +48,7 @@ export default function Bill() {
 
         <section className="mt-10 grid gap-4 md:grid-cols-3 print:hidden">
           {PLANS.map((p, i) => (
-            <div key={p.name} className={`rounded-[24px] p-6 ${i === 1 ? "bg-lime text-black" : "card"}`}>
+            <div key={p.name} className={`rounded-[24px] p-6 ${i === 1 ? "bg-hs text-black" : "card"}`}>
               <h2 className="text-lg font-semibold">{p.name}</h2>
               <p className="mt-3 text-4xl font-semibold">{p.price}</p>
               <p className={`text-sm ${i === 1 ? "text-black/70" : "text-white/60"}`}>{p.unit}</p>
@@ -68,7 +68,7 @@ export default function Bill() {
               <Row k="Delivery cost you save" v={rs(saved)} />
               <Row k="HyperSpeed fee, before GST" v={`−${rs(fee)}`} />
               <div className="flex flex-wrap items-baseline justify-between gap-x-4 border-t border-line pt-4">
-                <dt className="font-semibold">You keep each month</dt><dd className="text-4xl font-semibold text-lime">{rs(saved - fee)}</dd>
+                <dt className="font-semibold">You keep each month</dt><dd className="text-4xl font-semibold text-hs">{rs(saved - fee)}</dd>
               </div>
             </dl>
             <p className="mt-4 text-sm text-white/55">
@@ -104,13 +104,13 @@ export default function Bill() {
           <ol className="mt-5 grid gap-6 md:grid-cols-3">
             {STEPS.map(([t, d], i) => (
               <li key={t} className="border-t border-line pt-4">
-                <p className="font-semibold"><span className="text-lime">{i + 1}.</span> {t}</p>
+                <p className="font-semibold"><span className="text-hs">{i + 1}.</span> {t}</p>
                 <p className="mt-1 text-sm text-white/65">{d}</p>
               </li>
             ))}
           </ol>
           <p className="mt-4 text-sm text-white/55">This connection is planned for the pilot. Today's demo runs on simulated orders.</p>
-          <button onClick={demo} className="btn-depth mt-8 inline-flex items-center gap-2 rounded-full bg-lime px-6 py-3 font-semibold text-black">See it on a demo order <ArrowRight size={18} /></button>
+          <button onClick={demo} className="btn-depth mt-8 inline-flex items-center gap-2 rounded-full bg-hs px-6 py-3 font-semibold text-black">See it on a demo order <ArrowRight size={18} /></button>
         </section>
       </main>
     </div>
@@ -121,7 +121,7 @@ function Slider({ label, value, min, max, step, onChange }: { label: string; val
   return (
     <label className="mt-6 block">
       <span className="flex items-baseline justify-between"><span className="text-white/70">{label}</span><span className="num text-xl font-semibold">{num(value)}</span></span>
-      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(+e.target.value)} className="mt-2 w-full accent-lime" />
+      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(+e.target.value)} className="mt-2 w-full accent-hs" />
     </label>
   );
 }

@@ -115,7 +115,7 @@ Open http://localhost:5180 and click **Demo order**. The script installs the fro
 
 | Part | Port |
 |---|---|
-| Web app (React, Vite, Tailwind, Leaflet) | 5180 |
+| Web app (React, Vite, Tailwind, MapLibre GL, Leaflet) | 5180 |
 | API (FastAPI, SQLite) | 8100 |
 | OSRM road routing, dry / rain (Docker) | 5121 / 5122 |
 | Redis, for screen sync (Docker) | 6391 |
@@ -147,7 +147,7 @@ Run the measurement scripts at most 2–3 at a time: one local OSRM serves them 
 |---|---|
 | `/shop`, `/shop/checkout` | Catalogue, search, cart, map pin (moved to the nearest road), **Place order**, **Simulate 100 orders** |
 | `/track/:runId` | **Your order**: two 7-stage progress rows, live ETA, "Where your order's time went" (per-step minutes for both systems), "The city around your order", and per-stage visuals with a "Why" line. Includes store choice on road routes, the picking floor plan, the batch trip, the whole fleet at the moment of rider assignment (usable, other-store or busy), and the live road route. Guided: stays on each stage until **Next**, then animates to the next one (see "Your single order"). |
-| `/ops/:runId` | **All orders**: two city maps with riders moving along real roads, live KPIs, stage mix, decision feed, orders table |
+| `/ops/:runId` | **All orders**: two 3D city maps (store towers grow with the orders inside; **Your order** flies down to street level, where OpenStreetMap buildings stand in 3D) with riders moving along real roads, live KPIs, stage mix, decision feed, orders table. A **2D map** switch uses the flat map, and it is the default where the browser has no WebGL |
 | `/results/:runId` | KPI comparison, charts, all metrics, targets, CSV export, replay |
 | `/plan` | **Plan tomorrow**: orders per store and hour with a likely range, forecast accuracy, riders and pickers per hour, and a simulator check of the busiest hour |
 | `/learn` | **ETA learning**: 7 simulated weeks where the city changes and the ETA model is retrained weekly from deliveries, with versions, a drift alarm and error by day |
@@ -418,7 +418,7 @@ Limits: in rain, on-time stays low for both systems, because better dispatch can
 
 ## Assumptions and limits
 
-- **Map:** central Bengaluru road network from OpenStreetMap (ODbL). Stores and 2,050 customer points are road-snapped points from the main project's map step. Customers, baskets and stock are synthetic.
+- **Map:** central Bengaluru road network from OpenStreetMap (ODbL). The 3D map's tiles and buildings come from OpenFreeMap over the internet; without a connection, use the 2D map. Stores and 2,050 customer points are road-snapped points from the main project's map step. Customers, baskets and stock are synthetic.
 - **Travel:** OSRM two-wheeler free-flow time × 1.3 evening traffic, with seeded per-customer variation that is identical in both systems. Hard cap of 28 km/h.
 - **Cost:** riders ₹110/h and pickers ₹90/h for the whole run, plus ₹3.5/km.
 - **On-time:** the denominator is all orders, so cancellations count as not on time.

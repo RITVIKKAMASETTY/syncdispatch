@@ -37,7 +37,7 @@ HyperSpeed makes these decisions together, and replans riders and shared trips e
 
 Both systems get the same orders, stock, riders and roads. Traditional is a simple baseline, not a copy of any real company's system. [Where its rules come from](compare/README.md#is-the-comparison-fair)
 
-![Dashboard with both systems running side by side on city maps](docs/images/dashboard.png)
+![Dashboard with both systems running side by side on 3D maps of Bengaluru: store towers grow with their queues, rider routes glow](docs/images/dashboard.png)
 
 ## When things go wrong
 
@@ -87,7 +87,7 @@ Open **http://localhost:5180**, click **Demo order**, then **Place order**. Pres
 
 ![Result card comparing both deliveries of the same order](docs/images/result.png)
 
-*One example order. The gain differs from order to order, and Traditional sometimes wins.*
+*One example order (31.5 min sooner, a busy pin). The gain differs from order to order, and Traditional sometimes wins: over 30 random pins HyperSpeed was faster for 27 and slower for 3, with a median gain of 13.6 min.*
 
 ### Real road times (optional)
 
@@ -108,7 +108,7 @@ HyperSpeed is meant to sit beside a company's current system: their app sends or
 
 ## Built with
 
-- **Frontend:** React, TypeScript, Vite, Tailwind CSS, Leaflet, Recharts
+- **Frontend:** React, TypeScript, Vite, Tailwind CSS, MapLibre GL (3D map; OpenFreeMap tiles, no key), Leaflet (2D map), Recharts
 - **Backend:** Python, FastAPI, SQLite
 - **Optimisation and ML:** SciPy (Hungarian algorithm), LightGBM
 - **Roads and sync:** OSRM with OpenStreetMap data, Redis
@@ -122,4 +122,4 @@ HyperSpeed is meant to sit beside a company's current system: their app sends or
 | `map/`, `scripts/` | Road data build and project commands |
 | `docs/` | Architecture, assumptions, pilot plan and licences |
 
-Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (ODbL).
+Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors (ODbL). 3D map tiles from [OpenFreeMap](https://openfreemap.org).

@@ -54,7 +54,7 @@ function Inner({ plan, rain, setRain, loading }: { plan: Plan; rain: string; set
         <div className="grid gap-3 md:grid-cols-3">
           <div className="card p-5 md:col-span-1">
             <p className="text-sm text-white/60">Items customers want but can't get, expected</p>
-            <p className="num mt-2 text-3xl font-semibold"><span className="text-violet-soft">{Math.round(plan.shortNow)}</span> <span className="text-base text-white/40">→</span> <span className="text-lime"><CountUp value={Math.round(plan.shortPlan)} duration={900} /></span></p>
+            <p className="num mt-2 text-3xl font-semibold"><span className="text-tr-soft">{Math.round(plan.shortNow)}</span> <span className="text-base text-white/40">→</span> <span className="text-hs"><CountUp value={Math.round(plan.shortPlan)} duration={900} /></span></p>
             <p className="mt-1 text-xs text-white/45">same mix at every store → stocked for each neighbourhood, 7–10 pm, all stores</p>
           </div>
           <div className="card p-5 md:col-span-2">
@@ -62,8 +62,8 @@ function Inner({ plan, rain, setRain, loading }: { plan: Plan; rain: string; set
             <p className="mb-3 text-xs text-white/45">Last {plan.accuracy.testDays} days held back. Average error in units of one item at one store, 7–10 pm:</p>
             <div className="grid gap-2 sm:grid-cols-3">
               {([["Each store's own mix", acc.model, true], ["One list for every store", acc.oneList, false], ["Same as last week", acc.sameAsLastWeek, false]] as const).map(([k, v, ours]) => (
-                <div key={k} className={`rounded-xl px-3 py-2 ${ours ? "bg-lime/10" : "bg-white/5"}`}>
-                  <p className={`text-xs ${ours ? "text-lime" : "text-white/60"}`}>{k}</p>
+                <div key={k} className={`rounded-xl px-3 py-2 ${ours ? "bg-hs/10" : "bg-white/5"}`}>
+                  <p className={`text-xs ${ours ? "text-hs" : "text-white/60"}`}>{k}</p>
                   <p className="num text-xl font-semibold">±{v}</p>
                 </div>
               ))}
@@ -104,7 +104,7 @@ function Inner({ plan, rain, setRain, loading }: { plan: Plan; rain: string; set
                         <td>{Math.round(i.demand)} <span className="text-white/40">({i.low}–{i.high})</span></td>
                         <td className={risk ? "text-amber-300" : ""}>{i.current}</td>
                         <td className="font-semibold">{i.plan}</td>
-                        <td className={d > 0 ? "text-lime" : "text-white/50"}>{d > 0 ? `+${d}` : d}</td>
+                        <td className={d > 0 ? "text-hs" : "text-white/50"}>{d > 0 ? `+${d}` : d}</td>
                       </tr>
                     );
                   })}
@@ -124,7 +124,7 @@ function Inner({ plan, rain, setRain, loading }: { plan: Plan; rain: string; set
                   <div key={t.category} className="mb-2 flex items-center gap-2 text-sm">
                     <span className="w-40 shrink-0 text-white/70">{t.category}</span>
                     <div className="relative h-2 flex-1 rounded-full bg-white/5">
-                      <div className={`absolute top-0 h-2 rounded-full ${pct >= 0 ? "left-1/2 bg-lime" : "right-1/2 bg-violet-soft"}`} style={{ width: `${Math.min(50, Math.abs(pct) / 2)}%` }} />
+                      <div className={`absolute top-0 h-2 rounded-full ${pct >= 0 ? "left-1/2 bg-hs" : "right-1/2 bg-tr-soft"}`} style={{ width: `${Math.min(50, Math.abs(pct) / 2)}%` }} />
                       <div className="absolute top-[-3px] left-1/2 h-3.5 w-px bg-white/30" />
                     </div>
                     <span className="num w-12 text-right">{pct > 0 ? "+" : ""}{pct}%</span>
@@ -139,7 +139,7 @@ function Inner({ plan, rain, setRain, loading }: { plan: Plan; rain: string; set
                 <ul className="space-y-1.5 text-sm">
                   {plan.moves.slice(0, 8).map((m) => (
                     <li key={m.sku + m.from + m.to} className="flex items-center gap-2">
-                      <span className="num w-8 text-right font-semibold text-lime">{m.units}</span>
+                      <span className="num w-8 text-right font-semibold text-hs">{m.units}</span>
                       <span className="flex-1">{m.name}</span>
                       <span className="flex items-center gap-1 text-xs text-white/55">{name[m.from]} <ArrowRight size={12} /> {name[m.to]}</span>
                     </li>
@@ -185,7 +185,7 @@ function Check({ rain, date }: { rain: string; date: string }) {
           <p className="text-lg">Check in the simulator</p>
           <p className="text-sm text-white/55">Runs tomorrow's 7–10 pm rush on the road network with each neighbourhood's tastes: once with the same mix at every store, once with the plan. Same orders, riders and pickers.</p>
         </div>
-        <button onClick={go} disabled={busy} className="btn-depth inline-flex items-center gap-2 rounded-full bg-lime px-5 py-2.5 font-semibold text-black disabled:opacity-70">
+        <button onClick={go} disabled={busy} className="btn-depth inline-flex items-center gap-2 rounded-full bg-hs px-5 py-2.5 font-semibold text-black disabled:opacity-70">
           {busy ? <Loader2 size={17} className="animate-spin" /> : <FlaskConical size={17} />} {busy ? "Simulating… (about a minute)" : res ? "Run again" : "Check in simulator"}
         </button>
       </div>
@@ -204,7 +204,7 @@ function Check({ rain, date }: { rain: string; date: string }) {
                 const cell = (pol: "TRADITIONAL" | "HYPERSPEED") => {
                   const a = cur.kpis[pol][k], b = pl.kpis[pol][k];
                   const better = lower ? b < a : b > a;
-                  return [<td key="a">{f(a)}</td>, <td key="b" className={a === b ? "" : better ? "font-semibold text-lime" : "text-amber-300"}>{f(b)}</td>];
+                  return [<td key="a">{f(a)}</td>, <td key="b" className={a === b ? "" : better ? "font-semibold text-hs" : "text-amber-300"}>{f(b)}</td>];
                 };
                 return <tr key={k} className="border-t border-line"><td className="py-1.5 text-white/70">{label}</td>{cell("TRADITIONAL")}{cell("HYPERSPEED")}</tr>;
               })}

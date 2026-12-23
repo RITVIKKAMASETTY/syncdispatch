@@ -8,8 +8,8 @@ export default function PlaybackBar({ pb, dark = true, onNext, speeds = [1, 5, 1
   const base = dark ? "bg-panel2 text-white border-line" : "bg-white text-neutral-900 border-neutral-200";
   const pct = ((pb.t - pb.start) / Math.max(1, pb.end - pb.start)) * 100;
   return (
-    <div className={`flex items-center gap-3 rounded-full border px-3 py-2 ${base}`}>
-      <button className="grid h-9 w-9 place-items-center rounded-full bg-lime text-black" onClick={() => {
+    <div className={`flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[22px] border px-3 py-2 sm:flex-nowrap sm:rounded-full ${base}`}>
+      <button className="grid h-9 w-9 place-items-center rounded-full bg-hs text-black" onClick={() => {
         if (!pb.playing && pb.t >= pb.end) pb.seek(pb.start);
         pb.setPlaying(!pb.playing);
       }} title={pb.playing ? "Pause" : "Play"}>
@@ -25,10 +25,10 @@ export default function PlaybackBar({ pb, dark = true, onNext, speeds = [1, 5, 1
       </button>
       <span className="num w-[70px] text-sm font-semibold">{clock(pb.t)}</span>
       <input type="range" min={pb.start} max={pb.end} step={1} value={pb.t} onChange={(e) => pb.seek(+e.target.value)}
-        className="h-1 flex-1 accent-[#c6f15a]" style={{ background: `linear-gradient(90deg,#c6f15a ${pct}%,#444 ${pct}%)` }} />
+        className="h-1 min-w-[120px] flex-1 accent-[#3be0ff]" style={{ background: `linear-gradient(90deg,#3be0ff ${pct}%,#444 ${pct}%)` }} />
       {pb.toggleSync && (
         <button onClick={pb.toggleSync} title="Share one clock with every screen open on this run (WebSocket + Redis)"
-          className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ${pb.sync ? "bg-lime text-black" : "border border-current/20 opacity-70 hover:opacity-100"}`}>
+          className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ${pb.sync ? "bg-hs text-black" : "border border-current/20 opacity-70 hover:opacity-100"}`}>
           <MonitorSmartphone size={14} /> {pb.sync ? `Synced · ${pb.viewers} screen${pb.viewers === 1 ? "" : "s"}` : "Sync screens"}
         </button>
       )}

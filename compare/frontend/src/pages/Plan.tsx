@@ -8,7 +8,7 @@ import PlanTabs from "../components/PlanTabs";
 import Loading from "../components/Loading";
 import { CountUp, Reveal } from "../lib/motion";
 
-const HS = "#c6f15a", TR = "#a996ff";
+const HS = "#3be0ff", TR = "#a996ff";
 const RAIN_LABEL: Record<string, string> = { none: "No rain", evening: "Rain 5–10 pm", "all day": "Rain all day" };
 const hh = (h: number) => `${String(h).padStart(2, "0")}:00`;
 
@@ -76,7 +76,7 @@ function PlanInner({ plan, rain, setRain, loading }: { plan: DayPlan; rain: stri
             <div className="h-72">
               <ResponsiveContainer>
                 <ComposedChart data={data} barGap={-14}>
-                  <CartesianGrid stroke="#262626" vertical={false} />
+                  <CartesianGrid stroke="#22304d" vertical={false} />
                   <XAxis dataKey="hour" stroke="#666" interval={1} fontSize={12} />
                   <YAxis stroke="#666" />
                   <Tooltip contentStyle={{ background: "#111", border: "1px solid #333" }} cursor={{ fill: "#ffffff08" }}
@@ -97,8 +97,8 @@ function PlanInner({ plan, rain, setRain, loading }: { plan: DayPlan; rain: stri
               const max = Math.max(acc.model, acc.fourWeekAverage, acc.sameAsLastWeek);
               return (
                 <div key={k} className="mb-3">
-                  <div className="flex justify-between text-sm"><span className={ours ? "text-lime" : "text-white/70"}>{k}</span><span className="num">±{v}</span></div>
-                  <div className="mt-1 h-2 rounded-full bg-white/5"><div className={`h-2 rounded-full ${ours ? "bg-lime" : "bg-white/30"}`} style={{ width: `${(v / max) * 100}%` }} /></div>
+                  <div className="flex justify-between text-sm"><span className={ours ? "text-hs" : "text-white/70"}>{k}</span><span className="num">±{v}</span></div>
+                  <div className="mt-1 h-2 rounded-full bg-white/5"><div className={`h-2 rounded-full ${ours ? "bg-hs" : "bg-white/30"}`} style={{ width: `${(v / max) * 100}%` }} /></div>
                 </div>
               );
             })}
@@ -134,11 +134,11 @@ function PlanInner({ plan, rain, setRain, loading }: { plan: DayPlan; rain: stri
             </thead>
             <tbody>
               {plan.hours.map((h) => (
-                <tr key={h.hour} className={`border-t border-line ${h.hour === plan.peakHour ? "bg-lime/10" : ""}`}>
+                <tr key={h.hour} className={`border-t border-line ${h.hour === plan.peakHour ? "bg-hs/10" : ""}`}>
                   <td className="py-1.5">{hh(h.hour)} {h.rain && <CloudRain size={13} className="inline text-sky-300" />} {h.note !== "ok" && <TriangleAlert size={13} className="inline text-amber-300" />}</td>
                   <td>{Math.round(h.orders)} <span className="text-white/40">({Math.round(h.stores.reduce((a, s) => a + s.low, 0))}–{Math.round(h.high)})</span></td>
                   {h.stores.map((s) => <td key={s.store}>{s.riders} · {s.pickers}</td>)}
-                  <td className="font-semibold text-lime">{h.riders}</td><td className="font-semibold">{h.pickers}</td>
+                  <td className="font-semibold text-hs">{h.riders}</td><td className="font-semibold">{h.pickers}</td>
                 </tr>
               ))}
             </tbody>
@@ -185,7 +185,7 @@ function Check({ plan, rain }: { plan: DayPlan; rain: string }) {
           <p className="text-lg">Check the plan in the simulator</p>
           <p className="text-sm text-white/55">Runs tomorrow's busiest hour on the road network at the high end of the forecast, with the planned riders and pickers. For comparison, it also runs the same number of riders spread evenly over the stores.</p>
         </div>
-        <button onClick={go} disabled={busy} className="btn-depth inline-flex items-center gap-2 rounded-full bg-lime px-5 py-2.5 font-semibold text-black disabled:opacity-70">
+        <button onClick={go} disabled={busy} className="btn-depth inline-flex items-center gap-2 rounded-full bg-hs px-5 py-2.5 font-semibold text-black disabled:opacity-70">
           {busy ? <Loader2 size={17} className="animate-spin" /> : <FlaskConical size={17} />} {busy ? "Simulating… (about a minute)" : res ? "Run again" : "Check in simulator"}
         </button>
       </div>
@@ -201,9 +201,9 @@ function Check({ plan, rain }: { plan: DayPlan; rain: string }) {
                 return (
                   <tr key={r.label} className="border-t border-line">
                     <td className="py-2"><b className="text-white">{r.label === "plan" ? "Plan" : "Even split"}</b> <span className="text-white/50">{Object.entries(r.ridersByStore).map(([k, v]) => `${name[k]} ${v}`).join(" · ")}</span></td>
-                    <td className={h.onTimeRate >= res.targetOnTime ? "text-lime" : "text-amber-300"}>{h.onTimeRate}%</td>
+                    <td className={h.onTimeRate >= res.targetOnTime ? "text-hs" : "text-amber-300"}>{h.onTimeRate}%</td>
                     <td>{h.avgDeliveryMin} min</td>
-                    <td className={t.onTimeRate >= res.targetOnTime ? "text-lime" : "text-amber-300"}>{t.onTimeRate}%</td>
+                    <td className={t.onTimeRate >= res.targetOnTime ? "text-hs" : "text-amber-300"}>{t.onTimeRate}%</td>
                     <td>{t.avgDeliveryMin} min</td>
                     <td className="text-right"><Link to={`/results/${r.runId}`} className="underline">Results</Link> · <Link to={`/ops/${r.runId}`} className="underline">Watch</Link></td>
                   </tr>

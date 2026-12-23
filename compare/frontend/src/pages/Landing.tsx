@@ -32,8 +32,8 @@ function Health() {
     : ok ? `Live road network${h.rainRouting === "osrm-rain" ? " + rain roads" : ""} · sync: ${h.sync}`
       : "Straight-line travel: start Docker for real roads";
   return (
-    <span title="Backend status (GET /api/health)" className={`fade-up hidden items-center gap-1.5 rounded-full border px-3 py-1 text-xs md:flex ${ok ? "border-lime/30 text-lime" : "border-amber-400/40 text-amber-300"}`}>
-      <span className={`h-1.5 w-1.5 rounded-full ${ok ? "bg-lime" : "bg-amber-400"}`} />{text}
+    <span title="Backend status (GET /api/health)" className={`fade-up hidden items-center gap-1.5 rounded-full border px-3 py-1 text-xs md:flex ${ok ? "border-hs/30 text-hs" : "border-amber-400/40 text-amber-300"}`}>
+      <span className={`h-1.5 w-1.5 rounded-full ${ok ? "bg-hs" : "bg-amber-400"}`} />{text}
     </span>
   );
 }
@@ -51,9 +51,9 @@ function Measured() {
           <Tilt key={m.label} className="card p-5" max={8}>
             <p className="text-sm text-white/60">{m.label}</p>
             <p className="num pop mt-2 flex items-baseline gap-2 text-3xl font-semibold">
-              <span className="text-xl font-medium whitespace-nowrap text-violet-soft">{m.unit === "" ? "₹" : ""}{inView ? <CountUp value={m.a} decimals={m.dec} duration={1200} /> : 0}<small className="text-sm">{m.unit}</small></span>
+              <span className="text-xl font-medium whitespace-nowrap text-tr-soft">{m.unit === "" ? "₹" : ""}{inView ? <CountUp value={m.a} decimals={m.dec} duration={1200} /> : 0}<small className="text-sm">{m.unit}</small></span>
               <span className="text-base text-white/40">→</span>
-              <span className="whitespace-nowrap text-lime">{m.unit === "" ? "₹" : ""}{inView ? <CountUp value={m.b} decimals={m.dec} duration={1500} /> : 0}<small className="text-lg">{m.unit}</small></span>
+              <span className="whitespace-nowrap text-hs">{m.unit === "" ? "₹" : ""}{inView ? <CountUp value={m.b} decimals={m.dec} duration={1500} /> : 0}<small className="text-lg">{m.unit}</small></span>
             </p>
             <p className="mt-1 text-xs text-white/45">Traditional → HyperSpeed · {m.note}</p>
           </Tilt>
@@ -69,8 +69,8 @@ export default function Landing() {
   return (
     <div className="dark-app relative min-h-full overflow-hidden">
       {/* soft light behind the hero */}
-      <div className="pointer-events-none absolute -top-40 right-[-10%] h-[620px] w-[620px] rounded-full bg-lime/10 blur-[120px]" />
-      <div className="pointer-events-none absolute top-60 left-[-15%] h-[480px] w-[480px] rounded-full bg-violet/10 blur-[120px]" />
+      <div className="pointer-events-none absolute -top-40 right-[-10%] h-[620px] w-[620px] rounded-full bg-hs/10 blur-[120px]" />
+      <div className="pointer-events-none absolute top-60 left-[-15%] h-[480px] w-[480px] rounded-full bg-tr/10 blur-[120px]" />
 
       <header className="relative flex items-center justify-between px-8 py-5">
         <div className="flex items-center gap-2.5">
@@ -89,25 +89,25 @@ export default function Landing() {
         <div className="grid items-center gap-6 lg:grid-cols-[1fr_1.05fr]">
           <section>
             <p className="rise mb-4 inline-flex items-center gap-2 rounded-full border border-line bg-white/[.03] px-3 py-1 text-xs text-white/70">
-              <span className="relative h-2 w-2 rounded-full bg-lime"><span className="pulse absolute inset-0 rounded-full text-lime/60" /></span>
+              <span className="relative h-2 w-2 rounded-full bg-hs"><span className="pulse absolute inset-0 rounded-full text-hs/60" /></span>
               Quick-commerce simulation · Bengaluru road network · 3 dark stores · 40 riders
             </p>
             <h1 className="text-5xl leading-[1.05] font-semibold tracking-tight">
               <span className="rise block" style={delay(60)}>Place an order.</span>
               <span className="rise block" style={delay(140)}>Watch two systems deliver it.</span>
-              <span className="rise block bg-gradient-to-r from-lime to-[#e9ffb0] bg-clip-text pb-1 text-transparent" style={delay(220)}>See what changes.</span>
+              <span className="rise block bg-gradient-to-r from-hs to-[#c9f6ff] bg-clip-text pb-1 text-transparent" style={delay(220)}>See what changes.</span>
             </h1>
             <p className="rise mt-6 max-w-xl text-lg text-white/65" style={delay(300)}>
-              Your order runs through a <b className="text-violet-soft">Traditional</b> setup (nearest store, first free rider, one trip per order)
-              and through <b className="text-lime">HyperSpeed</b> (stock- and queue-aware store choice, shortest picking walk, safe batching,
+              Your order runs through a <b className="text-tr-soft">Traditional</b> setup (nearest store, first free rider, one trip per order)
+              and through <b className="text-hs">HyperSpeed</b> (stock- and queue-aware store choice, shortest picking walk, safe batching,
               joint rider assignment, learned ETA). Same city, same orders, same seed: every number is measured by the simulator.
             </p>
             <div className="rise mt-8 flex flex-wrap gap-3" style={delay(380)}>
-              <Link to="/shop" className="btn-depth shine group inline-flex items-center gap-2 rounded-full bg-lime px-5 py-3 font-semibold text-black">
+              <Link to="/shop" className="btn-depth shine group inline-flex items-center gap-2 rounded-full bg-hs px-5 py-3 font-semibold text-black">
                 <ShoppingBasket size={18} /> Start shopping <ArrowRight size={18} className="transition-transform group-hover:translate-x-1" />
               </Link>
               <button onClick={demo} title="Fills a 4-item basket and a pin inside the evening rush near Ulsoor, then opens checkout"
-                className="inline-flex items-center gap-2 rounded-full border border-lime/40 px-5 py-3 font-semibold text-lime transition hover:border-lime hover:bg-lime/10">
+                className="inline-flex items-center gap-2 rounded-full border border-hs/40 px-5 py-3 font-semibold text-hs transition hover:border-hs hover:bg-hs/10">
                 <PlayCircle size={18} /> Demo order
               </button>
             </div>
@@ -128,10 +128,10 @@ export default function Landing() {
           {FEATURES.map((c, i) => (
             <Reveal key={c.t} delay={i * 90} className="h-full">
               <Tilt className="card h-full p-5" max={10}>
-                <div className="pop mb-4 grid h-11 w-11 place-items-center rounded-2xl bg-panel2 text-lime shadow-[0_0_24px_-6px_rgba(198,241,90,.5)]">{c.icon}</div>
+                <div className="pop mb-4 grid h-11 w-11 place-items-center rounded-2xl bg-panel2 text-hs shadow-[0_0_24px_-6px_rgba(59,224,255,.5)]">{c.icon}</div>
                 <p className="pop-sm font-semibold">{c.t}</p>
-                <p className="mt-3 text-sm text-violet-soft"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-violet" />{c.a}</p>
-                <p className="mt-1.5 text-sm text-lime"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-lime" />{c.b}</p>
+                <p className="mt-3 text-sm text-tr-soft"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-tr" />{c.a}</p>
+                <p className="mt-1.5 text-sm text-hs"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-hs" />{c.b}</p>
               </Tilt>
             </Reveal>
           ))}

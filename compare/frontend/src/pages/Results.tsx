@@ -10,7 +10,7 @@ import DarkNav from "../components/DarkNav";
 import type { Run } from "../types";
 import { CountUp, Reveal, Tilt, useInView } from "../lib/motion";
 
-const TR = "#7b5cff", HS = "#c6f15a";
+const TR = "#7b5cff", HS = "#3be0ff";
 
 const HINTS: Record<string, string> = {
   "Average delivery": "order placed → bag at the door, all orders, Traditional → HyperSpeed",
@@ -131,7 +131,7 @@ function ResultsInner({ run }: { run: Run }) {
       <DarkNav runId={run.runId} right={
         <div className="flex gap-2">
           <a href={api.csvUrl(run.runId)} className="pill flex items-center gap-1.5 border border-line"><Download size={15} /> CSV</a>
-          <Link to={`/ops/${run.runId}`} className="pill flex items-center gap-1.5 bg-lime text-black"><PlayCircle size={15} /> Replay</Link>
+          <Link to={`/ops/${run.runId}`} className="pill flex items-center gap-1.5 bg-hs text-black"><PlayCircle size={15} /> Replay</Link>
         </div>} />
       <main className="space-y-4 px-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
@@ -141,7 +141,7 @@ function ResultsInner({ run }: { run: Run }) {
           </div>
           <div className="flex gap-2">
             {targets.map(([l, ok], i) => (
-              <span key={l} style={{ "--d": `${300 + i * 110}ms` } as React.CSSProperties} className={`rise flex items-center gap-1 rounded-full px-3 py-1 text-xs ${ok ? "bg-lime/15 text-lime" : "bg-white/5 text-white/50"}`}>
+              <span key={l} style={{ "--d": `${300 + i * 110}ms` } as React.CSSProperties} className={`rise flex items-center gap-1 rounded-full px-3 py-1 text-xs ${ok ? "bg-hs/15 text-hs" : "bg-white/5 text-white/50"}`}>
                 {ok ? <Check size={13} /> : <X size={13} />}{l}
               </span>
             ))}
@@ -157,7 +157,7 @@ function ResultsInner({ run }: { run: Run }) {
                 <CountUp value={a} decimals={dec} prefix={pre} suffix={suf} duration={1100} /> → <CountUp value={b} decimals={dec} prefix={pre} suffix={suf} duration={1300} />
               </p>
               <p className="mt-0.5 text-[11px] opacity-50">{HINTS[title]}</p>
-              <p className={`pop-sm mt-1 text-sm font-semibold ${pct !== null && pct >= 0 ? (i === 0 ? "text-green-700" : "text-lime") : "text-red-400"}`}>
+              <p className={`pop-sm mt-1 text-sm font-semibold ${pct !== null && pct >= 0 ? (i === 0 ? "text-green-700" : "text-hs") : "text-red-400"}`}>
                 {pct === null ? "—" : <>{pct >= 0 ? "" : "−"}<CountUp value={Math.abs(pct)} decimals={1} duration={1300} />% {pct >= 0 ? word : "worse"}</>}
               </p>
             </Tilt>
@@ -170,7 +170,7 @@ function ResultsInner({ run }: { run: Run }) {
         <div className="grid gap-4 xl:grid-cols-2">
           <Chart title="Orders delivered over time" how="Running total of delivered orders, minute by minute. The higher line is ahead: at any minute, it has already handed over more bags." takeaway={take.delivered}>
             <LineChart data={timeline}>
-              <CartesianGrid stroke="#262626" vertical={false} />
+              <CartesianGrid stroke="#22304d" vertical={false} />
               <XAxis dataKey="min" stroke="#666" tickFormatter={(v) => `${v}m`} />
               <YAxis stroke="#666" />
               <Tooltip contentStyle={{ background: "#111", border: "1px solid #333" }} labelFormatter={(v) => `minute ${v}`} />
@@ -181,7 +181,7 @@ function ResultsInner({ run }: { run: Run }) {
           </Chart>
           <Chart title="Late orders over time (cumulative)" how="Running total of orders that missed the 20-minute promise. Flatter and lower is better; a steep climb means the system is falling behind the rush." takeaway={take.breaches}>
             <LineChart data={timeline}>
-              <CartesianGrid stroke="#262626" vertical={false} />
+              <CartesianGrid stroke="#22304d" vertical={false} />
               <XAxis dataKey="min" stroke="#666" tickFormatter={(v) => `${v}m`} />
               <YAxis stroke="#666" />
               <Tooltip contentStyle={{ background: "#111", border: "1px solid #333" }} labelFormatter={(v) => `minute ${v}`} />
@@ -192,7 +192,7 @@ function ResultsInner({ run }: { run: Run }) {
           </Chart>
           <Chart title="How long orders took" how="Each pair of bars counts orders by delivery time (minutes). Bars bunched to the left mean fast deliveries; bars on the right are customers who waited too long." takeaway={take.distribution}>
             <BarChart data={distribution}>
-              <CartesianGrid stroke="#262626" vertical={false} />
+              <CartesianGrid stroke="#22304d" vertical={false} />
               <XAxis dataKey="bucket" stroke="#666" /><YAxis stroke="#666" />
               <Tooltip contentStyle={{ background: "#111", border: "1px solid #333" }} cursor={{ fill: "#ffffff08" }} />
               <Legend />
@@ -201,7 +201,7 @@ function ResultsInner({ run }: { run: Run }) {
           </Chart>
           <Chart title="Orders sent to each store" how="How many orders each dark store packed. Traditional always uses the nearest store, so the store in the busy area gets swamped; HyperSpeed shifts some orders to stores with spare pickers and stock." takeaway={take.stores}>
             <BarChart data={storeLoad}>
-              <CartesianGrid stroke="#262626" vertical={false} />
+              <CartesianGrid stroke="#22304d" vertical={false} />
               <XAxis dataKey="store" stroke="#666" /><YAxis stroke="#666" />
               <Tooltip contentStyle={{ background: "#111", border: "1px solid #333" }} cursor={{ fill: "#ffffff08" }} />
               <Legend />
@@ -210,7 +210,7 @@ function ResultsInner({ run }: { run: Run }) {
           </Chart>
           <Chart title="Trips per rider (busiest first)" how="One bar per rider, sorted from busiest to least busy. A steep left edge and a long zero tail mean a few riders were overloaded while others stood idle at quiet stores." takeaway={take.riders}>
             <BarChart data={riderBars}>
-              <CartesianGrid stroke="#262626" vertical={false} />
+              <CartesianGrid stroke="#22304d" vertical={false} />
               <XAxis dataKey="rank" stroke="#666" /><YAxis stroke="#666" />
               <Tooltip contentStyle={{ background: "#111", border: "1px solid #333" }} cursor={{ fill: "#ffffff08" }} />
               <Legend />
@@ -229,7 +229,7 @@ function ResultsInner({ run }: { run: Run }) {
                     <tr key={k} className="border-t border-line transition-colors hover:bg-white/[.03]">
                       <td className="py-1.5 text-white/70">{label}</td>
                       <td className="num text-[#a996ff]">{f(t[k])}</td>
-                      <td className={`num ${better ? "text-lime" : h[k] === t[k] ? "" : "text-white/60"}`}>{f(h[k])}{extra}</td>
+                      <td className={`num ${better ? "text-hs" : h[k] === t[k] ? "" : "text-white/60"}`}>{f(h[k])}{extra}</td>
                     </tr>
                   );
                 })}
@@ -258,7 +258,7 @@ function Chart({ title, how, takeaway, children }: { title: string; how: string;
       <p className="text-lg">{title}</p>
       <p className="mb-3 text-xs text-white/50"><b className="text-white/70">How to read: </b>{how}</p>
       <div className="h-60">{inView && <ResponsiveContainer>{children}</ResponsiveContainer>}</div>
-      <p className={`mt-3 rounded-xl bg-lime/10 px-3 py-2 text-sm text-lime ${inView ? "fade-up" : "opacity-0"}`} style={{ animationDelay: "600ms" }}>{takeaway}</p>
+      <p className={`mt-3 rounded-xl bg-hs/10 px-3 py-2 text-sm text-hs ${inView ? "fade-up" : "opacity-0"}`} style={{ animationDelay: "600ms" }}>{takeaway}</p>
     </div>
   );
 }

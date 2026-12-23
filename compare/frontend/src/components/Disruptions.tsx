@@ -131,9 +131,9 @@ export function DisruptionImpact({ run }: { run: Run }) {
               <p className="mt-1 text-xs text-white/60">{d.detail}</p>
               <table className="mt-3 w-full text-xs">
                 <thead className="text-left text-white/40"><tr><th className="py-1 font-normal" /><th className="font-normal">Traditional</th><th className="font-normal">HyperSpeed</th></tr></thead>
-                <tbody>{rows.map(([l, a, b]) => <tr key={l} className="border-t border-line"><td className="py-1 text-white/60">{l}</td><td className="num text-[#a996ff]">{a}</td><td className="num text-lime">{b}</td></tr>)}</tbody>
+                <tbody>{rows.map(([l, a, b]) => <tr key={l} className="border-t border-line"><td className="py-1 text-white/60">{l}</td><td className="num text-[#a996ff]">{a}</td><td className="num text-hs">{b}</td></tr>)}</tbody>
               </table>
-              <p className="mt-3 rounded-xl bg-lime/10 px-3 py-2 text-xs text-lime">
+              <p className="mt-3 rounded-xl bg-hs/10 px-3 py-2 text-xs text-hs">
                 {gain >= 0.05 ? `${gain.toFixed(1)} min faster with HyperSpeed. ` : gain <= -0.05 ? `Traditional ${(-gain).toFixed(1)} min faster here. ` : ""}{reactions}
               </p>
             </div>

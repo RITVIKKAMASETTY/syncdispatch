@@ -104,7 +104,7 @@ export default function StageStory({ run, recs, order, stage, t, moving }: {
   return (
     <section className="flip-up card-light overflow-hidden">
       <div className="flex flex-wrap items-center gap-3 border-b px-5 py-3">
-        <span className="node-flip grid h-9 w-9 place-items-center rounded-full bg-black text-sm font-bold text-lime shadow-[0_6px_16px_-6px_rgba(0,0,0,.6)]">{i + 1}</span>
+        <span className="node-flip grid h-9 w-9 place-items-center rounded-full bg-black text-sm font-bold text-hs shadow-[0_6px_16px_-6px_rgba(0,0,0,.6)]">{i + 1}</span>
         <div className="flex-1">
           <h2 className="text-lg font-semibold">Stage {i + 1} of 7 · {STAGE_LABEL[stage]}</h2>
           <p className="text-sm text-neutral-600">{WHAT[stage]}</p>
@@ -112,7 +112,7 @@ export default function StageStory({ run, recs, order, stage, t, moving }: {
         {moving ? (
           <span className="flex items-center gap-1.5 rounded-full bg-neutral-100 px-3 py-1.5 text-xs font-semibold"><Loader2 size={13} className="animate-spin" /> clock running…</span>
         ) : both ? (
-          <span className={`fade-up rounded-full px-3 py-1.5 text-sm font-semibold ${Math.abs(gap) < 0.1 ? "bg-neutral-100" : gap > 0 ? "bg-lime text-black" : "bg-[#ece7ff] text-[#5b3bf0]"}`}>
+          <span className={`fade-up rounded-full px-3 py-1.5 text-sm font-semibold ${Math.abs(gap) < 0.1 ? "bg-neutral-100" : gap > 0 ? "bg-hs text-black" : "bg-[#ece7ff] text-[#5b3bf0]"}`}>
             {Math.abs(gap) < 0.1 ? "Level at this stage" : gap > 0 ? `HyperSpeed ${gap.toFixed(1)} min ahead` : `Traditional ${(-gap).toFixed(1)} min ahead`}
           </span>
         ) : null}

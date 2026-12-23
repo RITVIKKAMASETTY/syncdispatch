@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { CircleMarker, Marker, Polyline, Tooltip } from "react-leaflet";
 import { BarChart3, Star } from "lucide-react";
@@ -15,9 +15,17 @@ import { clock, mmss } from "../lib/format";
 import { POLICIES, STAGES, STAGE_LABEL, type Policy, type Run } from "../types";
 import { CountUp, Tilt } from "../lib/motion";
 import { typing } from "../lib/presenter";
+import { webglOk, type Map3DData } from "../components/map3d";
+
+const CityMap3D = lazy(() => import("../components/CityMap3D"));
+const MODE_KEY = "hs-map-mode";
+function useMapMode(): ["3d" | "2d", (m: "3d" | "2d") => void] {
+  const [mode, setMode] = useState<"3d" | "2d">(() => (localStorage.getItem(MODE_KEY) === "2d" || !webglOk() ? "2d" : "3d"));
+  return [mode, (m) => { localStorage.setItem(MODE_KEY, m); setMode(m); }];
+}
 
 const NAME: Record<Policy, string> = { TRADITIONAL: "Traditional", HYPERSPEED: "HyperSpeed" };
-const STAGE_COLORS = ["#555", "#777", "#f59e0b", "#38bdf8", "#c9bcff", "#7b5cff", "#c6f15a"];
+const STAGE_COLORS = ["#4b5a78", "#7d8db0", "#f59e0b", "#34d399", "#c9bcff", "#7b5cff", "#3be0ff"];
 
 export default function Ops() {
   const { runId } = useParams();
@@ -29,6 +37,7 @@ export default function Ops() {
 function OpsInner({ run }: { run: Run }) {
   const end = useMemo(() => runEnd(run), [run]);
   const pb = usePlayback(0, end, 30, run.runId);
+  const [mode, setMode] = useMapMode();
   const nav = useNavigate();
   const k = { TRADITIONAL: liveKpis(run, run.policies.TRADITIONAL, pb.t), HYPERSPEED: liveKpis(run, run.policies.HYPERSPEED, pb.t) };
   const done = pb.t >= end - 1;
@@ -50,12 +59,12 @@ function OpsInner({ run }: { run: Run }) {
   return (
     <div className="dark-app min-h-full pb-8">
       <DarkNav runId={run.runId} right={
-        <Link to={`/results/${run.runId}`} className={`pill flex items-center gap-1.5 ${done ? "bg-lime text-black" : "border border-line text-white/80"}`}>
+        <Link to={`/results/${run.runId}`} className={`pill flex items-center gap-1.5 ${done ? "bg-hs text-black" : "border border-line text-white/80"}`}>
           <BarChart3 size={15} /> {done ? "See results" : "Results"}
         </Link>} />
-      <div className="grid gap-4 px-6 lg:grid-cols-[320px_1fr]">
+      <div className="grid grid-cols-1 gap-4 px-4 sm:px-6 lg:grid-cols-[320px_minmax(0,1fr)]">
         {/* left column */}
-        <aside className="space-y-4">
+        <aside className="min-w-0 space-y-4">
           <div className="grid grid-cols-2 gap-3">
             <Kpi title="Avg delivery" a={k.TRADITIONAL.avgMin} b={k.HYPERSPEED.avgMin} decimals={1} unit="min" hint="placed → at the door, orders delivered so far" highlight />
             <Kpi title="On-time (so far)" a={k.TRADITIONAL.onTime} b={k.HYPERSPEED.onTime} unit="%" hint="share within the 20-min promise" />
@@ -90,16 +99,25 @@ function OpsInner({ run }: { run: Run }) {
         </aside>
 
         {/* right */}
-        <main className="space-y-4">
+        <main className="min-w-0 space-y-4">
           <PlaybackBar pb={pb} />
           <DisruptionBar run={run} t={pb.t} dark />
+          <div className="flex flex-wrap items-center justify-between gap-2 px-2">
+            <span className="text-sm text-white/70">{mode === "3d" ? "3D city: each store's tower grows with the orders inside it. Press Your order to fly down to street level and see the buildings. Drag to pan, right-drag to tilt; both maps move together." : "Flat map"}</span>
+            <div className="flex rounded-full border border-line bg-panel p-0.5 text-sm" role="group" aria-label="Map view">
+              {(["3d", "2d"] as const).map((m) => (
+                <button key={m} onClick={() => setMode(m)} disabled={m === "3d" && !webglOk()} aria-pressed={mode === m}
+                  className={`rounded-full px-3 py-1 ${mode === m ? "bg-white text-black" : "text-white/70 hover:text-white"} disabled:opacity-40`}>{m === "3d" ? "3D map" : "2D map"}</button>
+              ))}
+            </div>
+          </div>
           <p className="px-2 text-xs text-white/55">
             <b className="text-white/80">How to read the maps:</b> the same evening runs twice, Traditional on the left and HyperSpeed on the right.
             Small dots are customers waiting, coloured by stage (legend on the left). The number on each store is how many orders are inside it (queued, being picked or packed).
             Coloured riders are moving, with the road still to drive drawn as a line; grey riders are idle, and dark riders ringed in amber are offline (rider shortage). A blue streaked map means it is raining. Your order is the pink pin.
           </p>
           <div className="grid gap-4 xl:grid-cols-2">
-            {POLICIES.map((p) => <CityMap key={p} run={run} policy={p} t={pb.t} active={k[p].active} delivered={k[p].delivered} />)}
+            {POLICIES.map((p) => <CityMap key={p} run={run} policy={p} t={pb.t} active={k[p].active} delivered={k[p].delivered} mode={mode} />)}
           </div>
           <OrdersTable run={run} t={pb.t} onOpen={(id) => id === run.judgeOrderId && nav(`/track/${run.runId}`)} />
         </main>
@@ -115,7 +133,7 @@ function Kpi({ title, a, b, decimals = 0, unit, hint, highlight }: { title: stri
       <div className="mt-3 flex items-baseline gap-2">
         <span className="num pop-sm text-2xl font-medium text-[#7b5cff]"><CountUp value={a} decimals={decimals} duration={450} /></span>
         <span className="text-xs opacity-50">→</span>
-        <span className={`num pop text-2xl font-semibold ${highlight ? "rounded-md bg-black px-1.5 text-lime" : "text-lime"}`}><CountUp value={b} decimals={decimals} duration={450} /></span>
+        <span className={`num pop text-2xl font-semibold ${highlight ? "rounded-md bg-black px-1.5 text-hs" : "text-hs"}`}><CountUp value={b} decimals={decimals} duration={450} /></span>
       </div>
       <p className="mt-0.5 text-[11px] opacity-50">{unit} · Trad → HS</p>
       <p className="mt-1 text-[11px] leading-tight opacity-60">{hint}</p>
@@ -123,7 +141,7 @@ function Kpi({ title, a, b, decimals = 0, unit, hint, highlight }: { title: stri
   );
 }
 
-function CityMap({ run, policy, t, active, delivered }: { run: Run; policy: Policy; t: number; active: number; delivered: number }) {
+function CityMap({ run, policy, t, active, delivered, mode }: { run: Run; policy: Policy; t: number; active: number; delivered: number; mode: "3d" | "2d" }) {
   const res = run.policies[policy];
   const tracker = useMemo(() => makeRiderTracker(run, res), [run, res]);
   const riders = tracker(t);
@@ -141,8 +159,22 @@ function CityMap({ run, policy, t, active, delivered }: { run: Run; policy: Poli
     if (s === "STORE_ASSIGNED" || s === "PICKING" || s === "PACKED") queue[r.store_id!] = (queue[r.store_id!] ?? 0) + 1;
     return s !== "DELIVERED" && s !== "CANCELLED";
   });
+  const data3d: Map3DData = {
+    stores: run.world.stores.map((s) => ({ id: s.id, name: s.name, lat: s.lat, lng: s.lng, queue: queue[s.id] ?? 0 })),
+    orders: live.map((o) => {
+      const s = stageAt(res.orders[o.id], t);
+      const i = STAGES.indexOf(s as (typeof STAGES)[number]);
+      return { id: o.id, lat: o.lat, lng: o.lng, judge: o.judge, color: STAGE_COLORS[i] ?? "#888", tip: `${o.id}: ${s ? STAGE_LABEL[s as (typeof STAGES)[number]] : ""}` };
+    }),
+    routes: riders.filter((r) => r.moving && r.leg && (r.kind === "deliver" || r.kind === "to_store"))
+      .map((r) => ({ coords: remaining(r.leg!, t) as [number, number][], opacity: r.kind === "deliver" ? 0.9 : 0.45 })),
+    riders: riders.map((r) => offline.has(r.id) && !r.moving
+      ? { id: r.id, lat: r.lat, lng: r.lng, fill: "#0a1020", stroke: "#f59e0b", r: 4, tip: `${r.id} (home ${r.home}) · offline (rider shortage)` }
+      : { id: r.id, lat: r.lat, lng: r.lng, fill: r.moving ? color : "#7d8db0", stroke: "#0a1020", r: r.moving ? 5.5 : 4,
+          tip: `${r.id} (home ${r.home}) · ${r.moving ? (r.kind === "deliver" ? `delivering ${r.orders.join(", ")}` : r.kind) : "idle"}` }),
+  };
   return (
-    <div className={`card relative h-[430px] overflow-hidden ${raining(run, t) ? "rain-fx" : ""}`}>
+    <div className={`card relative ${mode === "3d" ? "h-[520px]" : "h-[430px]"} overflow-hidden ${raining(run, t) ? "rain-fx" : ""}`}>
       <div className="absolute top-3 left-3 z-[500] flex items-center gap-2 rounded-full bg-white px-4 py-1.5 text-black">
         <span className="h-2.5 w-2.5 rounded-full" style={{ background: color, outline: "1px solid #0003" }} />
         <span className="font-semibold">{NAME[policy]}</span>
@@ -150,32 +182,38 @@ function CityMap({ run, policy, t, active, delivered }: { run: Run; policy: Poli
         {raining(run, t) && <span className="rounded-full bg-blue-500 px-2 py-0.5 text-xs font-semibold text-white">raining</span>}
         {offline.size > 0 && <span className="rounded-full bg-amber-500 px-2 py-0.5 text-xs font-semibold text-white">{offline.size} riders offline</span>}
       </div>
-      <MapBase bounds={bounds}>
-        {run.world.stores.map((s) => <StoreMarker key={s.id} lat={s.lat} lng={s.lng} name={`${s.name}: ${queue[s.id] ?? 0} in store`} color={color} label={`${queue[s.id] ?? 0}`} />)}
-        {live.map((o) => {
-          const s = stageAt(res.orders[o.id], t);
-          const i = STAGES.indexOf(s as (typeof STAGES)[number]);
-          return o.judge ? <Marker key={o.id} position={[o.lat, o.lng]} icon={homeIcon("#ff5d8f", "You")} /> : (
-            <CircleMarker key={o.id} center={[o.lat, o.lng]} radius={4} pathOptions={{ color: STAGE_COLORS[i] ?? "#888", fillOpacity: 0.9, weight: 1 }}>
-              <Tooltip>{o.id}: {s ? STAGE_LABEL[s as (typeof STAGES)[number]] : ""}</Tooltip>
+      {mode === "3d" ? (
+        <Suspense fallback={<div className="grid h-full place-items-center text-sm text-white/50">Loading 3D map…</div>}>
+          <CityMap3D data={data3d} accent={color} bbox={run.world.bbox as [number, number, number, number]} group={`ops-${run.runId}`} focus={run.orders.find((o) => o.judge)} />
+        </Suspense>
+      ) : (
+        <MapBase bounds={bounds}>
+          {run.world.stores.map((s) => <StoreMarker key={s.id} lat={s.lat} lng={s.lng} name={`${s.name}: ${queue[s.id] ?? 0} in store`} color={color} label={`${queue[s.id] ?? 0}`} />)}
+          {live.map((o) => {
+            const s = stageAt(res.orders[o.id], t);
+            const i = STAGES.indexOf(s as (typeof STAGES)[number]);
+            return o.judge ? <Marker key={o.id} position={[o.lat, o.lng]} icon={homeIcon("#ff5d8f", "You")} /> : (
+              <CircleMarker key={o.id} center={[o.lat, o.lng]} radius={4} pathOptions={{ color: STAGE_COLORS[i] ?? "#888", fillOpacity: 0.9, weight: 1 }}>
+                <Tooltip>{o.id}: {s ? STAGE_LABEL[s as (typeof STAGES)[number]] : ""}</Tooltip>
+              </CircleMarker>
+            );
+          })}
+          {riders.filter((r) => r.moving && r.leg && (r.kind === "deliver" || r.kind === "to_store")).map((r) => (
+            <Polyline key={r.id + "l"} positions={remaining(r.leg!, t)} pathOptions={{ color, weight: 2.5, opacity: r.kind === "deliver" ? 0.85 : 0.45 }} />
+          ))}
+          {riders.map((r) => offline.has(r.id) && !r.moving ? (
+            <CircleMarker key={r.id} center={[r.lat, r.lng]} radius={4}
+              pathOptions={{ color: "#f59e0b", weight: 2, dashArray: "2 2", fillColor: "#111", fillOpacity: 0.9 }}>
+              <Tooltip>{r.id} (home {r.home}) · offline (rider shortage)</Tooltip>
             </CircleMarker>
-          );
-        })}
-        {riders.filter((r) => r.moving && r.leg && (r.kind === "deliver" || r.kind === "to_store")).map((r) => (
-          <Polyline key={r.id + "l"} positions={remaining(r.leg!, t)} pathOptions={{ color, weight: 2.5, opacity: r.kind === "deliver" ? 0.85 : 0.45 }} />
-        ))}
-        {riders.map((r) => offline.has(r.id) && !r.moving ? (
-          <CircleMarker key={r.id} center={[r.lat, r.lng]} radius={4}
-            pathOptions={{ color: "#f59e0b", weight: 2, dashArray: "2 2", fillColor: "#111", fillOpacity: 0.9 }}>
-            <Tooltip>{r.id} (home {r.home}) · offline (rider shortage)</Tooltip>
-          </CircleMarker>
-        ) : (
-          <CircleMarker key={r.id} center={[r.lat, r.lng]} radius={r.moving ? 5.5 : 4}
-            pathOptions={{ color: "#000", weight: 1.5, fillColor: r.moving ? color : "#9ca3af", fillOpacity: r.moving ? 1 : 0.7 }}>
-            <Tooltip>{r.id} (home {r.home}) · {r.moving ? (r.kind === "deliver" ? `delivering ${r.orders.join(", ")}` : r.kind) : "idle"}</Tooltip>
-          </CircleMarker>
-        ))}
-      </MapBase>
+          ) : (
+            <CircleMarker key={r.id} center={[r.lat, r.lng]} radius={r.moving ? 5.5 : 4}
+              pathOptions={{ color: "#000", weight: 1.5, fillColor: r.moving ? color : "#9ca3af", fillOpacity: r.moving ? 1 : 0.7 }}>
+              <Tooltip>{r.id} (home {r.home}) · {r.moving ? (r.kind === "deliver" ? `delivering ${r.orders.join(", ")}` : r.kind) : "idle"}</Tooltip>
+            </CircleMarker>
+          ))}
+        </MapBase>
+      )}
     </div>
   );
 }
@@ -232,9 +270,9 @@ function OrdersTable({ run, t, onOpen }: { run: Run; t: number; onOpen: (id: str
   };
   return (
     <div className="card p-5">
-      <div className="mb-3 flex items-center justify-between">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <p className="text-2xl">Orders</p>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {(["all", "mine", "active", "delivered"] as const).map((f) => (
             <button key={f} onClick={() => setFilter(f)} className={`pill ${filter === f ? "bg-white text-black" : "bg-panel2 text-white/80"}`}>
               {f === "mine" ? "Mine" : f[0].toUpperCase() + f.slice(1)}

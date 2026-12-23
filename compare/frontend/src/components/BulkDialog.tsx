@@ -85,7 +85,7 @@ export default function BulkDialog({ onClose }: { onClose: () => void }) {
           </label>
         </div>
         {err && <p className="mt-3 text-sm text-red-600">{err}</p>}
-        <button onClick={go} disabled={busy} className="btn-depth shine mt-5 flex w-full items-center justify-center gap-2 rounded-full bg-lime py-3 font-semibold text-black disabled:opacity-60">
+        <button onClick={go} disabled={busy} className="btn-depth shine mt-5 flex w-full items-center justify-center gap-2 rounded-full bg-hs py-3 font-semibold text-black disabled:opacity-60">
           {busy && <Loader2 size={16} className="animate-spin" />} Run Traditional vs HyperSpeed
         </button>
       </div>

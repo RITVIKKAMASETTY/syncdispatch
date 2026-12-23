@@ -135,14 +135,14 @@ function TrackInner({ run, orderId }: { run: Run; orderId: string }) {
       <header className="sticky top-0 z-[1000] border-b border-neutral-200 bg-white/90 backdrop-blur">
         <div className="mx-auto flex max-w-7xl items-center gap-4 px-6 py-3">
           <Link to="/shop" className="flex items-center gap-2">
-            <span className="grid h-9 w-9 place-items-center rounded-full bg-black text-lime"><Zap size={18} fill="#c6f15a" /></span>
+            <span className="grid h-9 w-9 place-items-center rounded-full bg-black text-hs"><Zap size={18} fill="#3be0ff" /></span>
             <span className="text-lg font-semibold">HyperSpeed</span>
           </Link>
           <span className="text-sm text-neutral-500">Order <b className="text-black">{order.id}</b> · {order.items.length} items · {run.orders.length - 1} other orders this hour</span>
           <div className="ml-auto flex gap-2">
             {guided && (
               <button onClick={next} title={moving ? "Skip the animation (→)" : "Next stage (→, Space, clicker)"}
-                className={`pill btn-depth flex items-center gap-1.5 bg-lime font-semibold text-black ${moving ? "opacity-80" : "shine"}`}>
+                className={`pill btn-depth flex items-center gap-1.5 bg-hs font-semibold text-black ${moving ? "opacity-80" : "shine"}`}>
                 {moving ? <Loader2 size={15} className="animate-spin" /> : <SkipForward size={15} />} {moving ? "Skip ahead" : nextLabel}
               </button>
             )}
@@ -156,12 +156,12 @@ function TrackInner({ run, orderId }: { run: Run; orderId: string }) {
         {/* hero */}
         <section className="grid gap-4 lg:grid-cols-[1.3fr_1fr]">
           <Tilt className="relative overflow-hidden rounded-[26px] bg-black px-6 py-5 text-white" max={4} scale={1.01}>
-            <div className="pointer-events-none absolute -top-20 -right-10 h-56 w-56 rounded-full bg-lime/15 blur-3xl" />
+            <div className="pointer-events-none absolute -top-20 -right-10 h-56 w-56 rounded-full bg-hs/15 blur-3xl" />
             <p className="text-sm text-white/60">Your order · placed at {clock(order.created_t)}</p>
             <div className="mt-1 flex items-end gap-6">
               <div>
                 <p className="text-xs text-white/50">{hsDone ? "Delivered at" : "Estimated arrival (HyperSpeed)"}</p>
-                <p className="num pop-sm text-4xl font-semibold text-lime drop-shadow-[0_0_18px_rgba(198,241,90,.35)]">{hsDone ? clock(hs.delivered_t!) : clock(etaNow)}</p>
+                <p className="num pop-sm text-4xl font-semibold text-hs drop-shadow-[0_0_18px_rgba(59,224,255,.35)]">{hsDone ? clock(hs.delivered_t!) : clock(etaNow)}</p>
               </div>
               <div className="pb-1 text-sm text-white/70">
                 {hsDone ? `in ${((hs.delivered_t! - order.created_t) / 60).toFixed(1)} min` : `≈ ${Math.max(0, (etaNow - pb.t) / 60).toFixed(0)} min from now`}
@@ -193,7 +193,7 @@ function TrackInner({ run, orderId }: { run: Run; orderId: string }) {
             {guided ? (
               <div className="flex flex-1 items-center gap-3">
                 <button onClick={next} title={moving ? "Skip the animation (→)" : "Next stage (→, Space, clicker)"}
-                  className={`btn-depth flex items-center gap-2 rounded-full bg-lime px-5 py-2.5 text-sm font-semibold text-black ${moving ? "opacity-80" : "shine"}`}>
+                  className={`btn-depth flex items-center gap-2 rounded-full bg-hs px-5 py-2.5 text-sm font-semibold text-black ${moving ? "opacity-80" : "shine"}`}>
                   {moving ? <Loader2 size={16} className="animate-spin" /> : <SkipForward size={16} />} {moving ? "Moving to the stage… (skip)" : nextLabel}
                 </button>
                 <button onClick={replay}
@@ -274,13 +274,13 @@ function Verdict({ run, recs, order }: { run: Run; recs: Record<Policy, Run["pol
   const won = gap > 0.5;
   return (
     <section className="flip-up relative mb-4 overflow-hidden rounded-[26px] bg-black p-6 text-white">
-      <div className={`pointer-events-none absolute -top-24 left-1/2 h-72 w-[60%] -translate-x-1/2 rounded-full blur-3xl ${won ? "bg-lime/25" : "bg-violet/25"}`} />
+      <div className={`pointer-events-none absolute -top-24 left-1/2 h-72 w-[60%] -translate-x-1/2 rounded-full blur-3xl ${won ? "bg-hs/25" : "bg-tr/25"}`} />
       <div className="relative flex flex-wrap items-center gap-6">
-        <span className={`grid h-14 w-14 place-items-center rounded-2xl ${won ? "bg-lime text-black" : "bg-white/10 text-white"}`}><Trophy size={26} /></span>
+        <span className={`grid h-14 w-14 place-items-center rounded-2xl ${won ? "bg-hs text-black" : "bg-white/10 text-white"}`}><Trophy size={26} /></span>
         <div className="min-w-[220px] flex-1">
           <p className="text-sm text-white/60">Same order · same city · same moment</p>
           <p className="text-3xl font-semibold">
-            {won ? <>HyperSpeed delivered <span className="text-lime"><CountUp value={gap} decimals={1} duration={1200} /> min sooner</span></>
+            {won ? <>HyperSpeed delivered <span className="text-hs"><CountUp value={gap} decimals={1} duration={1200} /> min sooner</span></>
               : Math.abs(gap) <= 0.5 ? "Both arrived at about the same time" : <>Traditional was <CountUp value={-gap} decimals={1} /> min quicker this time</>}
           </p>
           {!won && Math.abs(gap) > 0.5 && <p className="mt-1 text-sm text-white/60">It happens: see stages 2 and 5 for why. Over many orders HyperSpeed is faster on average (Results).</p>}
@@ -288,8 +288,8 @@ function Verdict({ run, recs, order }: { run: Run; recs: Record<Policy, Run["pol
         {POLICIES.map((p) => {
           const m = mins(p), late = m > promise;
           return (
-            <div key={p} className={`rounded-2xl px-5 py-3 ${p === "HYPERSPEED" ? "bg-lime/10 ring-1 ring-lime/40" : "bg-white/5 ring-1 ring-white/10"}`}>
-              <p className={`text-xs font-semibold uppercase tracking-wide ${p === "HYPERSPEED" ? "text-lime" : "text-violet-soft"}`}>{LIGHT[p].name}</p>
+            <div key={p} className={`rounded-2xl px-5 py-3 ${p === "HYPERSPEED" ? "bg-hs/10 ring-1 ring-hs/40" : "bg-white/5 ring-1 ring-white/10"}`}>
+              <p className={`text-xs font-semibold uppercase tracking-wide ${p === "HYPERSPEED" ? "text-hs" : "text-tr-soft"}`}>{LIGHT[p].name}</p>
               <p className="num text-3xl font-semibold"><CountUp value={m} decimals={1} duration={1000} /> <span className="text-base font-normal text-white/60">min</span></p>
               <p className="text-xs text-white/55">{late ? `${(m - promise).toFixed(1)} min late` : "on time"} · ETA off by {eta(p).toFixed(1)} min{recs[p].missing.length ? ` · ${recs[p].missing.length} item(s) removed` : ""}</p>
             </div>
@@ -297,7 +297,7 @@ function Verdict({ run, recs, order }: { run: Run; recs: Record<Policy, Run["pol
         })}
       </div>
       <div className="relative mt-5 flex flex-wrap gap-2">
-        <Link to={`/ops/${run.runId}`} className="btn-depth shine inline-flex items-center gap-2 rounded-full bg-lime px-5 py-2.5 text-sm font-semibold text-black">
+        <Link to={`/ops/${run.runId}`} className="btn-depth shine inline-flex items-center gap-2 rounded-full bg-hs px-5 py-2.5 text-sm font-semibold text-black">
           <LayoutDashboard size={16} /> Watch all {run.orders.length} orders <ArrowRight size={16} />
         </Link>
         <Link to={`/results/${run.runId}`} className="inline-flex items-center gap-2 rounded-full border border-white/20 px-5 py-2.5 text-sm font-semibold hover:bg-white/10">

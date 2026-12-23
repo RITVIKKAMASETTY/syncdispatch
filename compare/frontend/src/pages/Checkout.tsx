@@ -75,7 +75,7 @@ export default function Checkout() {
                 onClick={(lat, lng) => setLocation({ lat, lng })}>
                 {cat?.stores.map((s) => (
                   <span key={s.id}>
-                    <Circle center={[s.lat, s.lng]} radius={RADIUS_KM * 1000} pathOptions={{ color: "#111", weight: 1, opacity: 0.25, fillColor: "#c6f15a", fillOpacity: 0.12 }} />
+                    <Circle center={[s.lat, s.lng]} radius={RADIUS_KM * 1000} pathOptions={{ color: "#111", weight: 1, opacity: 0.25, fillColor: "#3be0ff", fillOpacity: 0.12 }} />
                     <StoreMarker lat={s.lat} lng={s.lng} name={`${s.name} dark store`} color="#111" />
                   </span>
                 ))}
@@ -105,7 +105,7 @@ export default function Checkout() {
                 {SCENARIOS.map((sc, i) => (
                   <button key={sc.name} onClick={() => setScenario(i)}
                     className={`rounded-2xl border px-3 py-2 text-left text-xs transition ${scenario === i ? "-translate-y-0.5 border-black bg-black text-white shadow-[0_10px_20px_-12px_rgba(0,0,0,.8)]" : "border-neutral-300 bg-white hover:-translate-y-0.5 hover:border-neutral-500"}`}>
-                    <b className="text-sm">{sc.name}</b>{i === 0 && <span className="ml-1 rounded-full bg-lime px-1.5 text-[10px] text-black">default</span>}
+                    <b className="text-sm">{sc.name}</b>{i === 0 && <span className="ml-1 rounded-full bg-hs px-1.5 text-[10px] text-black">default</span>}
                   </button>
                 ))}
               </div>
@@ -115,7 +115,7 @@ export default function Checkout() {
               <DisruptionPicker value={dis} onChange={setDis} />
             </div>
             {isDemoPin(location) && (
-              <p className="fade-up mt-3 rounded-xl bg-lime/25 px-3 py-2 text-xs text-neutral-800">
+              <p className="fade-up mt-3 rounded-xl bg-hs/25 px-3 py-2 text-xs text-neutral-800">
                 <b>Demo pin</b>, {DEMO.label}: the nearest store gets swamped during the rush. Each order is still a fresh simulation with a new random seed.
               </p>
             )}
@@ -132,7 +132,7 @@ export default function Checkout() {
             {location && !okLoc && <p className="mt-3 text-sm text-amber-700">That point is outside the delivery area. Pick a spot in a shaded circle.</p>}
             {err && <p className="mt-3 text-sm text-red-600">{err}</p>}
             <button disabled={!lines.length || !okLoc || busy} onClick={place}
-              className="btn-depth shine mt-auto flex w-full items-center justify-center gap-2 rounded-full bg-lime py-3 font-semibold text-black disabled:opacity-40 disabled:shadow-none">
+              className="btn-depth shine mt-auto flex w-full items-center justify-center gap-2 rounded-full bg-hs py-3 font-semibold text-black disabled:opacity-40 disabled:shadow-none">
               {busy && <Loader2 size={16} className="animate-spin" />} Place order
             </button>
             <p className="mt-2 text-center text-xs text-neutral-500">You submit once; the same order is copied into both simulations. Your pin is moved to the nearest road.</p>

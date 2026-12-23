@@ -11,7 +11,7 @@ import type { Order, OrderRecord, Policy, Run, Stage } from "../types";
 /** Colours that read well on the light customer theme. */
 export const LIGHT: Record<Policy, { main: string; soft: string; text: string; name: string }> = {
   TRADITIONAL: { main: "#6d4aff", soft: "#ece7ff", text: "text-[#5b3bf0]", name: "Traditional" },
-  HYPERSPEED: { main: "#65a30d", soft: "#eefbd2", text: "text-[#4d7c0f]", name: "HyperSpeed" },
+  HYPERSPEED: { main: "#0891b2", soft: "#dff7fc", text: "text-[#0e7490]", name: "HyperSpeed" },
 };
 
 export interface StageCtx { run: Run; policy: Policy; rec: OrderRecord; order: Order; t: number }
@@ -57,7 +57,7 @@ function Placed({ run, policy, rec }: StageCtx) {
               const ok = n >= i.qty;
               return (
                 <span key={s.id} title={`${s.name}: ${n} units`}
-                  className={`flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${ok ? "bg-lime/50 text-neutral-800" : "bg-red-100 text-red-700"}`}>
+                  className={`flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${ok ? "bg-hs/50 text-neutral-800" : "bg-red-100 text-red-700"}`}>
                   {ok ? <Check size={10} /> : <X size={10} />}{s.id}
                 </span>
               );
@@ -76,7 +76,7 @@ function Placed({ run, policy, rec }: StageCtx) {
                 const max = Math.max(1, d.demand!.prev15, d.demand!.last15, d.demand!.forecast15);
                 return (
                   <div key={l as string} className="flex flex-1 flex-col items-center gap-1">
-                    <div className={`w-full rounded-md ${l === "Next*" ? "bg-[#65a30d]/40 outline-1 outline-dashed outline-[#65a30d]" : "bg-[#65a30d]"}`}
+                    <div className={`w-full rounded-md ${l === "Next*" ? "bg-[#0891b2]/40 outline-1 outline-dashed outline-[#0891b2]" : "bg-[#0891b2]"}`}
                       style={{ height: `${Math.max(6, ((v as number) / max) * 52)}px` }} />
                     <span className="text-[10px] text-neutral-500">{l} {v as number}</span>
                   </div>
@@ -395,7 +395,7 @@ function Delivered({ rec, order }: StageCtx) {
   const etaErr = rec.eta_pred_t ? Math.abs(rec.delivered_t! - rec.eta_pred_t) / 60 : null;
   return (
     <div className="space-y-3">
-      <div className={`flex items-center gap-3 rounded-2xl px-4 py-3 ${ok ? "bg-lime/40" : "bg-red-50"}`}>
+      <div className={`flex items-center gap-3 rounded-2xl px-4 py-3 ${ok ? "bg-hs/40" : "bg-red-50"}`}>
         {ok ? <Check className="text-green-700" /> : <Clock className="text-red-600" />}
         <div>
           <p className="text-2xl font-semibold num">{actual.toFixed(1)} min</p>
