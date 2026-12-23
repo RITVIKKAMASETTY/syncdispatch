@@ -51,13 +51,19 @@ You can switch on three disruptions at checkout. Both systems face the same ones
 
 ## Plan tomorrow
 
-The **Plan tomorrow** page forecasts orders per store and hour from 12 weeks of (synthetic) history, with a weather switch. It then suggests riders and pickers for every hour, and checks the busiest hour in the simulator. On 2 held-back weeks, the forecast's error is 11.9 orders an hour, against 13.0 and 17.6 for two simple rules. [How it works and its limits](compare/README.md#plan-tomorrow)
+The **Plan tomorrow** page forecasts orders per store and hour from 12 weeks of (synthetic) history, with a weather switch. It then suggests riders and pickers for every hour, and checks the busiest hour in the simulator. On 2 held-back weeks, the forecast's error is 11.9 orders an hour, against 13.0 and 17.6 for two simple rules (measured on 22 December; the history is regenerated each day, so the page's numbers shift a little). [How it works and its limits](compare/README.md#plan-tomorrow)
+
+![Plan tomorrow: orders per hour with a likely range, riders and pickers at the busiest hour, and forecast accuracy](docs/images/plan.png)
 
 Its **Stock** tab suggests how many units of each item each store should hold for the evening rush, in the same shelf space, by learning what each neighbourhood buys more of. In one simulated dry evening, this cut expected missing items from 116 to 55. It also cut Traditional's average delivery from 28.6 to 19.6 minutes, because fewer orders had to go to a farther store. The neighbourhood tastes are synthetic. [Details](compare/README.md#stock-for-tomorrow)
+
+![Stock tab: missing items with one list against the local plan, units per item for one store, and what each neighbourhood buys more of](docs/images/stock.png)
 
 ## ETA learning
 
 The **ETA learning** page shows the ETA model retraining itself from delivered orders. In 7 simulated weeks, the city changes on day 8: roads get slower and new apartment towers take longer to reach, and neither the map nor the formula knows. A drift alarm fires the next day. A new version is trained every week and goes live only if it beats the live one on 2 held-back days. Over the last 2 weeks, orders arriving 5+ minutes later than promised fall from 18.4% (never retrained) to 8.5%. [How it works and its limits](compare/README.md#eta-learning)
+
+![ETA learning: the city change, ETA error before and after, the alarm day, and daily error for the frozen and the learning model](docs/images/learn.png)
 
 ## Run it
 
