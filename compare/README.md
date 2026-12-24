@@ -244,7 +244,7 @@ Your order arrives 36 min into the hour. Each order uses a fresh random seed of 
 
 Measured over 30 random pins with "Rush near you" (3 items, 40 riders): With a random seed per pin, as checkout does: **HyperSpeed was faster for 27 of 30 and slower for 3 (by at most 2.1 min). Median 13.6 min sooner.**
 
-At a pin about the same distance from all three stores (12.9765, 77.5912), the gain was small (0–4 min in most seeds, measured before Traditional's stock check was added). Checkout warns about such pins: when the two nearest stores are less than 0.5 km apart in distance, it says the gap will be smaller and suggests a spot nearer one store or inside the orange evening-rush circles on the map.
+At a pin about the same distance from all three stores (12.9765, 77.5912), the gain was small (0–4 min in most seeds, measured before Traditional's stock check was added). Checkout warns about such pins: when the two nearest stores are less than 0.5 km apart in distance, it says the gap will be smaller and suggests a spot nearer one store or inside the pink evening-rush circles on the map.
 
 When nothing is congested ("Quiet evening"), both systems look alike and Traditional can be a little quicker, because its own riders stand idle at every store. When an item is out of stock nearby, Traditional sends the whole order to the next store that has everything. HyperSpeed weighs that trip against picking queues, free riders and close substitutes.
 

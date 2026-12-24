@@ -39,6 +39,8 @@ Both systems get the same orders, stock, riders and roads. Traditional is a simp
 
 ![Dashboard with both systems running side by side on 3D maps of Bengaluru: store towers grow with their queues, rider routes are drawn as lines](docs/images/dashboard.png)
 
+Below the maps, an "Orders tonight" timeline draws your order and the orders placed around it as two bars each, orange for Traditional and blue for HyperSpeed, from the moment the order is placed to the moment it reaches the door. The bars grow as the evening plays.
+
 ## When things go wrong
 
 You can switch on three disruptions at checkout. Both systems face the same ones.

@@ -75,15 +75,15 @@ export default function Checkout() {
                 onClick={(lat, lng) => setLocation({ lat, lng })}>
                 {cat?.stores.map((s) => (
                   <span key={s.id}>
-                    <Circle center={[s.lat, s.lng]} radius={RADIUS_KM * 1000} pathOptions={{ color: "#4a1420", weight: 1, opacity: 0.25, fillColor: "#d9531e", fillOpacity: 0.12 }} />
-                    <StoreMarker lat={s.lat} lng={s.lng} name={`${s.name} dark store`} color="#4a1420" />
+                    <Circle center={[s.lat, s.lng]} radius={RADIUS_KM * 1000} pathOptions={{ color: "#1d1d1f", weight: 1, opacity: 0.25, fillColor: "#0071e3", fillOpacity: 0.12 }} />
+                    <StoreMarker lat={s.lat} lng={s.lng} name={`${s.name} dark store`} color="#1d1d1f" />
                   </span>
                 ))}
                 {cat?.hotspots?.map((h, i) => (
                   <Circle key={i} center={[h.lat, h.lng]} radius={h.radiusKm * 1000}
-                    pathOptions={{ color: "#d6246e", weight: 2, dashArray: "6 6", fillColor: "#d6246e", fillOpacity: 0.1 }} />
+                    pathOptions={{ color: "#ff2d55", weight: 2, dashArray: "6 6", fillColor: "#ff2d55", fillOpacity: 0.1 }} />
                 ))}
-                {location && <Marker key={`${location.lat},${location.lng}`} position={[location.lat, location.lng]} icon={homeIcon("#d6246e", "You", true)} />}
+                {location && <Marker key={`${location.lat},${location.lng}`} position={[location.lat, location.lng]} icon={homeIcon("#ff2d55", "You", true)} />}
               </MapBase>
             </div>
           </section>

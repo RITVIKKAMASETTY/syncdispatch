@@ -25,7 +25,7 @@ export default function Runs() {
                   <p className="text-xs text-fg/50">{new Date(r.createdAt * 1000).toLocaleString()} · seed {r.config.seed} · {r.config.order_count} orders · {r.config.riders} riders · {r.config.demand} · {r.config.distribution}</p>
                 </div>
                 <div className="text-right text-sm">
-                  <p><span className="text-[#6b4e8a]">{t.avgDeliveryMin} min</span> → <span className="text-hs">{h.avgDeliveryMin} min</span></p>
+                  <p><span className="text-tr-soft">{t.avgDeliveryMin} min</span> → <span className="text-hs">{h.avgDeliveryMin} min</span></p>
                   <p className="text-xs text-fg/50">on-time {t.onTimeRate}% → {h.onTimeRate}%</p>
                 </div>
               </Link>

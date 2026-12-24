@@ -10,8 +10,8 @@ import type { Order, OrderRecord, Policy, Run, Stage } from "../types";
 
 /** Colours that read well on the light customer theme. */
 export const LIGHT: Record<Policy, { main: string; soft: string; text: string; name: string }> = {
-  TRADITIONAL: { main: "#6b4e8a", soft: "#efe6f5", text: "text-[#5a3f78]", name: "Traditional" },
-  HYPERSPEED: { main: "#b5420f", soft: "#fde3cf", text: "text-[#9a3a0d]", name: "HyperSpeed" },
+  TRADITIONAL: { main: "#ff9500", soft: "#fff4e5", text: "text-[#b25000]", name: "Traditional" },
+  HYPERSPEED: { main: "#0062c4", soft: "#eaf3ff", text: "text-[#0058b0]", name: "HyperSpeed" },
 };
 
 export interface StageCtx { run: Run; policy: Policy; rec: OrderRecord; order: Order; t: number }
@@ -76,7 +76,7 @@ function Placed({ run, policy, rec }: StageCtx) {
                 const max = Math.max(1, d.demand!.prev15, d.demand!.last15, d.demand!.forecast15);
                 return (
                   <div key={l as string} className="flex flex-1 flex-col items-center gap-1">
-                    <div className={`w-full rounded-md ${l === "Next*" ? "bg-[#b5420f]/40 outline-1 outline-dashed outline-[#b5420f]" : "bg-[#b5420f]"}`}
+                    <div className={`w-full rounded-md ${l === "Next*" ? "bg-[#0062c4]/40 outline-1 outline-dashed outline-[#0062c4]" : "bg-[#0062c4]"}`}
                       style={{ height: `${Math.max(6, ((v as number) / max) * 52)}px` }} />
                     <span className="text-[10px] text-neutral-500">{l} {v as number}</span>
                   </div>
@@ -119,11 +119,11 @@ function StoreAssigned({ run, policy, rec, order }: StageCtx) {
           {run.world.stores.map((s) => (
             <span key={s.id}>
               <Polyline positions={run.judgeRoutes?.[s.id] ?? [[s.lat, s.lng], cust]} pathOptions={s.id === d.chosen
-                ? { color: c.main, weight: 5 } : { color: "#7a4a4f", weight: 3, opacity: 0.75, dashArray: "5 7" }} />
-              <StoreMarker lat={s.lat} lng={s.lng} name={s.name} color={s.id === d.chosen ? c.main : "#a07a6e"} active={s.id === d.chosen} label={s.id} />
+                ? { color: c.main, weight: 5 } : { color: "#515154", weight: 3, opacity: 0.75, dashArray: "5 7" }} />
+              <StoreMarker lat={s.lat} lng={s.lng} name={s.name} color={s.id === d.chosen ? c.main : "#a1a1a6"} active={s.id === d.chosen} label={s.id} />
             </span>
           ))}
-          <Marker position={cust} icon={homeIcon("#d6246e", "You")} />
+          <Marker position={cust} icon={homeIcon("#ff2d55", "You")} />
         </MapBase>
       </div>
       <table className="w-full text-xs">
@@ -197,13 +197,13 @@ export function FloorPlan({ run, rec, policy, t }: StageCtx) {
       <svg viewBox="0 0 330 220" className="w-full rounded-2xl bg-neutral-50">
         {Array.from({ length: L.aisles }, (_, a) => (
           <g key={a}>
-            <rect x={X((a + 1) * L.aisleGap) - 9} y={Y(L.aisleLen - 1.2)} width={6} height={Y(1) - Y(L.aisleLen - 1.2)} rx={2} fill="#efd9bb" />
-            <rect x={X((a + 1) * L.aisleGap) + 3} y={Y(L.aisleLen - 1.2)} width={6} height={Y(1) - Y(L.aisleLen - 1.2)} rx={2} fill="#efd9bb" />
-            <text x={X((a + 1) * L.aisleGap)} y={Y(L.aisleLen) + 2} textAnchor="middle" fontSize="8" fill="#a07a6e">A{a + 1}</text>
+            <rect x={X((a + 1) * L.aisleGap) - 9} y={Y(L.aisleLen - 1.2)} width={6} height={Y(1) - Y(L.aisleLen - 1.2)} rx={2} fill="#e6e8ec" />
+            <rect x={X((a + 1) * L.aisleGap) + 3} y={Y(L.aisleLen - 1.2)} width={6} height={Y(1) - Y(L.aisleLen - 1.2)} rx={2} fill="#e6e8ec" />
+            <text x={X((a + 1) * L.aisleGap)} y={Y(L.aisleLen) + 2} textAnchor="middle" fontSize="8" fill="#a1a1a6">A{a + 1}</text>
           </g>
         ))}
-        <rect x={X(0) - 8} y={Y(0) - 8} width={16} height={12} rx={3} fill="#4a1420" />
-        <text x={X(0) + 12} y={Y(0) + 2} fontSize="8" fill="#4a1420">Pack</text>
+        <rect x={X(0) - 8} y={Y(0) - 8} width={16} height={12} rx={3} fill="#1d1d1f" />
+        <text x={X(0) + 12} y={Y(0) + 2} fontSize="8" fill="#1d1d1f">Pack</text>
         <polyline points={p.path.map(([x, y]) => `${X(x)},${Y(y)}`).join(" ")} fill="none" stroke={c} strokeWidth={2.5} strokeOpacity={0.35} strokeLinejoin="round" />
         {p.skus.map((s, i) => {
           const pr = prods.get(s)!;
@@ -212,11 +212,11 @@ export function FloorPlan({ run, rec, policy, t }: StageCtx) {
             <g key={s}>
               <circle cx={x} cy={y} r={8} fill={picked.has(s) ? c : "#fff"} stroke={c} strokeWidth={1.5} />
               <text x={x} y={y + 3} textAnchor="middle" fontSize="8">{pr.emoji}</text>
-              <text x={x + 10} y={y - 6} fontSize="7" fill="#8a5a5e">{i + 1}</text>
+              <text x={x + 10} y={y - 6} fontSize="7" fill="#6e6e73">{i + 1}</text>
             </g>
           );
         })}
-        <circle cx={X(wx)} cy={Y(wy)} r={6} fill="#d6246e" stroke="#4a1420" strokeWidth={1.5} />
+        <circle cx={X(wx)} cy={Y(wy)} r={6} fill="#ff2d55" stroke="#1d1d1f" strokeWidth={1.5} />
       </svg>
       <div className="grid grid-cols-4 gap-2">
         <Stat label="Walk" value={`${p.walkM.toFixed(0)} m`} hint={`other method ${p.otherMethodWalkM.toFixed(0)} m`} />
@@ -310,14 +310,14 @@ function RiderAssigned({ run, policy, rec, order }: StageCtx) {
     <div className="space-y-3">
       <div className="h-60 overflow-hidden rounded-2xl">
         <MapBase theme="light" interactive={false} bounds={[sp, from, cust, ...run.world.stores.map((s) => [s.lat, s.lng] as [number, number])]}>
-          {run.world.stores.map((s) => <StoreMarker key={s.id} lat={s.lat} lng={s.lng} name={s.name} color={s.id === sid ? c.main : "#a07a6e"} label={s.id} />)}
+          {run.world.stores.map((s) => <StoreMarker key={s.id} lat={s.lat} lng={s.lng} name={s.name} color={s.id === sid ? c.main : "#a1a1a6"} label={s.id} />)}
           {trip.map((l, i) => <Polyline key={i} positions={legPath(l)} pathOptions={{ color: c.main, weight: 3, opacity: 0.35 }} />)}
           {fleet.filter((r) => r.id !== d.chosen).map((r) => (
             <Marker key={r.id} position={[r.lat, r.lng]}
-              icon={riderIcon(isOff(r) ? "#f59e0b" : busy(r) ? "#e6c9a4" : allowed(r) ? c.main : "#a07a6e", { dim: isOff(r) || busy(r) || !allowed(r) })} />
+              icon={riderIcon(isOff(r) ? "#f59e0b" : busy(r) ? "#d2d2d7" : allowed(r) ? c.main : "#a1a1a6", { dim: isOff(r) || busy(r) || !allowed(r) })} />
           ))}
           {toStore && <Polyline positions={legPath(toStore)} pathOptions={{ color: c.main, weight: 5, dashArray: "6 6" }} />}
-          <Marker position={cust} icon={homeIcon("#d6246e", "You")} />
+          <Marker position={cust} icon={homeIcon("#ff2d55", "You")} />
           <Marker position={from} icon={riderIcon(c.main, { big: true, label: d.chosen })} />
         </MapBase>
       </div>

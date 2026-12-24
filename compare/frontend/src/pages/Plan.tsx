@@ -8,7 +8,7 @@ import PlanTabs from "../components/PlanTabs";
 import Loading from "../components/Loading";
 import { CountUp, Reveal } from "../lib/motion";
 
-const HS = "#d9531e", TR = "#8a6aaa";
+const HS = "#0071e3", TR = "#ff9500";
 const RAIN_LABEL: Record<string, string> = { none: "No rain", evening: "Rain 5–10 pm", "all day": "Rain all day" };
 const hh = (h: number) => `${String(h).padStart(2, "0")}:00`;
 
@@ -72,14 +72,14 @@ function PlanInner({ plan, rain, setRain, loading }: { plan: DayPlan; rain: stri
                 ))}
               </div>
             </div>
-            <p className="mb-3 text-xs text-fg/50"><b className="text-fg/70">How to read: </b>saffron bars are the expected orders, the thin grey bar on each is the likely range (8 days in 10 fall inside it), and the plum line is the same weekday last week.{rain !== "none" && " Rain hours expect more orders."}</p>
+            <p className="mb-3 text-xs text-fg/50"><b className="text-fg/70">How to read: </b>blue bars are the expected orders, the thin grey bar on each is the likely range (8 days in 10 fall inside it), and the orange line is the same weekday last week.{rain !== "none" && " Rain hours expect more orders."}</p>
             <div className="h-72">
               <ResponsiveContainer>
                 <ComposedChart data={data} barGap={-14}>
-                  <CartesianGrid stroke="#ecd3b0" vertical={false} />
-                  <XAxis dataKey="hour" stroke="#8a5a5e" interval={1} fontSize={12} />
-                  <YAxis stroke="#8a5a5e" />
-                  <Tooltip contentStyle={{ background: "#4a1420", border: "1px solid #6a2a32" }} cursor={{ fill: "#ffffff08" }}
+                  <CartesianGrid stroke="#e6e8ec" vertical={false} />
+                  <XAxis dataKey="hour" stroke="#6e6e73" interval={1} fontSize={12} />
+                  <YAxis stroke="#6e6e73" />
+                  <Tooltip contentStyle={{ background: "#1d1d1f", border: "1px solid #3a3a3c" }} cursor={{ fill: "#ffffff08" }}
                     formatter={(v, name) => (Array.isArray(v) ? [`${v[0]}–${v[1]}`, "Likely range"] : [v, name])} />
                   <Legend />
                   <Bar dataKey="range" name="Likely range" fill="#ffffff22" barSize={14} radius={3} />

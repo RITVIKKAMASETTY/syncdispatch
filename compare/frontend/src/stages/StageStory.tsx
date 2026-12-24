@@ -112,7 +112,7 @@ export default function StageStory({ run, recs, order, stage, t, moving }: {
         {moving ? (
           <span className="flex items-center gap-1.5 rounded-full bg-neutral-100 px-3 py-1.5 text-xs font-semibold"><Loader2 size={13} className="animate-spin" /> clock running…</span>
         ) : both ? (
-          <span className={`fade-up rounded-full px-3 py-1.5 text-sm font-semibold ${Math.abs(gap) < 0.1 ? "bg-neutral-100" : gap > 0 ? "bg-hs text-onhs" : "bg-[#efe6f5] text-[#5a3f78]"}`}>
+          <span className={`fade-up rounded-full px-3 py-1.5 text-sm font-semibold ${Math.abs(gap) < 0.1 ? "bg-neutral-100" : gap > 0 ? "bg-hs text-onhs" : "bg-[#fff4e5] text-[#b25000]"}`}>
             {Math.abs(gap) < 0.1 ? "Level at this stage" : gap > 0 ? `HyperSpeed ${gap.toFixed(1)} min ahead` : `Traditional ${(-gap).toFixed(1)} min ahead`}
           </span>
         ) : null}

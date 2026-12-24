@@ -33,9 +33,9 @@ export default function Bill() {
   return (
     <div className="dark-app min-h-full print:bg-fg">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5 print:hidden">
-        <Link to="/" className="flex items-center gap-2.5">
-          <span className="grid h-10 w-10 place-items-center rounded-full bg-fg text-panel"><Zap size={20} fill="currentColor" /></span>
-          <span className="text-xl font-semibold">HyperSpeed</span>
+        <Link to="/" className="glass flex items-center gap-2 rounded-full py-1.5 pr-4 pl-1.5">
+          <span className="grid h-8 w-8 place-items-center rounded-full bg-fg text-white"><Zap size={15} fill="currentColor" /></span>
+          <span className="text-[15px] font-semibold tracking-tight">HyperSpeed</span>
         </Link>
         <button onClick={demo} className="pill flex items-center gap-1.5 border border-line hover:border-fg/40"><PlayCircle size={15} /> See it run</button>
       </header>

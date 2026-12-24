@@ -32,7 +32,7 @@ export function DisruptionPicker({ value, onChange }: { value: DisruptionType[];
         return (
           <button key={k} type="button" onClick={() => onChange(on ? value.filter((x) => x !== k) : [...value, k])}
             className={`flex w-full items-start gap-2.5 rounded-2xl border px-3 py-2 text-left text-xs transition ${on ? "border-fg bg-panel" : "border-neutral-200 bg-panel/60 hover:border-neutral-400"}`}>
-            <span className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full transition-colors duration-300 ${on ? "node-flip" : ""}`} key={on ? "on" : "off"} style={{ background: on ? m.color : "#efd9bb", color: on ? "#fff" : "#8a5a5e" }}><Icon size={14} /></span>
+            <span className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full transition-colors duration-300 ${on ? "node-flip" : ""}`} key={on ? "on" : "off"} style={{ background: on ? m.color : "#e6e8ec", color: on ? "#fff" : "#6e6e73" }}><Icon size={14} /></span>
             <span className="flex-1">
               <b className="text-sm">{m.name}</b>
               <span className="block text-neutral-500">{m.pick}</span>
@@ -53,28 +53,28 @@ export function DisruptionBar({ run, t, dark = false }: { run: Run; t: number; d
   if (!list.length) return null;
   return (
     <div className={`flex flex-wrap items-stretch gap-2 rounded-[20px] px-3 py-2 ${dark ? "card" : "card-light"}`}>
-      <span className={`self-center px-1 text-xs font-semibold uppercase tracking-wide ${dark ? "text-panel/50" : "text-neutral-500"}`}>Disruptions</span>
-      {list.map((d, i) => <Chip key={i} d={d} t={t} dark={dark} />)}
+      <span className={`self-center px-1 text-xs font-semibold uppercase tracking-wide text-fg/50`}>Disruptions</span>
+      {list.map((d, i) => <Chip key={i} d={d} t={t} />)}
     </div>
   );
 }
 
-function Chip({ d, t, dark }: { d: Disruption; t: number; dark: boolean }) {
+function Chip({ d, t }: { d: Disruption; t: number }) {
   const m = DISRUPTION_META[d.type];
   const Icon = m.icon;
   const now = d.t0 <= t && t < d.t1;
   const past = t >= d.t1;
   return (
     <div title={d.detail} className={`flex max-w-md items-center gap-2 rounded-2xl border px-3 py-1.5 text-xs transition-colors ${now ? "" : "opacity-60"}`}
-      style={{ borderColor: now ? m.color : dark ? "#6a2a32" : "#efd9bb", background: now ? m.color + (dark ? "33" : "1a") : "transparent" }}>
+      style={{ borderColor: now ? m.color : "#e6e8ec", background: now ? m.color + "1a" : "transparent" }}>
       <span className="relative grid h-6 w-6 shrink-0 place-items-center rounded-full text-panel" style={{ background: m.color }}>
         <Icon size={13} />
         {now && <span className="pulse absolute inset-0 rounded-full" style={{ color: m.color + "66" }} />}
       </span>
       <span>
-        <b className={dark ? "text-panel" : ""}>{d.label}</b>
-        <span className={dark ? "text-panel/60" : "text-neutral-500"}> · {minute(d.t0)}–{Math.round(d.t1 / 60)} · {now ? "happening now" : past ? "over" : "coming"}</span>
-        <span className={`block ${dark ? "text-panel/70" : "text-neutral-600"}`}>{d.detail}</span>
+        <b>{d.label}</b>
+        <span className="text-fg/55"> · {minute(d.t0)}–{Math.round(d.t1 / 60)} · {now ? "happening now" : past ? "over" : "coming"}</span>
+        <span className={`block text-fg/60`}>{d.detail}</span>
       </span>
     </div>
   );
@@ -107,7 +107,7 @@ export function DisruptionImpact({ run }: { run: Run }) {
   return (
     <div className="card p-5">
       <p className="text-lg">Disruptions: what they did and how each system reacted</p>
-      <p className="mb-4 text-xs text-panel/50"><b className="text-panel/70">How to read: </b>each row covers only the orders placed while that disruption lasted. Both systems faced exactly the same rain, riders and stock.</p>
+      <p className="mb-4 text-xs text-fg/50"><b className="text-fg/70">How to read: </b>each row covers only the orders placed while that disruption lasted. Both systems faced exactly the same rain, riders and stock.</p>
       <div className="grid gap-3 lg:grid-cols-3">
         {list.map((d, i) => {
           const m = DISRUPTION_META[d.type];
@@ -127,11 +127,11 @@ export function DisruptionImpact({ run }: { run: Run }) {
           return (
             <div key={i} className="rise rounded-2xl border border-line p-4 transition-colors hover:border-panel/25" style={{ "--d": `${i * 100}ms` } as React.CSSProperties}>
               <p className="flex items-center gap-2"><span className="grid h-7 w-7 place-items-center rounded-full text-panel" style={{ background: m.color }}><Icon size={15} /></span>
-                <b>{d.label}</b><span className="text-xs text-panel/50">{mmss(d.t0)}–{mmss(d.t1)}</span></p>
-              <p className="mt-1 text-xs text-panel/60">{d.detail}</p>
+                <b>{d.label}</b><span className="text-xs text-fg/50">{mmss(d.t0)}–{mmss(d.t1)}</span></p>
+              <p className="mt-1 text-xs text-fg/60">{d.detail}</p>
               <table className="mt-3 w-full text-xs">
-                <thead className="text-left text-panel/40"><tr><th className="py-1 font-normal" /><th className="font-normal">Traditional</th><th className="font-normal">HyperSpeed</th></tr></thead>
-                <tbody>{rows.map(([l, a, b]) => <tr key={l} className="border-t border-line"><td className="py-1 text-panel/60">{l}</td><td className="num text-[#8a6aaa]">{a}</td><td className="num text-hs">{b}</td></tr>)}</tbody>
+                <thead className="text-left text-fg/40"><tr><th className="py-1 font-normal" /><th className="font-normal">Traditional</th><th className="font-normal">HyperSpeed</th></tr></thead>
+                <tbody>{rows.map(([l, a, b]) => <tr key={l} className="border-t border-line"><td className="py-1 text-fg/60">{l}</td><td className="num text-tr-soft">{a}</td><td className="num text-hs">{b}</td></tr>)}</tbody>
               </table>
               <p className="mt-3 rounded-xl bg-hs/10 px-3 py-2 text-xs text-hs">
                 {gain >= 0.05 ? `${gain.toFixed(1)} min faster with HyperSpeed. ` : gain <= -0.05 ? `Traditional ${(-gain).toFixed(1)} min faster here. ` : ""}{reactions}

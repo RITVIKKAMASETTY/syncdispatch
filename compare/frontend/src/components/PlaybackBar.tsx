@@ -5,10 +5,10 @@ import { clock } from "../lib/format";
 export default function PlaybackBar({ pb, dark = true, onNext, speeds = [1, 5, 10, 30, 60] }: {
   pb: Playback; dark?: boolean; onNext?: () => void; speeds?: number[];
 }) {
-  const base = dark ? "bg-panel2 text-fg border-line" : "bg-fg text-neutral-900 border-neutral-200";
+  const base = dark ? "glass text-fg" : "glass text-fg";
   const pct = ((pb.t - pb.start) / Math.max(1, pb.end - pb.start)) * 100;
   return (
-    <div className={`flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[22px] border px-3 py-2 sm:flex-nowrap sm:rounded-full ${base}`}>
+    <div className={`flex flex-wrap items-center gap-x-3 gap-y-2 rounded-[22px] px-3 py-2 sm:flex-nowrap sm:rounded-full ${base}`}>
       <button className="grid h-9 w-9 place-items-center rounded-full bg-hs text-panel" onClick={() => {
         if (!pb.playing && pb.t >= pb.end) pb.seek(pb.start);
         pb.setPlaying(!pb.playing);
@@ -25,7 +25,7 @@ export default function PlaybackBar({ pb, dark = true, onNext, speeds = [1, 5, 1
       </button>
       <span className="num w-[70px] text-sm font-semibold">{clock(pb.t)}</span>
       <input type="range" min={pb.start} max={pb.end} step={1} value={pb.t} onChange={(e) => pb.seek(+e.target.value)}
-        className="h-1 min-w-[120px] flex-1 accent-[#d9531e]" style={{ background: `linear-gradient(90deg,#d9531e ${pct}%,#e6b98a ${pct}%)` }} />
+        className="h-1 min-w-[120px] flex-1 accent-[#0071e3]" style={{ background: `linear-gradient(90deg,#0071e3 ${pct}%,#e5e5ea ${pct}%)` }} />
       {pb.toggleSync && (
         <button onClick={pb.toggleSync} title="Share one clock with every screen open on this run (WebSocket + Redis)"
           className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold ${pb.sync ? "bg-hs text-panel" : "border border-current/20 opacity-70 hover:opacity-100"}`}>

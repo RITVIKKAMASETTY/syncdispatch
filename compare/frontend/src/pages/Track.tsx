@@ -132,11 +132,11 @@ function TrackInner({ run, orderId }: { run: Run; orderId: string }) {
 
   return (
     <div className="min-h-full bg-cream pb-10">
-      <header className="sticky top-0 z-[1000] border-b border-neutral-200 bg-panel/90 backdrop-blur">
+      <header className="sticky top-0 z-[1000] border-b border-black/[.06] bg-white/60 backdrop-blur-2xl backdrop-saturate-150">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-6">
           <Link to="/shop" className="flex items-center gap-2">
-            <span className="grid h-9 w-9 place-items-center rounded-full bg-fg text-hs"><Zap size={18} fill="#d9531e" /></span>
-            <span className="text-lg font-semibold">HyperSpeed</span>
+            <span className="grid h-8 w-8 place-items-center rounded-full bg-fg text-white"><Zap size={15} fill="currentColor" /></span>
+            <span className="text-[15px] font-semibold tracking-tight">HyperSpeed</span>
           </Link>
           <span className="hidden text-sm text-neutral-500 md:inline">Order <b className="text-fg">{order.id}</b> · {order.items.length} items · {run.orders.length - 1} other orders this hour</span>
           <div className="ml-auto flex flex-wrap gap-2">
@@ -328,7 +328,7 @@ function ProgressRow({ policy, rec, t, created, view, onPick }: {
             <div key={s} className="flex flex-1 items-center last:flex-none">
               <button onClick={() => onPick(s)} title={STAGE_LABEL[s]} className="relative flex flex-col items-center">
                 <span key={done ? "done" : "todo"} className={`relative grid h-7 w-7 place-items-center rounded-full border-2 text-[11px] font-bold transition-[box-shadow,transform] duration-300 ${done ? "node-flip" : ""} ${view === s ? "scale-110 ring-2 ring-fg/20 ring-offset-2" : ""}`}
-                  style={{ background: done ? c.main : "#fff", borderColor: done ? c.main : "#e6c9a4", color: done ? "#fff" : "#b08a7a",
+                  style={{ background: done ? c.main : "#fff", borderColor: done ? c.main : "#d2d2d7", color: done ? "#fff" : "#a3a8b1",
                     boxShadow: done ? `0 4px 12px -4px ${c.main}` : undefined }}>
                   {i + 1}
                   {i === cur && i < 6 && <span className="pulse absolute inset-0 rounded-full" style={{ color: c.main + "55" }} />}

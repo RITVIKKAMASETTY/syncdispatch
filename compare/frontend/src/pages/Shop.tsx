@@ -30,11 +30,11 @@ export default function Shop() {
 
   return (
     <div className="min-h-full bg-cream">
-      <header className="sticky top-0 z-[1000] border-b border-neutral-200 bg-panel/90 backdrop-blur">
+      <header className="sticky top-0 z-[1000] border-b border-black/[.06] bg-white/60 backdrop-blur-2xl backdrop-saturate-150">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-6">
           <Link to="/" className="flex items-center gap-2">
-            <span className="grid h-9 w-9 place-items-center rounded-full bg-fg text-hs"><Zap size={18} fill="#d9531e" /></span>
-            <span className="text-lg font-semibold">HyperSpeed</span>
+            <span className="grid h-8 w-8 place-items-center rounded-full bg-fg text-white"><Zap size={15} fill="currentColor" /></span>
+            <span className="text-[15px] font-semibold tracking-tight">HyperSpeed</span>
           </Link>
           <div className="hidden items-center gap-1.5 rounded-full bg-neutral-100 px-3 py-1.5 text-sm md:flex">
             <MapPin size={15} className="text-pink-500" />
