@@ -44,14 +44,14 @@ export default function BulkDialog({ onClose }: { onClose: () => void }) {
   };
 
   const Opt = ({ cur, set, v, l, d }: { cur: string; set: (v: string) => void; v: string; l: string; d: string }) => (
-    <button onClick={() => set(v)} className={`rounded-2xl border p-3 text-left transition ${cur === v ? "-translate-y-0.5 border-black bg-black text-white shadow-[0_10px_20px_-12px_rgba(0,0,0,.8)]" : "border-neutral-200 hover:-translate-y-0.5 hover:border-neutral-400"}`}>
-      <p className="text-sm font-semibold">{l}</p><p className={`text-xs ${cur === v ? "text-white/60" : "text-neutral-500"}`}>{d}</p>
+    <button onClick={() => set(v)} className={`rounded-2xl border p-3 text-left transition ${cur === v ? "-translate-y-0.5 border-fg bg-fg text-panel" : "border-neutral-200 hover:-translate-y-0.5 hover:border-neutral-400"}`}>
+      <p className="text-sm font-semibold">{l}</p><p className={`text-xs ${cur === v ? "text-panel/60" : "text-neutral-500"}`}>{d}</p>
     </button>
   );
 
   return (
-    <div data-state={pres.state} className="backdrop fixed inset-0 z-[2000] grid place-items-center bg-black/40 p-4" onClick={onClose}>
-      <div data-state={pres.state} className="dialog max-h-[92vh] w-full max-w-xl overflow-auto rounded-[26px] bg-white p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+    <div data-state={pres.state} className="backdrop fixed inset-0 z-[2000] grid place-items-center bg-fg/40 p-4" onClick={onClose}>
+      <div data-state={pres.state} className="dialog max-h-[92vh] w-full max-w-xl overflow-auto rounded-[26px] bg-panel p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
         <div className="mb-4 flex items-start justify-between">
           <div>
             <h2 className="text-xl font-semibold">Simulate many orders</h2>
@@ -85,7 +85,7 @@ export default function BulkDialog({ onClose }: { onClose: () => void }) {
           </label>
         </div>
         {err && <p className="mt-3 text-sm text-red-600">{err}</p>}
-        <button onClick={go} disabled={busy} className="btn-depth shine mt-5 flex w-full items-center justify-center gap-2 rounded-full bg-hs py-3 font-semibold text-black disabled:opacity-60">
+        <button onClick={go} disabled={busy} className="btn-depth shine mt-5 flex w-full items-center justify-center gap-2 rounded-full bg-hs py-3 font-semibold text-onhs disabled:opacity-60">
           {busy && <Loader2 size={16} className="animate-spin" />} Run Traditional vs HyperSpeed
         </button>
       </div>

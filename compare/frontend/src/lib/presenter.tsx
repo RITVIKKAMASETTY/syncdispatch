@@ -40,14 +40,14 @@ export function PresenterKeys() {
   }, []);
   return (
     <>
-      {toast && <div className="fade-up fixed bottom-6 left-1/2 z-[6000] -translate-x-1/2 rounded-full bg-black px-4 py-2 text-sm font-semibold text-hs shadow-2xl">{toast}</div>}
+      {toast && <div className="fade-up fixed bottom-6 left-1/2 z-[6000] -translate-x-1/2 rounded-full bg-fg px-4 py-2 text-sm font-semibold text-hs shadow-2xl">{toast}</div>}
       <button onClick={() => setHelp((h) => !h)} title="Keyboard shortcuts (?)"
-        className="fixed right-4 bottom-4 z-[5500] grid h-10 w-10 place-items-center rounded-full border border-black/10 bg-white/80 text-neutral-700 shadow-lg backdrop-blur hover:bg-white">
+        className="fixed right-4 bottom-4 z-[5500] grid h-10 w-10 place-items-center rounded-full border border-fg/10 bg-panel/80 text-neutral-700 shadow-lg backdrop-blur hover:bg-panel">
         <Keyboard size={17} />
       </button>
       {help && (
-        <div className="fixed inset-0 z-[6000] grid place-items-center bg-black/40 p-4 backdrop-blur-sm" onClick={() => setHelp(false)}>
-          <div className="fade-up w-full max-w-md rounded-[24px] bg-white p-6 text-neutral-900 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 z-[6000] grid place-items-center bg-fg/40 p-4 backdrop-blur-sm" onClick={() => setHelp(false)}>
+          <div className="fade-up w-full max-w-md rounded-[24px] bg-panel p-6 text-neutral-900 shadow-2xl" onClick={(e) => e.stopPropagation()}>
             <div className="mb-3 flex items-center justify-between">
               <h2 className="text-lg font-semibold">Presenting</h2>
               <button onClick={() => setHelp(false)}><X size={18} /></button>

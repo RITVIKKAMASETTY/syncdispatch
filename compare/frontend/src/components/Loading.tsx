@@ -2,7 +2,7 @@ export default function Loading({ error, dark = true }: { error?: string | null;
   return (
     <div className={`grid h-full min-h-[60vh] place-items-center ${dark ? "dark-app" : ""}`}>
       <div className="text-center">
-        {error ? <p className="text-red-400">Could not load: {error}</p> : (
+        {error ? <p className="text-red-700">Could not load: {error}</p> : (
           <>
             <div className="cube-wrap mx-auto mb-5">
               <div className="cube">{Array.from({ length: 6 }, (_, i) => <span key={i} />)}</div>

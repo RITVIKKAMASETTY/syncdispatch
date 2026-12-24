@@ -6,7 +6,7 @@ import type { Map3DData } from "./map3d";
 
 /**
  * Tilted 3D map of Bengaluru: OpenStreetMap buildings pushed up from OpenFreeMap vector tiles (free, no key),
- * recoloured to the navy theme. On top: store towers whose height is the number of orders inside, rider
+ * recoloured to the Masala theme (warm cream). On top: store towers whose height is the number of orders inside, rider
  * routes with a glow, riders and waiting customers. Maps given the same `group` move their cameras together.
  */
 const STYLE = "https://tiles.openfreemap.org/styles/dark";
@@ -34,29 +34,29 @@ function toSources(d: Map3DData, accent: string) {
   };
 }
 
-function navyTheme(map: MLMap) {
+function masalaTheme(map: MLMap) {
   const set = (id: string, prop: string, v: unknown) => { if (map.getLayer(id)) map.setPaintProperty(id, prop, v); };
-  set("background", "background-color", "#0a1020");
-  set("water", "fill-color", "#0c2243");
-  set("waterway", "line-color", "#0c2243");
-  set("landuse_park", "fill-color", "#0f1c2c");
-  set("landcover_wood", "fill-color", "#0f1c2c");
-  set("landuse_residential", "fill-color", "#0d1629");
-  set("highway_minor", "line-color", "#17233d");
-  set("highway_major_inner", "line-color", "#1c2a48");
-  set("highway_major_casing", "line-color", "rgba(70,95,145,.55)");
-  set("highway_motorway_inner", "line-color", "#22335a");
-  set("highway_motorway_casing", "line-color", "rgba(80,110,170,.6)");
+  set("background", "background-color", "#f6dfbf");
+  set("water", "fill-color", "#bcd9d6");
+  set("waterway", "line-color", "#bcd9d6");
+  set("landuse_park", "fill-color", "#e6dcb2");
+  set("landcover_wood", "fill-color", "#e6dcb2");
+  set("landuse_residential", "fill-color", "#f3d9b6");
+  set("highway_minor", "line-color", "#fff3e2");
+  set("highway_major_inner", "line-color", "#ffe9cc");
+  set("highway_major_casing", "line-color", "rgba(181,66,15,.22)");
+  set("highway_motorway_inner", "line-color", "#ffd9a8");
+  set("highway_motorway_casing", "line-color", "rgba(181,66,15,.3)");
   for (const l of map.getStyle().layers) {
-    if (l.type === "symbol" && l.id.startsWith("place")) set(l.id, "text-color", "#8496bd");
-    if (l.type === "symbol" && l.id.startsWith("highway_name")) set(l.id, "text-color", "#56688f");
+    if (l.type === "symbol" && l.id.startsWith("place")) { set(l.id, "text-color", "#6a3a40"); set(l.id, "text-halo-color", "#fbe3c4"); }
+    if (l.type === "symbol" && l.id.startsWith("highway_name")) { set(l.id, "text-color", "#8a5a5e"); set(l.id, "text-halo-color", "#fff3e2"); }
   }
   if (map.getLayer("building")) map.setLayoutProperty("building", "visibility", "none");
   map.addLayer({
     id: "building-3d", type: "fill-extrusion", source: "openmaptiles", "source-layer": "building", minzoom: 13.6,
     filter: ["!=", ["get", "hide_3d"], true],
     paint: {
-      "fill-extrusion-color": ["interpolate", ["linear"], ["coalesce", ["get", "render_height"], 8], 0, "#1c2a4a", 30, "#263a63", 80, "#334d7d"],
+      "fill-extrusion-color": ["interpolate", ["linear"], ["coalesce", ["get", "render_height"], 8], 0, "#ecd2ae", 30, "#e2c199", 80, "#d6b084"],
       "fill-extrusion-height": ["coalesce", ["get", "render_height"], 8],
       "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0],
       "fill-extrusion-opacity": 0.88,
@@ -92,15 +92,15 @@ export default function CityMap3D({ data, accent, bbox, group, focus }: {
     map.current = m;
     m.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "bottom-right");
     m.on("load", () => {
-      navyTheme(m);
+      masalaTheme(m);
       const s = toSources(latest.current.data, latest.current.accent);
       for (const [id, d] of Object.entries(s)) m.addSource(id, { type: "geojson", data: d });
       m.addLayer({ id: "route-glow", type: "line", source: "routes", layout: { "line-cap": "round", "line-join": "round" },
-        paint: { "line-color": accent, "line-width": 9, "line-blur": 7, "line-opacity": ["*", ["get", "o"], 0.45] } });
+        paint: { "line-color": accent, "line-width": 7, "line-blur": 3, "line-opacity": ["*", ["get", "o"], 0.25] } });
       m.addLayer({ id: "route", type: "line", source: "routes", layout: { "line-cap": "round", "line-join": "round" },
         paint: { "line-color": accent, "line-width": 2.6, "line-opacity": ["get", "o"] } });
       m.addLayer({ id: "orders", type: "circle", source: "orders",
-        paint: { "circle-radius": 4, "circle-color": ["get", "color"], "circle-stroke-color": "#0a1020", "circle-stroke-width": 1 } });
+        paint: { "circle-radius": 4, "circle-color": ["get", "color"], "circle-stroke-color": "#4a1420", "circle-stroke-width": 1 } });
       m.addLayer({ id: "towers", type: "fill-extrusion", source: "towers",
         paint: { "fill-extrusion-color": ["get", "color"], "fill-extrusion-height": ["get", "h"], "fill-extrusion-base": 0, "fill-extrusion-opacity": 0.95 } });
       m.addLayer({ id: "riders", type: "circle", source: "riders",
@@ -108,7 +108,7 @@ export default function CityMap3D({ data, accent, bbox, group, focus }: {
           "circle-pitch-alignment": "map" } });
       m.addLayer({ id: "labels", type: "symbol", source: "labels",
         layout: { "text-field": ["get", "text"], "text-font": ["Noto Sans Bold"], "text-size": 13, "text-offset": [0, -3.2], "text-allow-overlap": true },
-        paint: { "text-color": "#ffffff", "text-halo-color": "#0a1020", "text-halo-width": 2 } });
+        paint: { "text-color": "#4a1420", "text-halo-color": "#fff7ec", "text-halo-width": 2 } });
       ready.current = true;
       loaded((n) => n + 1);
       // tooltips
@@ -148,7 +148,7 @@ export default function CityMap3D({ data, accent, bbox, group, focus }: {
     // your address: shown from the start, so "Your order" always has something to fly to
     if (focus && !you.current) {
       const el = document.createElement("div");
-      el.innerHTML = `<svg width="30" height="30" viewBox="0 0 24 24" fill="${YOU}" stroke="#0a1020" stroke-width="1.2" style="filter:drop-shadow(0 0 8px ${YOU})"><path d="M12 22s7-6.2 7-12a7 7 0 10-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.6" fill="#0a1020"/></svg>`;
+      el.innerHTML = `<svg width="30" height="30" viewBox="0 0 24 24" fill="${YOU}" stroke="#4a1420" stroke-width="1.2" style="filter:drop-shadow(0 2px 2px rgba(74,20,32,.35))"><path d="M12 22s7-6.2 7-12a7 7 0 10-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.6" fill="#fbe3c4"/></svg>`;
       el.title = "You";
       you.current = new maplibregl.Marker({ element: el, anchor: "bottom" }).setLngLat([focus.lng, focus.lat]).addTo(m);
     }
@@ -161,10 +161,10 @@ export default function CityMap3D({ data, accent, bbox, group, focus }: {
   };
   return (
     <div className="relative h-full w-full">
-      <div ref={box} className="h-full w-full" style={{ background: "#0a1020" }} aria-label="3D map of Bengaluru with stores, riders and orders" role="img" />
+      <div ref={box} className="h-full w-full" style={{ background: "#fbe3c4" }} aria-label="3D map of Bengaluru with stores, riders and orders" role="img" />
       <div className="absolute bottom-3 left-3 z-[2] flex gap-1 rounded-full border border-line bg-panel/90 p-0.5 text-xs backdrop-blur">
-        <button onClick={() => fly({ center: homeRef.current, zoom: ZOOM, pitch: PITCH, bearing: BEARING })} className="rounded-full px-3 py-1.5 text-white/80 hover:bg-white/10 hover:text-white">City</button>
-        {focus && <button onClick={() => fly({ center: [focus.lng, focus.lat], ...STREET, bearing: BEARING - 15 })} className="rounded-full px-3 py-1.5 text-white/80 hover:bg-white/10 hover:text-white">Your order</button>}
+        <button onClick={() => fly({ center: homeRef.current, zoom: ZOOM, pitch: PITCH, bearing: BEARING })} className="rounded-full px-3 py-1.5 text-fg/80 hover:bg-fg/10 hover:text-fg">City</button>
+        {focus && <button onClick={() => fly({ center: [focus.lng, focus.lat], ...STREET, bearing: BEARING - 15 })} className="rounded-full px-3 py-1.5 text-fg/80 hover:bg-fg/10 hover:text-fg">Your order</button>}
       </div>
     </div>
   );

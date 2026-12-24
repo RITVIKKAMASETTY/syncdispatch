@@ -30,10 +30,10 @@ export default function Shop() {
 
   return (
     <div className="min-h-full bg-cream">
-      <header className="sticky top-0 z-[1000] border-b border-neutral-200 bg-white/90 backdrop-blur">
+      <header className="sticky top-0 z-[1000] border-b border-neutral-200 bg-panel/90 backdrop-blur">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-6">
           <Link to="/" className="flex items-center gap-2">
-            <span className="grid h-9 w-9 place-items-center rounded-full bg-black text-hs"><Zap size={18} fill="#3be0ff" /></span>
+            <span className="grid h-9 w-9 place-items-center rounded-full bg-fg text-hs"><Zap size={18} fill="#d9531e" /></span>
             <span className="text-lg font-semibold">HyperSpeed</span>
           </Link>
           <div className="hidden items-center gap-1.5 rounded-full bg-neutral-100 px-3 py-1.5 text-sm md:flex">
@@ -49,29 +49,28 @@ export default function Shop() {
           <button onClick={() => setParams({ bulk: "1" })} className="rounded-full border border-neutral-300 px-4 py-2 text-sm font-semibold hover:bg-neutral-50">
             Simulate 100 orders
           </button>
-          <button onClick={() => setOpen(true)} className="relative flex items-center gap-2 rounded-full bg-black px-4 py-2 text-sm font-semibold text-white">
+          <button onClick={() => setOpen(true)} className="relative flex items-center gap-2 rounded-full bg-fg px-4 py-2 text-sm font-semibold text-panel">
             <ShoppingCart size={16} /> Cart
-            {count > 0 && <span key={count} className="bump grid h-5 min-w-5 place-items-center rounded-full bg-hs px-1 text-xs text-black">{count}</span>}
+            {count > 0 && <span key={count} className="bump grid h-5 min-w-5 place-items-center rounded-full bg-hs px-1 text-xs text-onhs">{count}</span>}
           </button>
         </div>
       </header>
 
       <main className="mx-auto max-w-7xl px-6 py-6">
-        <div className="relative mb-6 overflow-hidden rounded-[26px] bg-black p-8 text-white">
+        <div className="relative mb-6 overflow-hidden rounded-[26px] bg-fg p-8 text-panel">
           {/* speed lines */}
           <div className="speed-lines pointer-events-none absolute inset-y-0 right-0 w-1/2" />
-          <div className="pointer-events-none absolute -top-24 right-24 h-64 w-64 rounded-full bg-hs/20 blur-3xl" />
-          <p className="relative text-sm text-white/60">Evening essentials</p>
+          <p className="relative text-sm text-panel/60">Evening essentials</p>
           <h1 className="relative mt-1 text-3xl font-semibold">Groceries at your door. <span className="text-hs">Then see how it got there.</span></h1>
-          <p className="relative mt-2 max-w-2xl text-white/60">After checkout you can follow your order through all 7 stages in both systems, side by side.</p>
-          <button onClick={demo} className="btn-depth shine relative mt-4 inline-flex items-center gap-2 rounded-full bg-hs px-5 py-2 text-sm font-semibold text-black">
+          <p className="relative mt-2 max-w-2xl text-panel/60">After checkout you can follow your order through all 7 stages in both systems, side by side.</p>
+          <button onClick={demo} className="btn-depth shine relative mt-4 inline-flex items-center gap-2 rounded-full bg-hs px-5 py-2 text-sm font-semibold text-onhs">
             Demo order: 4 items, pin in the evening rush
           </button>
         </div>
         <div className="mb-5 flex flex-wrap gap-2">
           {["All", ...(cat?.categories ?? [])].map((c) => (
             <button key={c} onClick={() => setCategory(c)}
-              className={`pill border ${category === c ? "border-black bg-black text-white shadow-[0_6px_16px_-8px_rgba(0,0,0,.6)]" : "border-neutral-200 bg-white hover:-translate-y-0.5 hover:border-neutral-400"}`}>{c}</button>
+              className={`pill border ${category === c ? "border-fg bg-fg text-panel" : "border-neutral-200 bg-panel hover:-translate-y-0.5 hover:border-neutral-400"}`}>{c}</button>
           ))}
         </div>
         {!cat ? (
@@ -83,8 +82,8 @@ export default function Shop() {
               return (
                 <div key={p.sku} className="rise" style={{ "--d": `${Math.min(i, 18) * 28}ms` } as React.CSSProperties}>
                 <Tilt className={`card-light flex h-full flex-col p-3 ${n ? "ring-2 ring-hs" : ""}`} max={9} scale={1.03}>
-                  <div className="pop mb-3 grid aspect-square place-items-center rounded-2xl bg-gradient-to-b from-neutral-50 to-neutral-100 text-5xl">
-                    <span className="drop-shadow-[0_10px_8px_rgba(0,0,0,.18)]">{p.emoji}</span>
+                  <div className="pop mb-3 grid aspect-square place-items-center rounded-2xl bg-panel2 text-5xl">
+                    <span className="drop-">{p.emoji}</span>
                   </div>
                   <p className="text-[11px] tracking-wide text-neutral-400 uppercase">{p.category}</p>
                   <p className="line-clamp-2 min-h-10 text-sm font-medium">{p.name}</p>
@@ -94,9 +93,9 @@ export default function Shop() {
                   <div className="mt-auto flex items-center justify-between pt-2">
                     <span className="font-semibold">₹{p.price}</span>
                     {n === 0 ? (
-                      <button onClick={() => add(p.sku)} className="pop-sm rounded-full border border-black px-4 py-1 text-sm font-semibold hover:bg-black hover:text-white">Add</button>
+                      <button onClick={() => add(p.sku)} className="pop-sm rounded-full border border-fg px-4 py-1 text-sm font-semibold hover:bg-fg hover:text-panel">Add</button>
                     ) : (
-                      <div className="pop-sm flex items-center gap-2 rounded-full bg-black px-2 py-1 text-white">
+                      <div className="pop-sm flex items-center gap-2 rounded-full bg-fg px-2 py-1 text-panel">
                         <button onClick={() => dec(p.sku)}><Minus size={14} /></button>
                         <span className="num w-4 overflow-hidden text-center text-sm font-semibold"><span key={n} className="tick">{n}</span></span>
                         <button onClick={() => add(p.sku)}><Plus size={14} /></button>
@@ -113,8 +112,8 @@ export default function Shop() {
       </main>
 
       {drawer.mounted && (
-        <div data-state={drawer.state} className="backdrop fixed inset-0 z-[2000] flex justify-end bg-black/30" onClick={() => setOpen(false)}>
-          <aside data-state={drawer.state} className="drawer flex h-full w-full max-w-md flex-col bg-white shadow-2xl" onClick={(e) => e.stopPropagation()}>
+        <div data-state={drawer.state} className="backdrop fixed inset-0 z-[2000] flex justify-end bg-fg/30" onClick={() => setOpen(false)}>
+          <aside data-state={drawer.state} className="drawer flex h-full w-full max-w-md flex-col bg-panel shadow-2xl" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between border-b p-5">
               <h2 className="text-lg font-semibold">Your cart</h2>
               <button onClick={() => setOpen(false)}><X /></button>
@@ -143,7 +142,7 @@ export default function Shop() {
             <div className="border-t p-5">
               <div className="mb-3 flex justify-between font-semibold"><span>Subtotal</span><span>₹{subtotal}</span></div>
               <button disabled={!lines.length} onClick={() => nav("/shop/checkout")}
-                className="w-full rounded-full bg-black py-3 font-semibold text-white transition hover:shadow-[0_10px_24px_-10px_rgba(0,0,0,.7)] disabled:opacity-40">Checkout</button>
+                className="w-full rounded-full bg-fg py-3 font-semibold text-panel transition disabled:opacity-40">Checkout</button>
             </div>
           </aside>
         </div>

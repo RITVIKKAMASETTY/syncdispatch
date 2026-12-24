@@ -62,28 +62,28 @@ export default function Checkout() {
   return (
     <div className="min-h-full bg-cream">
       <div className="mx-auto max-w-6xl px-6 py-6">
-        <Link to="/shop" className="mb-4 inline-flex items-center gap-1 text-sm text-neutral-600 hover:text-black"><ArrowLeft size={16} /> Back to shop</Link>
+        <Link to="/shop" className="mb-4 inline-flex items-center gap-1 text-sm text-neutral-600 hover:text-fg"><ArrowLeft size={16} /> Back to shop</Link>
         <h1 className="mb-5 text-2xl font-semibold">Checkout</h1>
         <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
           <section className="rise card-light overflow-hidden">
             <div className="flex items-center justify-between p-4">
               <p className="flex items-center gap-2 font-semibold"><MapPin size={18} className="text-pink-500" /> Tap the map to set your delivery point</p>
-              <p className="text-xs text-neutral-500">Green: within {RADIUS_KM} km of a dark store · <span className="text-orange-600">orange: evening rush area</span></p>
+              <p className="text-xs text-neutral-500">Shaded: within {RADIUS_KM} km of a dark store · <span className="text-pink-700">pink rings: evening rush areas</span></p>
             </div>
             <div className="h-[460px]">
               <MapBase theme="light" bounds={cat ? cat.stores.map((s) => [s.lat, s.lng]) : undefined}
                 onClick={(lat, lng) => setLocation({ lat, lng })}>
                 {cat?.stores.map((s) => (
                   <span key={s.id}>
-                    <Circle center={[s.lat, s.lng]} radius={RADIUS_KM * 1000} pathOptions={{ color: "#111", weight: 1, opacity: 0.25, fillColor: "#3be0ff", fillOpacity: 0.12 }} />
-                    <StoreMarker lat={s.lat} lng={s.lng} name={`${s.name} dark store`} color="#111" />
+                    <Circle center={[s.lat, s.lng]} radius={RADIUS_KM * 1000} pathOptions={{ color: "#4a1420", weight: 1, opacity: 0.25, fillColor: "#d9531e", fillOpacity: 0.12 }} />
+                    <StoreMarker lat={s.lat} lng={s.lng} name={`${s.name} dark store`} color="#4a1420" />
                   </span>
                 ))}
                 {cat?.hotspots?.map((h, i) => (
                   <Circle key={i} center={[h.lat, h.lng]} radius={h.radiusKm * 1000}
-                    pathOptions={{ color: "#f97316", weight: 2, dashArray: "6 6", fillColor: "#f97316", fillOpacity: 0.1 }} />
+                    pathOptions={{ color: "#d6246e", weight: 2, dashArray: "6 6", fillColor: "#d6246e", fillOpacity: 0.1 }} />
                 ))}
-                {location && <Marker key={`${location.lat},${location.lng}`} position={[location.lat, location.lng]} icon={homeIcon("#ff5d8f", "You", true)} />}
+                {location && <Marker key={`${location.lat},${location.lng}`} position={[location.lat, location.lng]} icon={homeIcon("#d6246e", "You", true)} />}
               </MapBase>
             </div>
           </section>
@@ -104,8 +104,8 @@ export default function Checkout() {
               <div className="mt-3 grid grid-cols-2 gap-2">
                 {SCENARIOS.map((sc, i) => (
                   <button key={sc.name} onClick={() => setScenario(i)}
-                    className={`rounded-2xl border px-3 py-2 text-left text-xs transition ${scenario === i ? "-translate-y-0.5 border-black bg-black text-white shadow-[0_10px_20px_-12px_rgba(0,0,0,.8)]" : "border-neutral-300 bg-white hover:-translate-y-0.5 hover:border-neutral-500"}`}>
-                    <b className="text-sm">{sc.name}</b>{i === 0 && <span className="ml-1 rounded-full bg-hs px-1.5 text-[10px] text-black">default</span>}
+                    className={`rounded-2xl border px-3 py-2 text-left text-xs transition ${scenario === i ? "-translate-y-0.5 border-fg bg-fg text-panel" : "border-neutral-300 bg-panel hover:-translate-y-0.5 hover:border-neutral-500"}`}>
+                    <b className="text-sm">{sc.name}</b>{i === 0 && <span className="ml-1 rounded-full bg-hs px-1.5 text-[10px] text-onhs">default</span>}
                   </button>
                 ))}
               </div>
@@ -126,13 +126,13 @@ export default function Checkout() {
               <p className="fade-up mt-2 rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-800">
                 This spot is about as far from {near[0].s.name} ({near[0].d.toFixed(1)} km) as from {near[1].s.name} ({near[1].d.toFixed(1)} km).
                 The rush around you gets shared between the two stores, so the two systems will be closer. For the clearest difference,
-                pick a spot nearer one store or inside an orange rush area.
+                pick a spot nearer one store or inside a pink rush ring.
               </p>
             )}
             {location && !okLoc && <p className="mt-3 text-sm text-amber-700">That point is outside the delivery area. Pick a spot in a shaded circle.</p>}
             {err && <p className="mt-3 text-sm text-red-600">{err}</p>}
             <button disabled={!lines.length || !okLoc || busy} onClick={place}
-              className="btn-depth shine mt-auto flex w-full items-center justify-center gap-2 rounded-full bg-hs py-3 font-semibold text-black disabled:opacity-40 disabled:shadow-none">
+              className="btn-depth shine mt-auto flex w-full items-center justify-center gap-2 rounded-full bg-hs py-3 font-semibold text-onhs disabled:opacity-40 disabled:shadow-none">
               {busy && <Loader2 size={16} className="animate-spin" />} Place order
             </button>
             <p className="mt-2 text-center text-xs text-neutral-500">You submit once; the same order is copied into both simulations. Your pin is moved to the nearest road.</p>

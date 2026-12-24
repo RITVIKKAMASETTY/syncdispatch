@@ -10,8 +10,8 @@ import type { Order, OrderRecord, Policy, Run, Stage } from "../types";
 
 /** Colours that read well on the light customer theme. */
 export const LIGHT: Record<Policy, { main: string; soft: string; text: string; name: string }> = {
-  TRADITIONAL: { main: "#6d4aff", soft: "#ece7ff", text: "text-[#5b3bf0]", name: "Traditional" },
-  HYPERSPEED: { main: "#0891b2", soft: "#dff7fc", text: "text-[#0e7490]", name: "HyperSpeed" },
+  TRADITIONAL: { main: "#6b4e8a", soft: "#efe6f5", text: "text-[#5a3f78]", name: "Traditional" },
+  HYPERSPEED: { main: "#b5420f", soft: "#fde3cf", text: "text-[#9a3a0d]", name: "HyperSpeed" },
 };
 
 export interface StageCtx { run: Run; policy: Policy; rec: OrderRecord; order: Order; t: number }
@@ -76,7 +76,7 @@ function Placed({ run, policy, rec }: StageCtx) {
                 const max = Math.max(1, d.demand!.prev15, d.demand!.last15, d.demand!.forecast15);
                 return (
                   <div key={l as string} className="flex flex-1 flex-col items-center gap-1">
-                    <div className={`w-full rounded-md ${l === "Next*" ? "bg-[#0891b2]/40 outline-1 outline-dashed outline-[#0891b2]" : "bg-[#0891b2]"}`}
+                    <div className={`w-full rounded-md ${l === "Next*" ? "bg-[#b5420f]/40 outline-1 outline-dashed outline-[#b5420f]" : "bg-[#b5420f]"}`}
                       style={{ height: `${Math.max(6, ((v as number) / max) * 52)}px` }} />
                     <span className="text-[10px] text-neutral-500">{l} {v as number}</span>
                   </div>
@@ -119,11 +119,11 @@ function StoreAssigned({ run, policy, rec, order }: StageCtx) {
           {run.world.stores.map((s) => (
             <span key={s.id}>
               <Polyline positions={run.judgeRoutes?.[s.id] ?? [[s.lat, s.lng], cust]} pathOptions={s.id === d.chosen
-                ? { color: c.main, weight: 5 } : { color: "#525252", weight: 3, opacity: 0.75, dashArray: "5 7" }} />
-              <StoreMarker lat={s.lat} lng={s.lng} name={s.name} color={s.id === d.chosen ? c.main : "#9ca3af"} active={s.id === d.chosen} label={s.id} />
+                ? { color: c.main, weight: 5 } : { color: "#7a4a4f", weight: 3, opacity: 0.75, dashArray: "5 7" }} />
+              <StoreMarker lat={s.lat} lng={s.lng} name={s.name} color={s.id === d.chosen ? c.main : "#a07a6e"} active={s.id === d.chosen} label={s.id} />
             </span>
           ))}
-          <Marker position={cust} icon={homeIcon("#ff5d8f", "You")} />
+          <Marker position={cust} icon={homeIcon("#d6246e", "You")} />
         </MapBase>
       </div>
       <table className="w-full text-xs">
@@ -197,13 +197,13 @@ export function FloorPlan({ run, rec, policy, t }: StageCtx) {
       <svg viewBox="0 0 330 220" className="w-full rounded-2xl bg-neutral-50">
         {Array.from({ length: L.aisles }, (_, a) => (
           <g key={a}>
-            <rect x={X((a + 1) * L.aisleGap) - 9} y={Y(L.aisleLen - 1.2)} width={6} height={Y(1) - Y(L.aisleLen - 1.2)} rx={2} fill="#e5e7eb" />
-            <rect x={X((a + 1) * L.aisleGap) + 3} y={Y(L.aisleLen - 1.2)} width={6} height={Y(1) - Y(L.aisleLen - 1.2)} rx={2} fill="#e5e7eb" />
-            <text x={X((a + 1) * L.aisleGap)} y={Y(L.aisleLen) + 2} textAnchor="middle" fontSize="8" fill="#9ca3af">A{a + 1}</text>
+            <rect x={X((a + 1) * L.aisleGap) - 9} y={Y(L.aisleLen - 1.2)} width={6} height={Y(1) - Y(L.aisleLen - 1.2)} rx={2} fill="#efd9bb" />
+            <rect x={X((a + 1) * L.aisleGap) + 3} y={Y(L.aisleLen - 1.2)} width={6} height={Y(1) - Y(L.aisleLen - 1.2)} rx={2} fill="#efd9bb" />
+            <text x={X((a + 1) * L.aisleGap)} y={Y(L.aisleLen) + 2} textAnchor="middle" fontSize="8" fill="#a07a6e">A{a + 1}</text>
           </g>
         ))}
-        <rect x={X(0) - 8} y={Y(0) - 8} width={16} height={12} rx={3} fill="#111" />
-        <text x={X(0) + 12} y={Y(0) + 2} fontSize="8" fill="#111">Pack</text>
+        <rect x={X(0) - 8} y={Y(0) - 8} width={16} height={12} rx={3} fill="#4a1420" />
+        <text x={X(0) + 12} y={Y(0) + 2} fontSize="8" fill="#4a1420">Pack</text>
         <polyline points={p.path.map(([x, y]) => `${X(x)},${Y(y)}`).join(" ")} fill="none" stroke={c} strokeWidth={2.5} strokeOpacity={0.35} strokeLinejoin="round" />
         {p.skus.map((s, i) => {
           const pr = prods.get(s)!;
@@ -212,11 +212,11 @@ export function FloorPlan({ run, rec, policy, t }: StageCtx) {
             <g key={s}>
               <circle cx={x} cy={y} r={8} fill={picked.has(s) ? c : "#fff"} stroke={c} strokeWidth={1.5} />
               <text x={x} y={y + 3} textAnchor="middle" fontSize="8">{pr.emoji}</text>
-              <text x={x + 10} y={y - 6} fontSize="7" fill="#555">{i + 1}</text>
+              <text x={x + 10} y={y - 6} fontSize="7" fill="#8a5a5e">{i + 1}</text>
             </g>
           );
         })}
-        <circle cx={X(wx)} cy={Y(wy)} r={6} fill="#ff5d8f" stroke="#111" strokeWidth={1.5} />
+        <circle cx={X(wx)} cy={Y(wy)} r={6} fill="#d6246e" stroke="#4a1420" strokeWidth={1.5} />
       </svg>
       <div className="grid grid-cols-4 gap-2">
         <Stat label="Walk" value={`${p.walkM.toFixed(0)} m`} hint={`other method ${p.otherMethodWalkM.toFixed(0)} m`} />
@@ -240,7 +240,7 @@ function Packed({ run, policy, rec, order, t }: StageCtx) {
     <div className="space-y-3">
       <div className="flex flex-wrap gap-2">
         {(assigned && d.batch.length ? d.batch : [{ orderId: order.id, judge: true, lat: order.lat, lng: order.lng }]).map((b, i) => (
-          <div key={b.orderId} className={`flex items-center gap-2 rounded-2xl border-2 px-3 py-2 ${b.judge ? "border-pink-400 bg-pink-50" : "border-neutral-200 bg-white"}`}>
+          <div key={b.orderId} className={`flex items-center gap-2 rounded-2xl border-2 px-3 py-2 ${b.judge ? "border-pink-400 bg-pink-50" : "border-neutral-200 bg-panel"}`}>
             <Package size={18} style={{ color: c.main }} />
             <div>
               <p className="text-xs font-semibold">{b.judge ? "Your bag" : b.orderId}</p>
@@ -310,22 +310,22 @@ function RiderAssigned({ run, policy, rec, order }: StageCtx) {
     <div className="space-y-3">
       <div className="h-60 overflow-hidden rounded-2xl">
         <MapBase theme="light" interactive={false} bounds={[sp, from, cust, ...run.world.stores.map((s) => [s.lat, s.lng] as [number, number])]}>
-          {run.world.stores.map((s) => <StoreMarker key={s.id} lat={s.lat} lng={s.lng} name={s.name} color={s.id === sid ? c.main : "#9ca3af"} label={s.id} />)}
+          {run.world.stores.map((s) => <StoreMarker key={s.id} lat={s.lat} lng={s.lng} name={s.name} color={s.id === sid ? c.main : "#a07a6e"} label={s.id} />)}
           {trip.map((l, i) => <Polyline key={i} positions={legPath(l)} pathOptions={{ color: c.main, weight: 3, opacity: 0.35 }} />)}
           {fleet.filter((r) => r.id !== d.chosen).map((r) => (
             <Marker key={r.id} position={[r.lat, r.lng]}
-              icon={riderIcon(isOff(r) ? "#f59e0b" : busy(r) ? "#d4d4d4" : allowed(r) ? c.main : "#9ca3af", { dim: isOff(r) || busy(r) || !allowed(r) })} />
+              icon={riderIcon(isOff(r) ? "#f59e0b" : busy(r) ? "#e6c9a4" : allowed(r) ? c.main : "#a07a6e", { dim: isOff(r) || busy(r) || !allowed(r) })} />
           ))}
           {toStore && <Polyline positions={legPath(toStore)} pathOptions={{ color: c.main, weight: 5, dashArray: "6 6" }} />}
-          <Marker position={cust} icon={homeIcon("#ff5d8f", "You")} />
+          <Marker position={cust} icon={homeIcon("#d6246e", "You")} />
           <Marker position={from} icon={riderIcon(c.main, { big: true, label: d.chosen })} />
         </MapBase>
       </div>
       <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-neutral-600">
-        <span className="flex items-center gap-1"><i className="inline-block h-2.5 w-2.5 rounded-full border border-black" style={{ background: c.main }} /> free, can be used ({usable.length})</span>
-        {!hs && <span className="flex items-center gap-1"><i className="inline-block h-2.5 w-2.5 rounded-full border border-black bg-neutral-400 opacity-40" /> free but based at another store ({free.length - usable.length})</span>}
-        <span className="flex items-center gap-1"><i className="inline-block h-2.5 w-2.5 rounded-full border border-black bg-neutral-300 opacity-40" /> busy ({fleet.filter(busy).length})</span>
-        {off.size > 0 && <span className="flex items-center gap-1"><i className="inline-block h-2.5 w-2.5 rounded-full border border-black bg-amber-500 opacity-40" /> offline, rider shortage ({fleet.filter(isOff).length})</span>}
+        <span className="flex items-center gap-1"><i className="inline-block h-2.5 w-2.5 rounded-full border border-fg" style={{ background: c.main }} /> free, can be used ({usable.length})</span>
+        {!hs && <span className="flex items-center gap-1"><i className="inline-block h-2.5 w-2.5 rounded-full border border-fg bg-neutral-400 opacity-40" /> free but based at another store ({free.length - usable.length})</span>}
+        <span className="flex items-center gap-1"><i className="inline-block h-2.5 w-2.5 rounded-full border border-fg bg-neutral-300 opacity-40" /> busy ({fleet.filter(busy).length})</span>
+        {off.size > 0 && <span className="flex items-center gap-1"><i className="inline-block h-2.5 w-2.5 rounded-full border border-fg bg-amber-500 opacity-40" /> offline, rider shortage ({fleet.filter(isOff).length})</span>}
       </div>
       <div className="grid grid-cols-3 gap-2">
         <Stat label="Waited for a rider" value={`${waited.toFixed(1)} min`} hint="after the bag was packed" />

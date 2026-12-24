@@ -32,7 +32,7 @@ function Health() {
     : ok ? `Live road network${h.rainRouting === "osrm-rain" ? " + rain roads" : ""} · sync: ${h.sync}`
       : "Straight-line travel: start Docker for real roads";
   return (
-    <span title="Backend status (GET /api/health)" className={`fade-up hidden items-center gap-1.5 rounded-full border px-3 py-1 text-xs md:flex ${ok ? "border-hs/30 text-hs" : "border-amber-400/40 text-amber-300"}`}>
+    <span title="Backend status (GET /api/health)" className={`fade-up hidden items-center gap-1.5 rounded-full border px-3 py-1 text-xs md:flex ${ok ? "border-hs/30 text-hs" : "border-amber-400/40 text-amber-700"}`}>
       <span className={`h-1.5 w-1.5 rounded-full ${ok ? "bg-hs" : "bg-amber-400"}`} />{text}
     </span>
   );
@@ -44,22 +44,22 @@ function Measured() {
     <section ref={ref} className={`reveal mt-12 ${inView ? "in" : ""}`}>
       <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
         <h2 className="text-xl font-semibold">Measured over a whole evening</h2>
-        <p className="text-xs text-white/45">Same 100 orders through both systems · clustered evening peak · 40 riders · average of 5 seeds</p>
+        <p className="text-xs text-fg/45">Same 100 orders through both systems · clustered evening peak · 40 riders · average of 5 seeds</p>
       </div>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {MEASURED.map((m) => (
           <Tilt key={m.label} className="card p-5" max={8}>
-            <p className="text-sm text-white/60">{m.label}</p>
+            <p className="text-sm text-fg/60">{m.label}</p>
             <p className="num pop mt-2 flex items-baseline gap-2 text-3xl font-semibold">
               <span className="text-xl font-medium whitespace-nowrap text-tr-soft">{m.unit === "" ? "₹" : ""}{inView ? <CountUp value={m.a} decimals={m.dec} duration={1200} /> : 0}<small className="text-sm">{m.unit}</small></span>
-              <span className="text-base text-white/40">→</span>
+              <span className="text-base text-fg/40">→</span>
               <span className="whitespace-nowrap text-hs">{m.unit === "" ? "₹" : ""}{inView ? <CountUp value={m.b} decimals={m.dec} duration={1500} /> : 0}<small className="text-lg">{m.unit}</small></span>
             </p>
-            <p className="mt-1 text-xs text-white/45">Traditional → HyperSpeed · {m.note}</p>
+            <p className="mt-1 text-xs text-fg/45">Traditional → HyperSpeed · {m.note}</p>
           </Tilt>
         ))}
       </div>
-      <p className="mt-3 text-xs text-white/45">Single orders vary with where you live and who else is ordering: over 30 random pins in an evening rush, HyperSpeed was faster for 27, median 13.6 min sooner.</p>
+      <p className="mt-3 text-xs text-fg/45">Single orders vary with where you live and who else is ordering: over 30 random pins in an evening rush, HyperSpeed was faster for 27, median 13.6 min sooner.</p>
     </section>
   );
 }
@@ -69,41 +69,39 @@ export default function Landing() {
   return (
     <div className="dark-app relative min-h-full overflow-hidden">
       {/* soft light behind the hero */}
-      <div className="pointer-events-none absolute -top-40 right-[-10%] h-[620px] w-[620px] rounded-full bg-hs/10 blur-[120px]" />
-      <div className="pointer-events-none absolute top-60 left-[-15%] h-[480px] w-[480px] rounded-full bg-tr/10 blur-[120px]" />
 
       <header className="relative flex items-center justify-between px-8 py-5">
         <div className="flex items-center gap-2.5">
-          <span className="grid h-10 w-10 place-items-center rounded-full bg-white text-black"><Zap size={20} fill="black" /></span>
+          <span className="grid h-10 w-10 place-items-center rounded-full bg-fg text-panel"><Zap size={20} fill="currentColor" /></span>
           <span className="text-xl font-semibold">HyperSpeed</span>
         </div>
         <div className="flex items-center gap-3">
           <Health />
-          <Link to="/plan" className="pill border border-line text-white/80 hover:border-white/40 hover:text-white">Plan tomorrow</Link>
-          <Link to="/bill" className="pill border border-line text-white/80 hover:border-white/40 hover:text-white">For companies</Link>
-          <Link to="/ops" className="pill border border-line text-white/80 hover:border-white/40 hover:text-white">Past runs</Link>
+          <Link to="/plan" className="pill border border-line text-fg/80 hover:border-fg/40 hover:text-fg">Plan tomorrow</Link>
+          <Link to="/bill" className="pill border border-line text-fg/80 hover:border-fg/40 hover:text-fg">For companies</Link>
+          <Link to="/ops" className="pill border border-line text-fg/80 hover:border-fg/40 hover:text-fg">Past runs</Link>
         </div>
       </header>
 
       <main className="relative mx-auto max-w-6xl px-8 pt-6 pb-16">
         <div className="grid items-center gap-6 lg:grid-cols-[1fr_1.05fr]">
           <section>
-            <p className="rise mb-4 inline-flex items-center gap-2 rounded-full border border-line bg-white/[.03] px-3 py-1 text-xs text-white/70">
-              <span className="relative h-2 w-2 rounded-full bg-hs"><span className="pulse absolute inset-0 rounded-full text-hs/60" /></span>
+            <p className="rise mb-4 inline-flex items-center gap-2 rounded-full border border-line bg-fg/[.03] px-3 py-1 text-xs text-fg/70">
+              <span className="relative h-2 w-2 rounded-full bg-hs"><span className="pulse absolute inset-0 rounded-full text-hs-dim" /></span>
               Quick-commerce simulation · Bengaluru road network · 3 dark stores · 40 riders
             </p>
             <h1 className="text-5xl leading-[1.05] font-semibold tracking-tight">
               <span className="rise block" style={delay(60)}>Place an order.</span>
               <span className="rise block" style={delay(140)}>Watch two systems deliver it.</span>
-              <span className="rise block bg-gradient-to-r from-hs to-[#c9f6ff] bg-clip-text pb-1 text-transparent" style={delay(220)}>See what changes.</span>
+              <span className="rise block pb-1 text-hs" style={delay(220)}>See what changes.</span>
             </h1>
-            <p className="rise mt-6 max-w-xl text-lg text-white/65" style={delay(300)}>
+            <p className="rise mt-6 max-w-xl text-lg text-fg/65" style={delay(300)}>
               Your order runs through a <b className="text-tr-soft">Traditional</b> setup (nearest store, first free rider, one trip per order)
               and through <b className="text-hs">HyperSpeed</b> (stock- and queue-aware store choice, shortest picking walk, safe batching,
               joint rider assignment, learned ETA). Same city, same orders, same seed: every number is measured by the simulator.
             </p>
             <div className="rise mt-8 flex flex-wrap gap-3" style={delay(380)}>
-              <Link to="/shop" className="btn-depth shine group inline-flex items-center gap-2 rounded-full bg-hs px-5 py-3 font-semibold text-black">
+              <Link to="/shop" className="btn-depth shine group inline-flex items-center gap-2 rounded-full bg-hs px-5 py-3 font-semibold text-panel">
                 <ShoppingBasket size={18} /> Start shopping <ArrowRight size={18} className="transition-transform group-hover:translate-x-1" />
               </Link>
               <button onClick={demo} title="Fills a 4-item basket and a pin inside the evening rush near Ulsoor, then opens checkout"
@@ -111,10 +109,10 @@ export default function Landing() {
                 <PlayCircle size={18} /> Demo order
               </button>
             </div>
-            <Link to="/shop?bulk=1" className="rise group mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-white/70 transition hover:text-white" style={delay(420)}>
+            <Link to="/shop?bulk=1" className="rise group mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-fg/70 transition hover:text-fg" style={delay(420)}>
               Or simulate 100 orders at once <ArrowRight size={14} className="transition-transform group-hover:translate-x-1" />
             </Link>
-            <p className="rise mt-3 text-xs text-white/40" style={delay(440)}>Presenting? Press <kbd className="rounded border border-line px-1">P</kbd> for larger text, <kbd className="rounded border border-line px-1">F</kbd> for full screen, <kbd className="rounded border border-line px-1">?</kbd> for all keys.</p>
+            <p className="rise mt-3 text-xs text-fg/40" style={delay(440)}>Presenting? Press <kbd className="rounded border border-line px-1">P</kbd> for larger text, <kbd className="rounded border border-line px-1">F</kbd> for full screen, <kbd className="rounded border border-line px-1">?</kbd> for all keys.</p>
           </section>
           <section className="rise" style={delay(200)}>
             <CityScene />
@@ -128,7 +126,7 @@ export default function Landing() {
           {FEATURES.map((c, i) => (
             <Reveal key={c.t} delay={i * 90} className="h-full">
               <Tilt className="card h-full p-5" max={10}>
-                <div className="pop mb-4 grid h-11 w-11 place-items-center rounded-2xl bg-panel2 text-hs shadow-[0_0_24px_-6px_rgba(59,224,255,.5)]">{c.icon}</div>
+                <div className="pop mb-4 grid h-11 w-11 place-items-center rounded-2xl bg-panel2 text-hs">{c.icon}</div>
                 <p className="pop-sm font-semibold">{c.t}</p>
                 <p className="mt-3 text-sm text-tr-soft"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-tr" />{c.a}</p>
                 <p className="mt-1.5 text-sm text-hs"><span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-hs" />{c.b}</p>

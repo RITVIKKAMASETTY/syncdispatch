@@ -21,6 +21,7 @@ function Root() {
   return (
     <>
       <PresenterKeys />
+      <div className="zig-top" aria-hidden="true" />
       <div className={`route-progress ${loading ? "on" : ""}`} />
       <div key={pathname} className="page-enter h-full">
         <Outlet />

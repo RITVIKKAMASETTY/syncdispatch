@@ -2,38 +2,48 @@
 @import "leaflet/dist/leaflet.css";
 
 @theme {
-  /* "Control Tower": navy ground, cyan = HyperSpeed, violet = Traditional, mono numbers */
-  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
-  --color-ink: #0a1020;
-  --color-panel: #111a2e;
-  --color-panel2: #18233b;
-  --color-line: #22304d;
-  --color-muted: #9fb0d0;
-  --color-hs: #3be0ff;
-  --color-hs-dim: #16b4d8;
-  --color-tr: #7b5cff;
-  --color-tr-soft: #c9bcff;
-  --color-cream: #f3f6fb;
+  /* "Masala": chai-cream ground, maroon ink, saffron = HyperSpeed, plum = Traditional, haldi yellow highlights */
+  --font-sans: "Mukta", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Baloo 2", "Mukta", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Baloo 2", ui-monospace, monospace;
+  --color-ink: #fbe3c4;      /* page ground */
+  --color-cream: #fbe3c4;
+  --color-panel: #fff7ec;    /* cards */
+  --color-panel2: #f7e4c9;   /* inset areas */
+  --color-line: #e6b98a;     /* hairlines */
+  --color-fg: #4a1420;       /* text */
+  --color-onhs: #fff7ec;     /* text on a saffron fill */
+  --color-muted: #7a4a4f;
+  --color-hs: #b5420f;       /* HyperSpeed (passes AA as text on cream) */
+  --color-hs-dim: #9a3a0d;
+  --color-hs-bright: #d9531e;
+  --color-tr: #6b4e8a;       /* Traditional */
+  --color-tr-soft: #6b4e8a;
+  --color-haldi: #f4b400;
+  /* neutrals warmed to match the paper */
+  --color-neutral-50: #fff7ec; --color-neutral-100: #fbeedd; --color-neutral-200: #f0d9bb; --color-neutral-300: #e6c39c;
+  --color-neutral-400: #a8807a; --color-neutral-500: #7a4a4f; --color-neutral-600: #6a3a40; --color-neutral-700: #5a2a32;
+  --color-neutral-800: #4f1d27; --color-neutral-900: #4a1420;
 }
 
 html, body, #root { height: 100%; }
-body { @apply bg-cream text-neutral-900 antialiased; }
-.dark-app { @apply bg-ink text-white;
-  background-image: linear-gradient(rgba(34,48,77,.35) 1px, transparent 1px), linear-gradient(90deg, rgba(34,48,77,.35) 1px, transparent 1px);
-  background-size: 48px 48px; background-attachment: fixed; }
-.card { @apply rounded-[22px] bg-panel border border-line; }
-.card-light { @apply rounded-[22px] bg-white border border-neutral-200 shadow-sm; }
-.pill { @apply rounded-full px-4 py-1.5 text-sm font-medium transition; }
-.leaflet-container { background: #0c1528; font-family: inherit; }
-.light-map.leaflet-container { background: #eef0ea; }
-.dark-tiles .leaflet-tile-pane { filter: invert(1) hue-rotate(190deg) brightness(0.75) contrast(0.95) saturate(0.6) sepia(0.15); }
-.light-map .leaflet-tile-pane { filter: saturate(0.55) brightness(1.03); }
-.leaflet-control-attribution { font-size: 9px !important; background: #ffffffcc !important; }
-.dark-tiles .leaflet-control-attribution { background: #000a !important; color: #aaa; }
-.dark-tiles .leaflet-control-attribution a { color: #ccc; }
+body { @apply bg-cream text-fg antialiased; font-size: 16px;
+  background-image: radial-gradient(#f0c99a 1.2px, transparent 1.4px); background-size: 18px 18px; }
+h1, h2, h3, .font-display { font-family: var(--font-display); letter-spacing: -0.01em; }
+.dark-app { @apply text-fg; }
+/* zig-zag trim along the top edge of every page */
+.zig-top { position: fixed; top: 0; left: 0; right: 0; height: 8px; z-index: 4000; pointer-events: none;
+  background: linear-gradient(135deg, var(--color-hs-bright) 25%, transparent 25%) -6px 0/12px 12px, linear-gradient(225deg, var(--color-hs-bright) 25%, transparent 25%) -6px 0/12px 12px; }
+.card { @apply rounded-[20px] bg-panel border-2 border-fg; }
+.card-light { @apply rounded-[20px] bg-panel border-2 border-fg; }
+.pill { @apply rounded-full px-4 py-1.5 text-sm font-semibold transition; }
+.leaflet-container { background: #f6dfbf; font-family: inherit; }
+.light-map.leaflet-container { background: #f6dfbf; }
+.dark-tiles .leaflet-tile-pane, .leaflet-control-attribution { font-size: 9px !important; background: #ffffffcc !important; }
+.dark-tiles .leaflet-control-attribution { background: #fff7eccc !important; color: #7a4a4f; }
+.dark-tiles .leaflet-control-attribution a { color: #4a1420; }
 .leaflet-div-icon { background: transparent; border: none; }
-.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.num { font-family: var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: 0; }
 @keyframes pulse-ring { 0% { transform: scale(.6); opacity: .9 } 100% { transform: scale(2.2); opacity: 0 } }
 .pulse::after { content: ""; position: absolute; inset: 0; border-radius: 9999px; background: currentColor; animation: pulse-ring 1.6s ease-out infinite; }
 
@@ -58,12 +68,10 @@ body { @apply bg-cream text-neutral-900 antialiased; }
 /* buttons: a pressed feel everywhere, accent buttons get depth and a light sweep */
 button, a.pill, .pill { transition: transform .18s var(--ease-out), background-color .2s, color .2s, box-shadow .25s, opacity .2s, border-color .2s; }
 button:not(:disabled):active, a.pill:active { transform: translateY(1px) scale(.97); }
-.btn-depth { box-shadow: 0 1px 0 rgba(255,255,255,.5) inset, 0 4px 0 #1194b3, 0 10px 24px -8px rgba(22,180,216,.7); }
-.btn-depth:not(:disabled):hover { transform: translateY(-1px); box-shadow: 0 1px 0 rgba(255,255,255,.5) inset, 0 5px 0 #1194b3, 0 16px 30px -8px rgba(22,180,216,.8); }
-.btn-depth:not(:disabled):active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(255,255,255,.5) inset, 0 1px 0 #1194b3, 0 4px 10px -4px rgba(22,180,216,.6); }
+.btn-depth { border: 2px solid var(--color-fg); }
+.btn-depth:not(:disabled):hover { transform: rotate(-1.5deg) scale(1.03); }
 .shine { position: relative; overflow: hidden; isolation: isolate; }
-.shine::before { content: ""; position: absolute; inset: -50% auto -50% -60%; width: 40%; z-index: -1; transform: skewX(-20deg);
-  background: linear-gradient(90deg, transparent, rgba(255,255,255,.65), transparent); animation: shine 2.8s var(--ease-out) infinite; }
+
 .shine:disabled::before { animation: none; opacity: 0; }
 @keyframes shine { 0%, 55% { left: -60% } 100% { left: 130% } }
 
@@ -72,7 +80,7 @@ button:not(:disabled):active, a.pill:active { transform: translateY(1px) scale(.
 /* fill "backwards", not "both": a transform left on the page after the animation would trap fixed overlays (cart, dialogs) */
 .page-enter { animation: page-in .5s var(--ease-out) backwards; }
 .route-progress { position: fixed; top: 0; left: 0; height: 3px; width: 0; z-index: 5000; background: var(--color-hs);
-  box-shadow: 0 0 12px var(--color-hs); opacity: 0; transition: width .4s var(--ease-out), opacity .3s; }
+   opacity: 0; transition: width .4s var(--ease-out), opacity .3s; }
 .route-progress.on { width: 75%; opacity: 1; transition: width 2.5s var(--ease-out), opacity .1s; }
 
 /* reveal on scroll (Reveal / useInView) */
@@ -91,18 +99,14 @@ button:not(:disabled):active, a.pill:active { transform: translateY(1px) scale(.
 .feed-in { animation: slide-in-left .45s var(--ease-out) backwards; }
 
 /* 3D tilt cards (Tilt component) */
-.tilt { position: relative; transform-style: preserve-3d;
-  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) scale(1);
-  transition: transform .6s var(--ease-out), box-shadow .6s var(--ease-out); }
-.tilt[data-tilt] { will-change: transform; transform: perspective(900px) rotateX(var(--rx)) rotateY(var(--ry)) scale(var(--ts, 1.02));
-  transition: transform .14s linear, box-shadow .3s; box-shadow: 0 30px 60px -28px rgba(0,0,0,.45), 0 10px 20px -12px rgba(0,0,0,.2); }
-.tilt-glare::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .4s;
-  background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgba(255,255,255,.28), transparent 55%); }
-.tilt-glare[data-tilt]::after { opacity: 1; }
+.tilt { position: relative; transition: transform .3s var(--ease-out); }
+.tilt[data-tilt] { transform: translateY(-2px); }
+
+
 .tilt .pop { transform: translateZ(0); transition: transform .6s var(--ease-out); }
-.tilt[data-tilt] .pop { transform: translateZ(36px) scale(1.06); }
+.tilt[data-tilt] .pop { transform: none; }
 .tilt .pop-sm { transform: translateZ(0); transition: transform .6s var(--ease-out); }
-.tilt[data-tilt] .pop-sm { transform: translateZ(18px); }
+.tilt[data-tilt] .pop-sm { transform: none; }
 
 /* stage changes on the Track page: the story card flips up, the two panels swing in from their side */
 @keyframes flip-up { from { opacity: 0; transform: perspective(1200px) rotateX(-18deg) translateY(24px); transform-origin: top } to { opacity: 1; transform: none } }
@@ -132,7 +136,7 @@ button:not(:disabled):active, a.pill:active { transform: translateY(1px) scale(.
 /* 3D loading cube */
 .cube-wrap { perspective: 600px; width: 44px; height: 44px; }
 .cube { position: relative; width: 44px; height: 44px; transform-style: preserve-3d; animation: cube-spin 2.4s var(--ease-out) infinite; }
-.cube > span { position: absolute; inset: 0; border: 2px solid var(--color-hs); background: rgba(59,224,255,.12); border-radius: 6px; }
+.cube > span { position: absolute; inset: 0; border: 2px solid var(--color-hs); background: rgba(217,83,30,.14); border-radius: 6px; }
 .cube > span:nth-child(1) { transform: translateZ(22px) } .cube > span:nth-child(2) { transform: rotateY(180deg) translateZ(22px) }
 .cube > span:nth-child(3) { transform: rotateY(90deg) translateZ(22px) } .cube > span:nth-child(4) { transform: rotateY(-90deg) translateZ(22px) }
 .cube > span:nth-child(5) { transform: rotateX(90deg) translateZ(22px) } .cube > span:nth-child(6) { transform: rotateX(-90deg) translateZ(22px) }
@@ -145,15 +149,15 @@ button:not(:disabled):active, a.pill:active { transform: translateY(1px) scale(.
 .scene-float { transform-style: preserve-3d; animation: scene-float 7s ease-in-out infinite; }
 @keyframes scene-float { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-10px) } }
 .plane { position: relative; transform-style: preserve-3d; transform: rotateX(57deg) rotateZ(-38deg); border-radius: 28px;
-  background-color: #0e1830;
-  background-image: linear-gradient(rgba(59,224,255,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(59,224,255,.07) 1px, transparent 1px);
-  background-size: 40px 40px; box-shadow: 0 0 0 1px #22304d, 0 60px 120px -30px rgba(59,224,255,.18); }
+  background-color: #f7e4c9;
+  background-image: linear-gradient(rgba(181,66,15,.10) 1px, transparent 1px), linear-gradient(90deg, rgba(181,66,15,.10) 1px, transparent 1px);
+  background-size: 40px 40px; box-shadow: 0 0 0 2px #4a1420, 0 40px 80px -30px rgba(74,20,32,.25); }
 .plane > * { position: absolute; transform-style: preserve-3d; }
 .box > i { position: absolute; display: block; }
 .route-dash { stroke-dasharray: 2 10; animation: dash 1.2s linear infinite; }
 @keyframes dash { to { stroke-dashoffset: -24 } }
 .rider { width: 14px; height: 14px; offset-rotate: 0deg; animation: ride var(--dur) var(--ease-out) infinite; }
-.rider > b { position: absolute; inset: 0; border-radius: 9999px; transform: translateZ(10px); border: 2px solid #0a1020; }
+.rider > b { position: absolute; inset: 0; border-radius: 9999px; transform: translateZ(10px); border: 2px solid #4a1420; }
 @keyframes ride { 0% { offset-distance: 0%; opacity: 0 } 6% { opacity: 1 } 78% { offset-distance: 100%; opacity: 1 } 92% { offset-distance: 100%; opacity: 1 } 100% { offset-distance: 100%; opacity: 0 } }
 @keyframes beacon { 0% { transform: translateZ(2px) scale(.6); opacity: .9 } 100% { transform: translateZ(2px) scale(2.6); opacity: 0 } }
 .beacon { border-radius: 9999px; animation: beacon 1.8s ease-out infinite; }
@@ -164,18 +168,22 @@ button:not(:disabled):active, a.pill:active { transform: translateY(1px) scale(.
 }
 
 /* moving speed lines in the shop banner */
-.speed-lines { background: repeating-linear-gradient(100deg, transparent 0 34px, rgba(59,224,255,.14) 34px 36px, transparent 36px 70px);
+.speed-lines { background: repeating-linear-gradient(100deg, transparent 0 34px, rgba(217,83,30,.16) 34px 36px, transparent 36px 70px);
   mask-image: linear-gradient(90deg, transparent, #000 40%); animation: speed 1.6s linear infinite; }
 @keyframes speed { from { background-position: 0 0 } to { background-position: -140px 0 } }
 
 /* presenter mode (P): everything sized in rem grows for a projector */
 html.presenter { font-size: 18px; }
 
-/* 3D map tooltips and controls in the navy theme */
-.map3d-tip .maplibregl-popup-content { background: #111a2e; color: #e8eefc; border: 1px solid #22304d; border-radius: 10px; padding: 6px 10px; font: 500 12px var(--font-sans); box-shadow: 0 10px 30px rgba(0,0,0,.4); }
+/* 3D map tooltips and controls */
+.map3d-tip .maplibregl-popup-content { background: #fff7ec; color: #4a1420; border: 2px solid #4a1420; border-radius: 10px; padding: 6px 10px; font: 500 12px var(--font-sans);  }
 .map3d-tip .maplibregl-popup-tip { display: none; }
-.maplibregl-ctrl-group { background: #111a2e !important; border: 1px solid #22304d; }
-.maplibregl-ctrl-group button + button { border-top-color: #22304d !important; }
-.maplibregl-ctrl-group button .maplibregl-ctrl-icon { filter: invert(1) brightness(1.4); }
-.maplibregl-ctrl-attrib { background: #0a1020cc !important; color: #9fb0d0; font-size: 10px; }
-.maplibregl-ctrl-attrib a { color: #c9d6f2; }
+.maplibregl-ctrl-group { background: #fff7ec !important; border: 2px solid #4a1420; }
+.maplibregl-ctrl-group button + button { border-top-color: #e6b98a !important; }
+
+.maplibregl-ctrl-attrib { background: #fff7eccc !important; color: #7a4a4f; font-size: 10px; }
+.maplibregl-ctrl-attrib a { color: #4a1420; }
+
+/* inside maroon (inverted) blocks: lighter muted text and brighter accents so they stay readable */
+.bg-fg { --color-neutral-300: #f3dcc8; --color-neutral-400: #e3c2b0; --color-neutral-500: #e8cbbb; --color-neutral-600: #f0d9cb; --color-neutral-700: #f5e4d8;
+  --color-muted: #e8cbbb; --color-hs: #ffa064; --color-onhs: #4a1420; --color-tr: #cbb6e8; --color-tr-soft: #cbb6e8; --color-green-700: #a6e3b0; --color-green-600: #a6e3b0; --color-line: #7a3a44; }

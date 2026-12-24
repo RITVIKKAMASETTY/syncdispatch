@@ -31,27 +31,27 @@ export default function Bill() {
   const fee = stores * FEE, saved = orders * (COST_BEFORE - COST_AFTER);
 
   return (
-    <div className="dark-app min-h-full print:bg-white">
+    <div className="dark-app min-h-full print:bg-fg">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5 print:hidden">
         <Link to="/" className="flex items-center gap-2.5">
-          <span className="grid h-10 w-10 place-items-center rounded-full bg-white text-black"><Zap size={20} fill="black" /></span>
+          <span className="grid h-10 w-10 place-items-center rounded-full bg-fg text-panel"><Zap size={20} fill="currentColor" /></span>
           <span className="text-xl font-semibold">HyperSpeed</span>
         </Link>
-        <button onClick={demo} className="pill flex items-center gap-1.5 border border-line hover:border-white/40"><PlayCircle size={15} /> See it run</button>
+        <button onClick={demo} className="pill flex items-center gap-1.5 border border-line hover:border-fg/40"><PlayCircle size={15} /> See it run</button>
       </header>
 
       <main className="mx-auto max-w-6xl px-6 pb-16">
         <section className="rise pt-6 print:hidden">
           <h1 className="max-w-3xl text-4xl leading-tight font-semibold tracking-tight md:text-5xl">Cut delivery cost without replacing your system</h1>
-          <p className="mt-4 max-w-2xl text-lg text-white/65">HyperSpeed plugs into the ordering and rider apps you already use. One flat price per store, however many orders you deliver.</p>
+          <p className="mt-4 max-w-2xl text-lg text-fg/65">HyperSpeed plugs into the ordering and rider apps you already use. One flat price per store, however many orders you deliver.</p>
         </section>
 
         <section className="mt-10 grid gap-4 md:grid-cols-3 print:hidden">
           {PLANS.map((p, i) => (
-            <div key={p.name} className={`rounded-[24px] p-6 ${i === 1 ? "bg-hs text-black" : "card"}`}>
+            <div key={p.name} className={`rounded-[24px] p-6 ${i === 1 ? "bg-hs text-panel" : "card"}`}>
               <h2 className="text-lg font-semibold">{p.name}</h2>
               <p className="mt-3 text-4xl font-semibold">{p.price}</p>
-              <p className={`text-sm ${i === 1 ? "text-black/70" : "text-white/60"}`}>{p.unit}</p>
+              <p className={`text-sm ${i === 1 ? "text-panel/70" : "text-fg/60"}`}>{p.unit}</p>
               <ul className="mt-5 space-y-2 text-sm">
                 {p.points.map((x) => <li key={x} className="flex gap-2"><Check size={16} className="mt-0.5 shrink-0" />{x}</li>)}
               </ul>
@@ -71,12 +71,12 @@ export default function Bill() {
                 <dt className="font-semibold">You keep each month</dt><dd className="text-4xl font-semibold text-hs">{rs(saved - fee)}</dd>
               </div>
             </dl>
-            <p className="mt-4 text-sm text-white/55">
+            <p className="mt-4 text-sm text-fg/55">
               Based on ₹{COST_BEFORE} → ₹{COST_AFTER} per order in our evening-peak simulation. Quieter hours will save less. The free pilot measures your real number.
             </p>
           </div>
 
-          <div className="rounded-[24px] bg-white p-6 text-black sm:p-8">
+          <div className="rounded-[24px] bg-fg p-6 text-panel sm:p-8">
             <div className="flex items-start justify-between gap-4">
               <div><h2 className="text-2xl font-semibold">Sample invoice</h2><p className="text-sm text-neutral-500">Growth plan · one month</p></div>
               <button onClick={() => window.print()} className="pill flex items-center gap-1.5 border border-neutral-300 hover:bg-neutral-50 print:hidden"><Printer size={15} /> Print</button>
@@ -105,12 +105,12 @@ export default function Bill() {
             {STEPS.map(([t, d], i) => (
               <li key={t} className="border-t border-line pt-4">
                 <p className="font-semibold"><span className="text-hs">{i + 1}.</span> {t}</p>
-                <p className="mt-1 text-sm text-white/65">{d}</p>
+                <p className="mt-1 text-sm text-fg/65">{d}</p>
               </li>
             ))}
           </ol>
-          <p className="mt-4 text-sm text-white/55">This connection is planned for the pilot. Today's demo runs on simulated orders.</p>
-          <button onClick={demo} className="btn-depth mt-8 inline-flex items-center gap-2 rounded-full bg-hs px-6 py-3 font-semibold text-black">See it on a demo order <ArrowRight size={18} /></button>
+          <p className="mt-4 text-sm text-fg/55">This connection is planned for the pilot. Today's demo runs on simulated orders.</p>
+          <button onClick={demo} className="btn-depth mt-8 inline-flex items-center gap-2 rounded-full bg-hs px-6 py-3 font-semibold text-panel">See it on a demo order <ArrowRight size={18} /></button>
         </section>
       </main>
     </div>
@@ -120,12 +120,12 @@ export default function Bill() {
 function Slider({ label, value, min, max, step, onChange }: { label: string; value: number; min: number; max: number; step: number; onChange: (v: number) => void }) {
   return (
     <label className="mt-6 block">
-      <span className="flex items-baseline justify-between"><span className="text-white/70">{label}</span><span className="num text-xl font-semibold">{num(value)}</span></span>
+      <span className="flex items-baseline justify-between"><span className="text-fg/70">{label}</span><span className="num text-xl font-semibold">{num(value)}</span></span>
       <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(+e.target.value)} className="mt-2 w-full accent-hs" />
     </label>
   );
 }
 
 function Row({ k, v }: { k: string; v: string }) {
-  return <div className="flex justify-between gap-4"><dt className="text-white/70">{k}</dt><dd className="font-medium">{v}</dd></div>;
+  return <div className="flex justify-between gap-4"><dt className="text-fg/70">{k}</dt><dd className="font-medium">{v}</dd></div>;
 }

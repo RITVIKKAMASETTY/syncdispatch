@@ -37,7 +37,7 @@ HyperSpeed makes these decisions together, and replans riders and shared trips e
 
 Both systems get the same orders, stock, riders and roads. Traditional is a simple baseline, not a copy of any real company's system. [Where its rules come from](compare/README.md#is-the-comparison-fair)
 
-![Dashboard with both systems running side by side on 3D maps of Bengaluru: store towers grow with their queues, rider routes glow](docs/images/dashboard.png)
+![Dashboard with both systems running side by side on 3D maps of Bengaluru: store towers grow with their queues, rider routes are drawn as lines](docs/images/dashboard.png)
 
 ## When things go wrong
 

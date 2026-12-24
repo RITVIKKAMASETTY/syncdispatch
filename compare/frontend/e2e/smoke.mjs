@@ -71,8 +71,11 @@ await p.waitForSelector("text=Rain hours expect more orders");
 await shot(p, "4b-plan");
 await p.getByRole("link", { name: "Stock" }).click();
 await p.waitForSelector("text=Stock per item");
+// rain must change the forecast; the "plan a restock" warning depends on the day, so don't require it
+const storeLine = () => p.locator("text=/units wanted, in/").first().textContent();
+const dry = await storeLine();
 await p.getByRole("button", { name: "Rain 5–10 pm" }).click();
-await p.waitForSelector("text=plan a restock delivery");
+await p.waitForFunction((before) => [...document.querySelectorAll("p")].some((e) => e.textContent.includes("units wanted, in") && e.textContent !== before), dry, { timeout: 30000 });
 await shot(p, "4c-stock");
 
 // ETA learning: precomputed weeks render and the metric switch works
