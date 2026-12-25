@@ -26,7 +26,7 @@ function Box({ x, y, w, d, h, top, front, side, glow }: {
   );
 }
 
-const STORE = { top: "#0071e3", front: "#0062c4", side: "#0071e3", glow: "rgba(0,113,227,.45)" };
+const STORE = { top: "#2468e8", front: "#1a50b8", side: "#2468e8", glow: "rgba(36,104,232,.45)" };
 const HOUSE = { top: "#e8ebf0", front: "#c9cfd8", side: "#dde1e7" };
 const HOUSES: [number, number, number, number, number][] = [
   [150, 28, 24, 24, 18], [205, 36, 20, 30, 28], [300, 30, 28, 24, 22], [36, 140, 26, 22, 14], [150, 140, 32, 30, 32],
@@ -56,13 +56,13 @@ export default function CityScene() {
           <div className="plane" style={{ width: SIZE, height: SIZE }}>
             <svg width={SIZE} height={SIZE} style={{ left: 0, top: 0 }}>
               {[100, 260].map((v) => (
-                <g key={v} stroke="#e6e8ec" strokeWidth={16} strokeLinecap="round">
+                <g key={v} stroke="#e3e6ea" strokeWidth={16} strokeLinecap="round">
                   <line x1={v} y1={14} x2={v} y2={SIZE - 14} /><line x1={14} y1={v} x2={SIZE - 14} y2={v} />
                 </g>
               ))}
-              <line x1={318} y1={260} x2={318} y2={318} stroke="#e6e8ec" strokeWidth={12} strokeLinecap="round" />
-              <path d={TRAD} fill="none" stroke="#ff9500" strokeWidth={3} strokeLinecap="round" className="route-dash" opacity={0.85} />
-              <path d={HS} fill="none" stroke="#0071e3" strokeWidth={3} strokeLinecap="round" className="route-dash" />
+              <line x1={318} y1={260} x2={318} y2={318} stroke="#e3e6ea" strokeWidth={12} strokeLinecap="round" />
+              <path d={TRAD} fill="none" stroke="#e07b12" strokeWidth={3} strokeLinecap="round" className="route-dash" opacity={0.85} />
+              <path d={HS} fill="none" stroke="#2468e8" strokeWidth={3} strokeLinecap="round" className="route-dash" />
             </svg>
             {HOUSES.map(([x, y, w, d, h], i) => <Box key={i} x={x} y={y} w={w} d={d} h={h} {...HOUSE} />)}
             <Box x={40} y={36} w={46} h={46} d={46} {...STORE} />
@@ -70,14 +70,14 @@ export default function CityScene() {
             <Box x={118} y={278} w={46} h={38} d={46} {...STORE} />
             {/* your pin */}
             <div style={{ left: 309, top: 309, width: 18, height: 18 }}>
-              <span className="beacon absolute inset-0 bg-[#ff2d55]" />
-              <span className="absolute inset-0 rounded-full border-2 border-panel bg-[#ff2d55]" style={{ transform: "translateZ(14px)" }} />
+              <span className="beacon absolute inset-0 bg-[#7c4dff]" />
+              <span className="absolute inset-0 rounded-full border-2 border-panel bg-[#7c4dff]" style={{ transform: "translateZ(14px)" }} />
             </div>
             <div className="rider" style={{ offsetPath: `path("${TRAD}")`, "--dur": "7.5s" } as CSSProperties}>
-              <b style={{ background: "#ff9500", boxShadow: "0 0 14px #ff9500" }} />
+              <b style={{ background: "#e07b12", boxShadow: "0 0 14px #e07b12" }} />
             </div>
             <div className="rider" style={{ offsetPath: `path("${HS}")`, "--dur": "4.2s" } as CSSProperties}>
-              <b style={{ background: "#0071e3", boxShadow: "0 0 16px #0071e3" }} />
+              <b style={{ background: "#2468e8", boxShadow: "0 0 16px #2468e8" }} />
             </div>
           </div>
         </div>
@@ -88,7 +88,7 @@ export default function CityScene() {
         <span className="flex items-center gap-1.5 rounded-full border border-line bg-panel/70 px-3 py-1.5 text-fg/80 backdrop-blur">
           <span className="h-2.5 w-2.5 rounded-full bg-hs" /> HyperSpeed rider</span>
         <span className="flex items-center gap-1.5 rounded-full border border-line bg-panel/70 px-3 py-1.5 text-fg/80 backdrop-blur">
-          <span className="h-2.5 w-2.5 rounded-full bg-[#ff2d55]" /> You</span>
+          <span className="h-2.5 w-2.5 rounded-full bg-[#7c4dff]" /> You</span>
       </div>
     </div>
   );

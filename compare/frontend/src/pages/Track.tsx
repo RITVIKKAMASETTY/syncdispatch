@@ -1,6 +1,7 @@
+import DarkNav from "../components/DarkNav";
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
-import { ArrowRight, BarChart3, LayoutDashboard, Loader2, ReceiptText, RotateCcw, ShoppingBasket, SkipForward, Trophy, Zap } from "lucide-react";
+import { ArrowRight, BarChart3, LayoutDashboard, Loader2, ReceiptText, RotateCcw, ShoppingBasket, SkipForward, Trophy, } from "lucide-react";
 import { useRun } from "../components/useRun";
 import Loading from "../components/Loading";
 import PlaybackBar from "../components/PlaybackBar";
@@ -132,43 +133,33 @@ function TrackInner({ run, orderId }: { run: Run; orderId: string }) {
 
   return (
     <div className="min-h-full bg-cream pb-10">
-      <header className="sticky top-0 z-[1000] border-b border-black/[.06] bg-white/60 backdrop-blur-2xl backdrop-saturate-150">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-6">
-          <Link to="/shop" className="flex items-center gap-2">
-            <span className="grid h-8 w-8 place-items-center rounded-full bg-fg text-white"><Zap size={15} fill="currentColor" /></span>
-            <span className="text-[15px] font-semibold tracking-tight">HyperSpeed</span>
-          </Link>
-          <span className="hidden text-sm text-neutral-500 md:inline">Order <b className="text-fg">{order.id}</b> · {order.items.length} items · {run.orders.length - 1} other orders this hour</span>
-          <div className="ml-auto flex flex-wrap gap-2">
+      <DarkNav runId={run.runId} right={<>
             {guided && (
               <button onClick={next} title={moving ? "Skip the animation (→)" : "Next stage (→, Space, clicker)"}
                 className={`pill btn-depth flex items-center gap-1.5 bg-hs font-semibold text-onhs ${moving ? "opacity-80" : "shine"}`}>
                 {moving ? <Loader2 size={15} className="animate-spin" /> : <SkipForward size={15} />} {moving ? "Skip ahead" : nextLabel}
               </button>
             )}
-            <Link to={`/ops/${run.runId}`} className="pill flex items-center gap-1.5 border border-neutral-300 hover:bg-neutral-50"><LayoutDashboard size={15} /> All orders</Link>
-            <Link to={`/results/${run.runId}`} className="pill flex items-center gap-1.5 bg-fg text-panel"><BarChart3 size={15} /> Results</Link>
-          </div>
-        </div>
-      </header>
+      </>} />
+      <p className="mx-auto max-w-7xl px-6 text-sm text-neutral-500">Order <b className="text-fg">{order.id}</b> · {order.items.length} items · {run.orders.length - 1} other orders this hour</p>
 
       <main className="mx-auto max-w-7xl px-6 pt-5">
         {/* hero */}
         <section className="grid gap-4 lg:grid-cols-[1.3fr_1fr]">
-          <Tilt className="relative overflow-hidden rounded-[26px] bg-fg px-6 py-5 text-panel" max={4} scale={1.01}>
-            <p className="text-sm text-panel/60">Your order · placed at {clock(order.created_t)}</p>
+          <Tilt className="relative overflow-hidden card px-6 py-5" max={4} scale={1.01}>
+            <p className="text-sm text-muted">Your order · placed at {clock(order.created_t)}</p>
             <div className="mt-1 flex items-end gap-6">
               <div>
-                <p className="text-xs text-panel/50">{hsDone ? "Delivered at" : "Estimated arrival (HyperSpeed)"}</p>
+                <p className="text-xs text-neutral-500">{hsDone ? "Delivered at" : "Estimated arrival (HyperSpeed)"}</p>
                 <p className="num pop-sm text-4xl font-semibold text-hs drop-">{hsDone ? clock(hs.delivered_t!) : clock(etaNow)}</p>
               </div>
-              <div className="pb-1 text-sm text-panel/70">
+              <div className="pb-1 text-sm text-muted">
                 {hsDone ? `in ${((hs.delivered_t! - order.created_t) / 60).toFixed(1)} min` : `≈ ${Math.max(0, (etaNow - pb.t) / 60).toFixed(0)} min from now`}
-                <p className="text-xs text-panel/40">updated {hs.eta_updates.filter(([at]) => at <= pb.t).length}× as the order moves</p>
+                <p className="text-xs text-neutral-500">updated {hs.eta_updates.filter(([at]) => at <= pb.t).length}× as the order moves</p>
               </div>
             </div>
             <div className="mt-3 flex flex-wrap gap-1.5">
-              {order.items.map((i) => <span key={i.sku} className="pop-sm rounded-full bg-panel/10 px-2.5 py-1 text-xs">{i.emoji} {i.name} ×{i.qty}</span>)}
+              {order.items.map((i) => <span key={i.sku} className="pop-sm rounded-full bg-panel2 px-2.5 py-1 text-xs">{i.emoji} {i.name} ×{i.qty}</span>)}
             </div>
           </Tilt>
           <Tilt className="card-light flex flex-col justify-center px-6 py-5" max={4} scale={1.01}>
@@ -272,24 +263,24 @@ function Verdict({ run, recs, order }: { run: Run; recs: Record<Policy, Run["pol
   const eta = (p: Policy) => Math.abs(recs[p].delivered_t! - (recs[p].eta_pred_t ?? recs[p].delivered_t!)) / 60;
   const won = gap > 0.5;
   return (
-    <section className="flip-up relative mb-4 overflow-hidden rounded-[26px] bg-fg p-6 text-panel">
+    <section className="flip-up relative card mb-4 overflow-hidden p-6">
       <div className="relative flex flex-wrap items-center gap-6">
-        <span className={`grid h-14 w-14 place-items-center rounded-2xl ${won ? "bg-hs text-onhs" : "bg-panel/10 text-panel"}`}><Trophy size={26} /></span>
+        <span className={`grid h-14 w-14 place-items-center rounded-2xl ${won ? "bg-hs text-onhs" : "bg-panel2 text-fg"}`}><Trophy size={26} /></span>
         <div className="min-w-[220px] flex-1">
-          <p className="text-sm text-panel/60">Same order · same city · same moment</p>
+          <p className="text-sm text-muted">Same order · same city · same moment</p>
           <p className="text-3xl font-semibold">
             {won ? <>HyperSpeed delivered <span className="text-hs"><CountUp value={gap} decimals={1} duration={1200} /> min sooner</span></>
               : Math.abs(gap) <= 0.5 ? "Both arrived at about the same time" : <>Traditional was <CountUp value={-gap} decimals={1} /> min quicker this time</>}
           </p>
-          {!won && Math.abs(gap) > 0.5 && <p className="mt-1 text-sm text-panel/60">It happens: see stages 2 and 5 for why. Over many orders HyperSpeed is faster on average (Results).</p>}
+          {!won && Math.abs(gap) > 0.5 && <p className="mt-1 text-sm text-muted">It happens: see stages 2 and 5 for why. Over many orders HyperSpeed is faster on average (Results).</p>}
         </div>
         {POLICIES.map((p) => {
           const m = mins(p), late = m > promise;
           return (
-            <div key={p} className={`rounded-2xl px-5 py-3 ${p === "HYPERSPEED" ? "bg-hs/10 ring-1 ring-hs/40" : "bg-panel/5 ring-1 ring-panel/10"}`}>
+            <div key={p} className={`rounded-2xl px-5 py-3 ${p === "HYPERSPEED" ? "bg-hs/10 ring-1 ring-hs/40" : "bg-panel2 ring-1 ring-line"}`}>
               <p className={`text-xs font-semibold uppercase tracking-wide ${p === "HYPERSPEED" ? "text-hs" : "text-tr-soft"}`}>{LIGHT[p].name}</p>
-              <p className="num text-3xl font-semibold"><CountUp value={m} decimals={1} duration={1000} /> <span className="text-base font-normal text-panel/60">min</span></p>
-              <p className="text-xs text-panel/55">{late ? `${(m - promise).toFixed(1)} min late` : "on time"} · ETA off by {eta(p).toFixed(1)} min{recs[p].missing.length ? ` · ${recs[p].missing.length} item(s) removed` : ""}</p>
+              <p className="num text-3xl font-semibold"><CountUp value={m} decimals={1} duration={1000} /> <span className="text-base font-normal text-muted">min</span></p>
+              <p className="text-xs text-neutral-500">{late ? `${(m - promise).toFixed(1)} min late` : "on time"} · ETA off by {eta(p).toFixed(1)} min{recs[p].missing.length ? ` · ${recs[p].missing.length} item(s) removed` : ""}</p>
             </div>
           );
         })}
@@ -298,13 +289,13 @@ function Verdict({ run, recs, order }: { run: Run; recs: Record<Policy, Run["pol
         <Link to={`/ops/${run.runId}`} className="btn-depth shine inline-flex items-center gap-2 rounded-full bg-hs px-5 py-2.5 text-sm font-semibold text-onhs">
           <LayoutDashboard size={16} /> Watch all {run.orders.length} orders <ArrowRight size={16} />
         </Link>
-        <Link to={`/results/${run.runId}`} className="inline-flex items-center gap-2 rounded-full border border-panel/20 px-5 py-2.5 text-sm font-semibold hover:bg-panel/10">
+        <Link to={`/results/${run.runId}`} className="inline-flex items-center gap-2 rounded-full border border-line px-5 py-2.5 text-sm font-semibold hover:bg-panel2">
           <BarChart3 size={16} /> Full results
         </Link>
-        <Link to="/bill" className="inline-flex items-center gap-2 rounded-full border border-panel/20 px-5 py-2.5 text-sm font-semibold hover:bg-panel/10">
+        <Link to="/bill" className="inline-flex items-center gap-2 rounded-full border border-line px-5 py-2.5 text-sm font-semibold hover:bg-panel2">
           <ReceiptText size={16} /> Pricing for companies
         </Link>
-        <Link to="/shop" className="inline-flex items-center gap-2 rounded-full border border-panel/20 px-5 py-2.5 text-sm font-semibold hover:bg-panel/10">
+        <Link to="/shop" className="inline-flex items-center gap-2 rounded-full border border-line px-5 py-2.5 text-sm font-semibold hover:bg-panel2">
           <ShoppingBasket size={16} /> New order
         </Link>
       </div>
@@ -328,7 +319,7 @@ function ProgressRow({ policy, rec, t, created, view, onPick }: {
             <div key={s} className="flex flex-1 items-center last:flex-none">
               <button onClick={() => onPick(s)} title={STAGE_LABEL[s]} className="relative flex flex-col items-center">
                 <span key={done ? "done" : "todo"} className={`relative grid h-7 w-7 place-items-center rounded-full border-2 text-[11px] font-bold transition-[box-shadow,transform] duration-300 ${done ? "node-flip" : ""} ${view === s ? "scale-110 ring-2 ring-fg/20 ring-offset-2" : ""}`}
-                  style={{ background: done ? c.main : "#fff", borderColor: done ? c.main : "#d2d2d7", color: done ? "#fff" : "#a3a8b1",
+                  style={{ background: done ? c.main : "#fff", borderColor: done ? c.main : "#cdd1d8", color: done ? "#fff" : "#a3a8b1",
                     boxShadow: done ? `0 4px 12px -4px ${c.main}` : undefined }}>
                   {i + 1}
                   {i === cur && i < 6 && <span className="pulse absolute inset-0 rounded-full" style={{ color: c.main + "55" }} />}

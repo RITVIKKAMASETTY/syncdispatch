@@ -1,3 +1,4 @@
+import DarkNav from "../components/DarkNav";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { Circle, Marker } from "react-leaflet";
@@ -61,29 +62,30 @@ export default function Checkout() {
 
   return (
     <div className="min-h-full bg-cream">
-      <div className="mx-auto max-w-6xl px-6 py-6">
+      <DarkNav />
+      <div className="mx-auto max-w-6xl px-6 pb-8">
         <Link to="/shop" className="mb-4 inline-flex items-center gap-1 text-sm text-neutral-600 hover:text-fg"><ArrowLeft size={16} /> Back to shop</Link>
         <h1 className="mb-5 text-2xl font-semibold">Checkout</h1>
         <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
-          <section className="rise card-light overflow-hidden">
+          <section className="rise card-light flex flex-col overflow-hidden">
             <div className="flex items-center justify-between p-4">
-              <p className="flex items-center gap-2 font-semibold"><MapPin size={18} className="text-pink-500" /> Tap the map to set your delivery point</p>
-              <p className="text-xs text-neutral-500">Shaded: within {RADIUS_KM} km of a dark store · <span className="text-pink-700">pink rings: evening rush areas</span></p>
+              <p className="flex items-center gap-2 font-semibold"><MapPin size={18} className="text-[#7c4dff]" /> Tap the map to set your delivery point</p>
+              <p className="text-xs text-neutral-500">Shaded: within {RADIUS_KM} km of a dark store · <span className="text-[#7c4dff]">violet rings: evening rush areas</span></p>
             </div>
-            <div className="h-[460px]">
+            <div className="min-h-[460px] flex-1">
               <MapBase theme="light" bounds={cat ? cat.stores.map((s) => [s.lat, s.lng]) : undefined}
                 onClick={(lat, lng) => setLocation({ lat, lng })}>
                 {cat?.stores.map((s) => (
                   <span key={s.id}>
-                    <Circle center={[s.lat, s.lng]} radius={RADIUS_KM * 1000} pathOptions={{ color: "#1d1d1f", weight: 1, opacity: 0.25, fillColor: "#0071e3", fillOpacity: 0.12 }} />
-                    <StoreMarker lat={s.lat} lng={s.lng} name={`${s.name} dark store`} color="#1d1d1f" />
+                    <Circle center={[s.lat, s.lng]} radius={RADIUS_KM * 1000} pathOptions={{ color: "#17191e", weight: 1, opacity: 0.25, fillColor: "#2468e8", fillOpacity: 0.12 }} />
+                    <StoreMarker lat={s.lat} lng={s.lng} name={`${s.name} dark store`} color="#17191e" />
                   </span>
                 ))}
                 {cat?.hotspots?.map((h, i) => (
                   <Circle key={i} center={[h.lat, h.lng]} radius={h.radiusKm * 1000}
-                    pathOptions={{ color: "#ff2d55", weight: 2, dashArray: "6 6", fillColor: "#ff2d55", fillOpacity: 0.1 }} />
+                    pathOptions={{ color: "#7c4dff", weight: 2, dashArray: "6 6", fillColor: "#7c4dff", fillOpacity: 0.1 }} />
                 ))}
-                {location && <Marker key={`${location.lat},${location.lng}`} position={[location.lat, location.lng]} icon={homeIcon("#ff2d55", "You", true)} />}
+                {location && <Marker key={`${location.lat},${location.lng}`} position={[location.lat, location.lng]} icon={homeIcon("#7c4dff", "You", true)} />}
               </MapBase>
             </div>
           </section>
@@ -126,7 +128,7 @@ export default function Checkout() {
               <p className="fade-up mt-2 rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-800">
                 This spot is about as far from {near[0].s.name} ({near[0].d.toFixed(1)} km) as from {near[1].s.name} ({near[1].d.toFixed(1)} km).
                 The rush around you gets shared between the two stores, so the two systems will be closer. For the clearest difference,
-                pick a spot nearer one store or inside a pink rush ring.
+                pick a spot nearer one store or inside a violet rush ring.
               </p>
             )}
             {location && !okLoc && <p className="mt-3 text-sm text-amber-700">That point is outside the delivery area. Pick a spot in a shaded circle.</p>}

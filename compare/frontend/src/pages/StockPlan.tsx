@@ -72,7 +72,7 @@ function Inner({ plan, rain, setRain, loading }: { plan: Plan; rain: string; set
         </div>
 
         {tight.length > 0 && (
-          <div className="flex gap-3 rounded-[22px] border border-amber-400/40 bg-amber-400/10 p-4 text-sm text-amber-800">
+          <div className="flex gap-3 rounded-[16px] border border-amber-400/40 bg-amber-50 p-4 text-sm text-amber-800">
             <TriangleAlert size={18} className="mt-0.5 shrink-0 text-amber-700" />
             <p>{tight.map((s) => `${s.name} expects to sell about ${s.unitsWanted} units but holds ${s.units}`).join("; ")}. Placing stock better helps, but no mix fits in that space: plan a restock delivery during the evening.</p>
           </div>

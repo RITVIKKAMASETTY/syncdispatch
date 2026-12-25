@@ -21,7 +21,7 @@ export default function Runs() {
             return (
               <Link key={r.runId} to={r.judgeOrderId ? `/track/${r.runId}` : `/ops/${r.runId}`} className="flex items-center gap-4 px-5 py-4 hover:bg-fg/5">
                 <div className="flex-1">
-                  <p className="font-medium">{r.runId} {r.judgeOrderId && <span className="ml-2 rounded-full bg-pink-400/20 px-2 py-0.5 text-xs text-pink-700">your order</span>}</p>
+                  <p className="font-medium">{r.runId} {r.judgeOrderId && <span className="ml-2 rounded-full bg-violet-400/20 px-2 py-0.5 text-xs text-[#7c4dff]">your order</span>}</p>
                   <p className="text-xs text-fg/50">{new Date(r.createdAt * 1000).toLocaleString()} · seed {r.config.seed} · {r.config.order_count} orders · {r.config.riders} riders · {r.config.demand} · {r.config.distribution}</p>
                 </div>
                 <div className="text-right text-sm">

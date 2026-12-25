@@ -36,7 +36,7 @@ function toSources(d: Map3DData, accent: string) {
 
 function studioTheme(map: MLMap) {
   const set = (id: string, prop: string, v: unknown) => { if (map.getLayer(id)) map.setPaintProperty(id, prop, v); };
-  set("background", "background-color", "#f5f5f7");
+  set("background", "background-color", "#e6e8ec");
   set("water", "fill-color", "#cfe0f5");
   set("waterway", "line-color", "#cfe0f5");
   set("landuse_park", "fill-color", "#dfeadb");
@@ -48,8 +48,8 @@ function studioTheme(map: MLMap) {
   set("highway_motorway_inner", "line-color", "#fff1c7");
   set("highway_motorway_casing", "line-color", "rgba(0,0,0,.3)");
   for (const l of map.getStyle().layers) {
-    if (l.type === "symbol" && l.id.startsWith("place")) { set(l.id, "text-color", "#3a3a3c"); set(l.id, "text-halo-color", "#f5f5f7"); }
-    if (l.type === "symbol" && l.id.startsWith("highway_name")) { set(l.id, "text-color", "#6e6e73"); set(l.id, "text-halo-color", "#ffffff"); }
+    if (l.type === "symbol" && l.id.startsWith("place")) { set(l.id, "text-color", "#353941"); set(l.id, "text-halo-color", "#e6e8ec"); }
+    if (l.type === "symbol" && l.id.startsWith("highway_name")) { set(l.id, "text-color", "#5b616b"); set(l.id, "text-halo-color", "#ffffff"); }
   }
   if (map.getLayer("building")) map.setLayoutProperty("building", "visibility", "none");
   map.addLayer({
@@ -100,7 +100,7 @@ export default function CityMap3D({ data, accent, bbox, group, focus }: {
       m.addLayer({ id: "route", type: "line", source: "routes", layout: { "line-cap": "round", "line-join": "round" },
         paint: { "line-color": accent, "line-width": 2.6, "line-opacity": ["get", "o"] } });
       m.addLayer({ id: "orders", type: "circle", source: "orders",
-        paint: { "circle-radius": 4, "circle-color": ["get", "color"], "circle-stroke-color": "#1d1d1f", "circle-stroke-width": 1 } });
+        paint: { "circle-radius": 4, "circle-color": ["get", "color"], "circle-stroke-color": "#17191e", "circle-stroke-width": 1 } });
       m.addLayer({ id: "towers", type: "fill-extrusion", source: "towers",
         paint: { "fill-extrusion-color": ["get", "color"], "fill-extrusion-height": ["get", "h"], "fill-extrusion-base": 0, "fill-extrusion-opacity": 0.95 } });
       m.addLayer({ id: "riders", type: "circle", source: "riders",
@@ -108,7 +108,7 @@ export default function CityMap3D({ data, accent, bbox, group, focus }: {
           "circle-pitch-alignment": "map" } });
       m.addLayer({ id: "labels", type: "symbol", source: "labels",
         layout: { "text-field": ["get", "text"], "text-font": ["Noto Sans Bold"], "text-size": 13, "text-offset": [0, -3.2], "text-allow-overlap": true },
-        paint: { "text-color": "#1d1d1f", "text-halo-color": "#ffffff", "text-halo-width": 2 } });
+        paint: { "text-color": "#17191e", "text-halo-color": "#ffffff", "text-halo-width": 2 } });
       ready.current = true;
       loaded((n) => n + 1);
       // tooltips
@@ -148,7 +148,7 @@ export default function CityMap3D({ data, accent, bbox, group, focus }: {
     // your address: shown from the start, so "Your order" always has something to fly to
     if (focus && !you.current) {
       const el = document.createElement("div");
-      el.innerHTML = `<svg width="30" height="30" viewBox="0 0 24 24" fill="${YOU}" stroke="#1d1d1f" stroke-width="1.2" style="filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))"><path d="M12 22s7-6.2 7-12a7 7 0 10-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.6" fill="#f5f5f7"/></svg>`;
+      el.innerHTML = `<svg width="30" height="30" viewBox="0 0 24 24" fill="${YOU}" stroke="#17191e" stroke-width="1.2" style="filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))"><path d="M12 22s7-6.2 7-12a7 7 0 10-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.6" fill="#e6e8ec"/></svg>`;
       el.title = "You";
       you.current = new maplibregl.Marker({ element: el, anchor: "bottom" }).setLngLat([focus.lng, focus.lat]).addTo(m);
     }
@@ -161,7 +161,7 @@ export default function CityMap3D({ data, accent, bbox, group, focus }: {
   };
   return (
     <div className="relative h-full w-full">
-      <div ref={box} className="h-full w-full" style={{ background: "#f5f5f7" }} aria-label="3D map of Bengaluru with stores, riders and orders" role="img" />
+      <div ref={box} className="h-full w-full" style={{ background: "#e6e8ec" }} aria-label="3D map of Bengaluru with stores, riders and orders" role="img" />
       <div className="absolute bottom-3 left-3 z-[2] flex gap-1 rounded-full border border-line bg-panel/90 p-0.5 text-xs backdrop-blur">
         <button onClick={() => fly({ center: homeRef.current, zoom: ZOOM, pitch: PITCH, bearing: BEARING })} className="rounded-full px-3 py-1.5 text-fg/80 hover:bg-fg/10 hover:text-fg">City</button>
         {focus && <button onClick={() => fly({ center: [focus.lng, focus.lat], ...STREET, bearing: BEARING - 15 })} className="rounded-full px-3 py-1.5 text-fg/80 hover:bg-fg/10 hover:text-fg">Your order</button>}
