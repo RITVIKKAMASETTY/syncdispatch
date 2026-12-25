@@ -27,7 +27,7 @@ function useMapMode(): ["3d" | "2d", (m: "3d" | "2d") => void] {
 
 const NAME: Record<Policy, string> = { TRADITIONAL: "Traditional", HYPERSPEED: "HyperSpeed" };
 // greys while waiting, then distinct hues; yellow and blue are kept for the two systems
-const STAGE_COLORS = ["#c7c7cc", "#a1a1a6", "#30b0c7", "#10b981", "#a78bfa", "#7c3aed", "#0071e3"];
+const STAGE_COLORS = ["#c3c7ce", "#959ba5", "#30b0c7", "#10b981", "#a78bfa", "#7c3aed", "#2468e8"];
 
 export default function Ops() {
   const { runId } = useParams();
@@ -106,7 +106,7 @@ function OpsInner({ run }: { run: Run }) {
           <DisruptionBar run={run} t={pb.t} />
           <div className="flex flex-wrap items-center justify-between gap-2 px-2">
             <span className="text-sm text-fg/70">{mode === "3d" ? "3D city: each store's tower grows with the orders inside it. Press Your order to fly down to street level and see the buildings. Drag to pan, right-drag to tilt; both maps move together." : "Flat map"}</span>
-            <div className="flex rounded-full border border-line bg-[#f1f2f5] p-0.5 text-sm" role="group" aria-label="Map view">
+            <div className="flex rounded-full border border-line bg-[#eceef1] p-0.5 text-sm" role="group" aria-label="Map view">
               {(["3d", "2d"] as const).map((m) => (
                 <button key={m} onClick={() => setMode(m)} disabled={m === "3d" && !webglOk()} aria-pressed={mode === m}
                   className={`rounded-full px-3 py-1 ${mode === m ? "bg-white text-fg shadow-sm" : "text-fg/60 hover:text-fg"} disabled:opacity-40`}>{m === "3d" ? "3D map" : "2D map"}</button>
@@ -116,7 +116,7 @@ function OpsInner({ run }: { run: Run }) {
           <p className="px-2 text-xs text-fg/55">
             <b className="text-fg/80">How to read the maps:</b> the same evening runs twice, Traditional on the left and HyperSpeed on the right.
             Small dots are customers waiting, coloured by stage (legend on the left). The number on each store is how many orders are inside it (queued, being picked or packed).
-            Coloured riders are moving, with the road still to drive drawn as a line; grey riders are idle, and dark riders ringed in amber are offline (rider shortage). A blue streaked map means it is raining. Your order is the pink pin.
+            Coloured riders are moving, with the road still to drive drawn as a line; grey riders are idle, and dark riders ringed in amber are offline (rider shortage). A blue streaked map means it is raining. Your order is the violet pin.
           </p>
           <div className="grid gap-4 xl:grid-cols-2">
             {POLICIES.map((p) => <CityMap key={p} run={run} policy={p} t={pb.t} active={k[p].active} delivered={k[p].delivered} mode={mode} />)}
@@ -131,7 +131,7 @@ function OpsInner({ run }: { run: Run }) {
 
 function Kpi({ title, a, b, decimals = 0, unit, hint }: { title: string; a: number; b: number; decimals?: number; unit: string; hint: string }) {
   return (
-    <Tilt className={`rounded-[20px] p-4 card`} max={7}>
+    <Tilt className={`rounded-[16px] p-4 card`} max={7}>
       <p className="text-sm opacity-80">{title}</p>
       <div className="mt-3 flex items-baseline gap-2">
         <span className="num pop-sm text-2xl font-medium text-tr-soft"><CountUp value={a} decimals={decimals} duration={450} /></span>
@@ -167,13 +167,13 @@ function CityMap({ run, policy, t, active, delivered, mode }: { run: Run; policy
     orders: live.map((o) => {
       const s = stageAt(res.orders[o.id], t);
       const i = STAGES.indexOf(s as (typeof STAGES)[number]);
-      return { id: o.id, lat: o.lat, lng: o.lng, judge: o.judge, color: STAGE_COLORS[i] ?? "#6e6e73", tip: `${o.id}: ${s ? STAGE_LABEL[s as (typeof STAGES)[number]] : ""}` };
+      return { id: o.id, lat: o.lat, lng: o.lng, judge: o.judge, color: STAGE_COLORS[i] ?? "#5b616b", tip: `${o.id}: ${s ? STAGE_LABEL[s as (typeof STAGES)[number]] : ""}` };
     }),
     routes: riders.filter((r) => r.moving && r.leg && (r.kind === "deliver" || r.kind === "to_store"))
       .map((r) => ({ coords: remaining(r.leg!, t) as [number, number][], opacity: r.kind === "deliver" ? 0.9 : 0.45 })),
     riders: riders.map((r) => offline.has(r.id) && !r.moving
-      ? { id: r.id, lat: r.lat, lng: r.lng, fill: "#f5f5f7", stroke: "#f59e0b", r: 4, tip: `${r.id} (home ${r.home}) · offline (rider shortage)` }
-      : { id: r.id, lat: r.lat, lng: r.lng, fill: r.moving ? color : "#c7c7cc", stroke: "#f5f5f7", r: r.moving ? 5.5 : 4,
+      ? { id: r.id, lat: r.lat, lng: r.lng, fill: "#e6e8ec", stroke: "#f59e0b", r: 4, tip: `${r.id} (home ${r.home}) · offline (rider shortage)` }
+      : { id: r.id, lat: r.lat, lng: r.lng, fill: r.moving ? color : "#c3c7ce", stroke: "#e6e8ec", r: r.moving ? 5.5 : 4,
           tip: `${r.id} (home ${r.home}) · ${r.moving ? (r.kind === "deliver" ? `delivering ${r.orders.join(", ")}` : r.kind) : "idle"}` }),
   };
   return (
@@ -195,8 +195,8 @@ function CityMap({ run, policy, t, active, delivered, mode }: { run: Run; policy
           {live.map((o) => {
             const s = stageAt(res.orders[o.id], t);
             const i = STAGES.indexOf(s as (typeof STAGES)[number]);
-            return o.judge ? <Marker key={o.id} position={[o.lat, o.lng]} icon={homeIcon("#ff2d55", "You")} /> : (
-              <CircleMarker key={o.id} center={[o.lat, o.lng]} radius={4} pathOptions={{ color: STAGE_COLORS[i] ?? "#6e6e73", fillOpacity: 0.9, weight: 1 }}>
+            return o.judge ? <Marker key={o.id} position={[o.lat, o.lng]} icon={homeIcon("#7c4dff", "You")} /> : (
+              <CircleMarker key={o.id} center={[o.lat, o.lng]} radius={4} pathOptions={{ color: STAGE_COLORS[i] ?? "#5b616b", fillOpacity: 0.9, weight: 1 }}>
                 <Tooltip>{o.id}: {s ? STAGE_LABEL[s as (typeof STAGES)[number]] : ""}</Tooltip>
               </CircleMarker>
             );
@@ -206,12 +206,12 @@ function CityMap({ run, policy, t, active, delivered, mode }: { run: Run; policy
           ))}
           {riders.map((r) => offline.has(r.id) && !r.moving ? (
             <CircleMarker key={r.id} center={[r.lat, r.lng]} radius={4}
-              pathOptions={{ color: "#f59e0b", weight: 2, dashArray: "2 2", fillColor: "#1d1d1f", fillOpacity: 0.9 }}>
+              pathOptions={{ color: "#f59e0b", weight: 2, dashArray: "2 2", fillColor: "#17191e", fillOpacity: 0.9 }}>
               <Tooltip>{r.id} (home {r.home}) · offline (rider shortage)</Tooltip>
             </CircleMarker>
           ) : (
             <CircleMarker key={r.id} center={[r.lat, r.lng]} radius={r.moving ? 5.5 : 4}
-              pathOptions={{ color: "#1d1d1f", weight: 1.5, fillColor: r.moving ? color : "#a1a1a6", fillOpacity: r.moving ? 1 : 0.7 }}>
+              pathOptions={{ color: "#17191e", weight: 1.5, fillColor: r.moving ? color : "#959ba5", fillOpacity: r.moving ? 1 : 0.7 }}>
               <Tooltip>{r.id} (home {r.home}) · {r.moving ? (r.kind === "deliver" ? `delivering ${r.orders.join(", ")}` : r.kind) : "idle"}</Tooltip>
             </CircleMarker>
           ))}
@@ -263,7 +263,7 @@ function OrdersTable({ run, t, onOpen }: { run: Run; t: number; onOpen: (id: str
     const dur = rec.delivered_t !== null && rec.delivered_t <= t ? rec.delivered_t - o.created_t : null;
     return (
       <td className="py-2.5">
-        <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full" style={{ background: s === "DELIVERED" ? color : s === "CANCELLED" ? "#ef4444" : "#6e6e73" }} />
+        <span className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-full" style={{ background: s === "DELIVERED" ? color : s === "CANCELLED" ? "#ef4444" : "#5b616b" }} />
           {s === "CANCELLED" ? "Cancelled" : s ? STAGE_LABEL[s] : "—"}
           {dur !== null && <span className={`num text-xs ${dur <= o.promised_t - o.created_t ? "text-fg/50" : "text-red-700"}`}>{mmss(dur)}</span>}
           {rec.batch_id && rec.stage_t.RIDER_ASSIGNED !== undefined && rec.stage_t.RIDER_ASSIGNED <= t && <span className="rounded bg-fg/10 px-1 text-[10px]">{rec.batch_id}</span>}
@@ -291,7 +291,7 @@ function OrdersTable({ run, t, onOpen }: { run: Run; t: number; onOpen: (id: str
         <tbody>
           {rows.map((o) => (
             <tr key={o.id} onClick={() => onOpen(o.id)} className={`border-t border-line ${o.judge ? "cursor-pointer bg-fg/5" : ""}`}>
-              <td className="py-2.5">{o.judge && <Star size={13} className="mr-1 inline text-pink-700" fill="currentColor" />}{o.id}</td>
+              <td className="py-2.5">{o.judge && <Star size={13} className="mr-1 inline text-[#7c4dff]" fill="currentColor" />}{o.id}</td>
               <td className="num text-fg/60">{clock(o.created_t)}</td>
               <td className="text-fg/60">{o.items.map((i) => i.emoji).join("")}</td>
               {cell(o.id, T[o.id], COLOR.TRADITIONAL)}

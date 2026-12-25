@@ -44,7 +44,7 @@ export default function OrdersTimeline({ run, t, start, end, onOpen }: { run: Ru
         <div className="flex flex-wrap items-center gap-3 text-xs text-fg/60">
           <span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-[3px]" style={{ background: TR }} />Traditional</span>
           <span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-[3px]" style={{ background: HS }} />HyperSpeed</span>
-          {!!run.disruptions?.length && <span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-[3px] bg-[repeating-linear-gradient(45deg,#d2d2d7_0_3px,#f1f2f5_3px_6px)]" />Disruption</span>}
+          {!!run.disruptions?.length && <span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-[3px] bg-[repeating-linear-gradient(45deg,#cdd1d8_0_3px,#eceef1_3px_6px)]" />Disruption</span>}
         </div>
       </div>
       <div className="overflow-x-auto">
@@ -61,18 +61,18 @@ export default function OrdersTimeline({ run, t, start, end, onOpen }: { run: Ru
             {rows.map((o) => (
               <div key={o.id} className="grid grid-cols-[150px_1fr] items-center gap-2">
                 <button onClick={() => onOpen?.(o.id)} className={`truncate text-left text-sm ${o.judge ? "font-semibold" : "text-fg/70"}`}>
-                  {o.judge && <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-[#ff2d55]" />}{o.judge ? "Your order" : o.id}
+                  {o.judge && <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-[#7c4dff]" />}{o.judge ? "Your order" : o.id}
                   <span className="block text-[11px] font-normal text-fg/40">{o.zone} · {hhmm(o.created_t)}</span>
                 </button>
                 <div className="relative h-[40px]">
                   <div className="absolute inset-0 grid gap-1.5" style={{ gridTemplateColumns: `repeat(${COLS}, minmax(0,1fr))` }}>
-                    {ticks.map((_, i) => <span key={i} className="rounded-[10px] border border-[#f5f5f7] bg-white" />)}
+                    {ticks.map((_, i) => <span key={i} className="rounded-[10px] border border-[#e6e8ec] bg-white" />)}
                   </div>
                   {(run.disruptions ?? []).map((d, i) => (
                     <span key={i} title={d.label} className="absolute inset-y-0 rounded-[10px] bg-[repeating-linear-gradient(45deg,rgba(208,212,219,.55)_0_6px,transparent_6px_12px)]"
                       style={{ left: x(d.t0), width: w(d.t0, d.t1) }} />
                   ))}
-                  <div className="absolute inset-x-0 top-[3px] h-[16px]">{bar(o.created_t, T[o.id]?.delivered_t ?? null, TR, "#1d1d1f", `Traditional · ${o.id}`)}</div>
+                  <div className="absolute inset-x-0 top-[3px] h-[16px]">{bar(o.created_t, T[o.id]?.delivered_t ?? null, TR, "#17191e", `Traditional · ${o.id}`)}</div>
                   <div className="absolute inset-x-0 bottom-[3px] h-[16px]">{bar(o.created_t, H[o.id]?.delivered_t ?? null, HS, "#ffffff", `HyperSpeed · ${o.id}`)}</div>
                   <span className="absolute inset-y-[-3px] w-[2px] rounded-full bg-hs" style={{ left: x(t) }} />
                 </div>

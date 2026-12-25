@@ -8,7 +8,7 @@ import PlanTabs from "../components/PlanTabs";
 import Loading from "../components/Loading";
 import { CountUp, Reveal } from "../lib/motion";
 
-const HS = "#0071e3", TR = "#ff9500";
+const HS = "#2468e8", TR = "#e07b12";
 const RAIN_LABEL: Record<string, string> = { none: "No rain", evening: "Rain 5–10 pm", "all day": "Rain all day" };
 const hh = (h: number) => `${String(h).padStart(2, "0")}:00`;
 
@@ -76,10 +76,10 @@ function PlanInner({ plan, rain, setRain, loading }: { plan: DayPlan; rain: stri
             <div className="h-72">
               <ResponsiveContainer>
                 <ComposedChart data={data} barGap={-14}>
-                  <CartesianGrid stroke="#e6e8ec" vertical={false} />
-                  <XAxis dataKey="hour" stroke="#6e6e73" interval={1} fontSize={12} />
-                  <YAxis stroke="#6e6e73" />
-                  <Tooltip contentStyle={{ background: "#1d1d1f", border: "1px solid #3a3a3c" }} cursor={{ fill: "#ffffff08" }}
+                  <CartesianGrid stroke="#e3e6ea" vertical={false} />
+                  <XAxis dataKey="hour" stroke="#5b616b" interval={1} fontSize={12} />
+                  <YAxis stroke="#5b616b" />
+                  <Tooltip contentStyle={{ background: "#17191e", border: "1px solid #353941" }} cursor={{ fill: "#ffffff08" }}
                     formatter={(v, name) => (Array.isArray(v) ? [`${v[0]}–${v[1]}`, "Likely range"] : [v, name])} />
                   <Legend />
                   <Bar dataKey="range" name="Likely range" fill="#ffffff22" barSize={14} radius={3} />
@@ -112,7 +112,7 @@ function PlanInner({ plan, rain, setRain, loading }: { plan: DayPlan; rain: stri
         </div>
 
         {(plan.warnings.rainLimit || plan.warnings.beyond.length > 0) && (
-          <div className="fade-up flex gap-3 rounded-[22px] border border-amber-400/40 bg-amber-400/10 p-4 text-sm text-amber-800">
+          <div className="fade-up flex gap-3 rounded-[16px] border border-amber-400/40 bg-amber-50 p-4 text-sm text-amber-800">
             <TriangleAlert size={18} className="mt-0.5 shrink-0 text-amber-700" />
             <div>
               {plan.warnings.rainLimit && <p><b>Rain hours:</b> on wet roads {plan.staffing.targetOnTime}% within 20 minutes is at the limit. At some volumes the simulator reached only {plan.warnings.rainLimit.bestLow}–{plan.warnings.rainLimit.bestHigh}%, however many riders it had, because slower roads make far trips longer than 20 minutes. Rain rider numbers are where extra riders stop helping. Options: promise a longer time in rain, or limit orders.</p>}

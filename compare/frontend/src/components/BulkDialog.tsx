@@ -51,7 +51,7 @@ export default function BulkDialog({ onClose }: { onClose: () => void }) {
 
   return (
     <div data-state={pres.state} className="backdrop fixed inset-0 z-[2000] grid place-items-center bg-fg/40 p-4" onClick={onClose}>
-      <div data-state={pres.state} className="dialog max-h-[92vh] w-full max-w-xl overflow-auto rounded-[26px] bg-panel p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+      <div data-state={pres.state} className="dialog max-h-[92vh] w-full max-w-xl overflow-auto rounded-[16px] bg-panel p-6 shadow-lg" onClick={(e) => e.stopPropagation()}>
         <div className="mb-4 flex items-start justify-between">
           <div>
             <h2 className="text-xl font-semibold">Simulate many orders</h2>

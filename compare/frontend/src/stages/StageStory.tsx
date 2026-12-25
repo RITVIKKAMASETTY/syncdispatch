@@ -20,7 +20,7 @@ const min = (s: number) => `${(s / 60).toFixed(1)} min`;
 const WHAT: Record<Stage, string> = {
   PLACED: "Your basket enters both systems at the same second. From here on each system makes its own decisions.",
   STORE_ASSIGNED: "Which dark store packs your order? The nearest one is not always the best: it may be out of stock or already swamped.",
-  PICKING: "A picker walks the aisles to collect your items. Watch the pink dot: the walking route decides how long this takes.",
+  PICKING: "A picker walks the aisles to collect your items. Watch the violet dot: the walking route decides how long this takes.",
   PACKED: "Your bag is ready on the counter. Now it needs a rider, and in a rush the riders are the bottleneck.",
   RIDER_ASSIGNED: "Who carries your bag? The map shows every rider in the city at that moment: free ones that can be used, free ones that are not allowed, and busy ones.",
   OUT_FOR_DELIVERY: "The rider leaves the store and drives the real road route to your door.",
@@ -112,7 +112,7 @@ export default function StageStory({ run, recs, order, stage, t, moving }: {
         {moving ? (
           <span className="flex items-center gap-1.5 rounded-full bg-neutral-100 px-3 py-1.5 text-xs font-semibold"><Loader2 size={13} className="animate-spin" /> clock running…</span>
         ) : both ? (
-          <span className={`fade-up rounded-full px-3 py-1.5 text-sm font-semibold ${Math.abs(gap) < 0.1 ? "bg-neutral-100" : gap > 0 ? "bg-hs text-onhs" : "bg-[#fff4e5] text-[#b25000]"}`}>
+          <span className={`fade-up rounded-full px-3 py-1.5 text-sm font-semibold ${Math.abs(gap) < 0.1 ? "bg-neutral-100" : gap > 0 ? "bg-hs text-onhs" : "bg-[#fdf0df] text-[#9a4f05]"}`}>
             {Math.abs(gap) < 0.1 ? "Level at this stage" : gap > 0 ? `HyperSpeed ${gap.toFixed(1)} min ahead` : `Traditional ${(-gap).toFixed(1)} min ahead`}
           </span>
         ) : null}

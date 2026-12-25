@@ -1,6 +1,7 @@
+import DarkNav from "../components/DarkNav";
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router";
-import { Minus, Plus, Search, ShoppingCart, Trash2, X, Zap, Loader2, MapPin } from "lucide-react";
+import { useNavigate, useSearchParams } from "react-router";
+import { Minus, Plus, Search, ShoppingCart, Trash2, X, Loader2, MapPin } from "lucide-react";
 import { api, type Catalog } from "../api";
 import { useCart } from "../lib/cart";
 import BulkDialog from "../components/BulkDialog";
@@ -30,22 +31,7 @@ export default function Shop() {
 
   return (
     <div className="min-h-full bg-cream">
-      <header className="sticky top-0 z-[1000] border-b border-black/[.06] bg-white/60 backdrop-blur-2xl backdrop-saturate-150">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 sm:px-6">
-          <Link to="/" className="flex items-center gap-2">
-            <span className="grid h-8 w-8 place-items-center rounded-full bg-fg text-white"><Zap size={15} fill="currentColor" /></span>
-            <span className="text-[15px] font-semibold tracking-tight">HyperSpeed</span>
-          </Link>
-          <div className="hidden items-center gap-1.5 rounded-full bg-neutral-100 px-3 py-1.5 text-sm md:flex">
-            <MapPin size={15} className="text-pink-500" />
-            <span className="font-medium">{location ? `${location.lat.toFixed(4)}, ${location.lng.toFixed(4)}` : "Set location at checkout"}</span>
-          </div>
-          <span className="rounded-full bg-hs/40 px-3 py-1 text-xs font-semibold text-neutral-800">Delivery in ~{cat?.slaMin ?? 20} min</span>
-          <div className="relative order-last w-full md:order-none md:ml-auto md:w-auto md:max-w-md md:flex-1">
-            <Search size={16} className="absolute top-1/2 left-3 -translate-y-1/2 text-neutral-400" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search milk, bread, chips…"
-              className="w-full rounded-full border border-neutral-200 bg-neutral-50 py-2 pr-4 pl-9 text-sm outline-none focus:border-neutral-400" />
-          </div>
+      <DarkNav right={<>
           <button onClick={() => setParams({ bulk: "1" })} className="rounded-full border border-neutral-300 px-4 py-2 text-sm font-semibold hover:bg-neutral-50">
             Simulate 100 orders
           </button>
@@ -53,17 +39,28 @@ export default function Shop() {
             <ShoppingCart size={16} /> Cart
             {count > 0 && <span key={count} className="bump grid h-5 min-w-5 place-items-center rounded-full bg-hs px-1 text-xs text-onhs">{count}</span>}
           </button>
-        </div>
-      </header>
+      </>} />
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-3 px-6">
+          <div className="hidden items-center gap-1.5 rounded-full bg-neutral-100 px-3 py-1.5 text-sm md:flex">
+            <MapPin size={15} className="text-[#7c4dff]" />
+            <span className="font-medium">{location ? `${location.lat.toFixed(4)}, ${location.lng.toFixed(4)}` : "Set location at checkout"}</span>
+          </div>
+          <span className="rounded-full bg-hs/10 px-3 py-1 text-xs font-semibold text-hs">Delivery in ~{cat?.slaMin ?? 20} min</span>
+          <div className="relative order-last w-full md:order-none md:ml-auto md:w-auto md:max-w-md md:flex-1">
+            <Search size={16} className="absolute top-1/2 left-3 -translate-y-1/2 text-neutral-400" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search milk, bread, chips…"
+              className="w-full rounded-full border border-neutral-200 bg-neutral-50 py-2 pr-4 pl-9 text-sm outline-none focus:border-neutral-400" />
+          </div>
+      </div>
 
-      <main className="mx-auto max-w-7xl px-6 py-6">
-        <div className="relative mb-6 overflow-hidden rounded-[26px] bg-fg p-8 text-panel">
+      <main className="mx-auto max-w-7xl px-6 py-4">
+        <div className="card relative mb-6 overflow-hidden p-8">
           {/* speed lines */}
           <div className="speed-lines pointer-events-none absolute inset-y-0 right-0 w-1/2" />
-          <p className="relative text-sm text-panel/60">Evening essentials</p>
+          <p className="relative text-sm text-muted">Evening essentials</p>
           <h1 className="relative mt-1 text-3xl font-semibold">Groceries at your door. <span className="text-hs">Then see how it got there.</span></h1>
-          <p className="relative mt-2 max-w-2xl text-panel/60">After checkout you can follow your order through all 7 stages in both systems, side by side.</p>
-          <button onClick={demo} className="btn-depth shine relative mt-4 inline-flex items-center gap-2 rounded-full bg-hs px-5 py-2 text-sm font-semibold text-onhs">
+          <p className="relative mt-2 max-w-2xl text-muted">After checkout you can follow your order through all 7 stages in both systems, side by side.</p>
+          <button onClick={demo} className="btn-depth shine relative mt-4 inline-flex items-center gap-2 rounded-full bg-hs px-5 py-2 text-sm font-semibold text-white">
             Demo order: 4 items, pin in the evening rush
           </button>
         </div>
@@ -113,7 +110,7 @@ export default function Shop() {
 
       {drawer.mounted && (
         <div data-state={drawer.state} className="backdrop fixed inset-0 z-[2000] flex justify-end bg-fg/30" onClick={() => setOpen(false)}>
-          <aside data-state={drawer.state} className="drawer flex h-full w-full max-w-md flex-col bg-panel shadow-2xl" onClick={(e) => e.stopPropagation()}>
+          <aside data-state={drawer.state} className="drawer flex h-full w-full max-w-md flex-col bg-panel shadow-lg" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between border-b p-5">
               <h2 className="text-lg font-semibold">Your cart</h2>
               <button onClick={() => setOpen(false)}><X /></button>

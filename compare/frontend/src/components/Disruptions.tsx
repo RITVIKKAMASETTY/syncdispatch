@@ -32,7 +32,7 @@ export function DisruptionPicker({ value, onChange }: { value: DisruptionType[];
         return (
           <button key={k} type="button" onClick={() => onChange(on ? value.filter((x) => x !== k) : [...value, k])}
             className={`flex w-full items-start gap-2.5 rounded-2xl border px-3 py-2 text-left text-xs transition ${on ? "border-fg bg-panel" : "border-neutral-200 bg-panel/60 hover:border-neutral-400"}`}>
-            <span className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full transition-colors duration-300 ${on ? "node-flip" : ""}`} key={on ? "on" : "off"} style={{ background: on ? m.color : "#e6e8ec", color: on ? "#fff" : "#6e6e73" }}><Icon size={14} /></span>
+            <span className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full transition-colors duration-300 ${on ? "node-flip" : ""}`} key={on ? "on" : "off"} style={{ background: on ? m.color : "#e3e6ea", color: on ? "#fff" : "#5b616b" }}><Icon size={14} /></span>
             <span className="flex-1">
               <b className="text-sm">{m.name}</b>
               <span className="block text-neutral-500">{m.pick}</span>
@@ -52,7 +52,7 @@ export function DisruptionBar({ run, t, dark = false }: { run: Run; t: number; d
   const list = run.disruptions ?? [];
   if (!list.length) return null;
   return (
-    <div className={`flex flex-wrap items-stretch gap-2 rounded-[20px] px-3 py-2 ${dark ? "card" : "card-light"}`}>
+    <div className={`flex flex-wrap items-stretch gap-2 rounded-[16px] px-3 py-2 ${dark ? "card" : "card-light"}`}>
       <span className={`self-center px-1 text-xs font-semibold uppercase tracking-wide text-fg/50`}>Disruptions</span>
       {list.map((d, i) => <Chip key={i} d={d} t={t} />)}
     </div>
@@ -66,7 +66,7 @@ function Chip({ d, t }: { d: Disruption; t: number }) {
   const past = t >= d.t1;
   return (
     <div title={d.detail} className={`flex max-w-md items-center gap-2 rounded-2xl border px-3 py-1.5 text-xs transition-colors ${now ? "" : "opacity-60"}`}
-      style={{ borderColor: now ? m.color : "#e6e8ec", background: now ? m.color + "1a" : "transparent" }}>
+      style={{ borderColor: now ? m.color : "#e3e6ea", background: now ? m.color + "1a" : "transparent" }}>
       <span className="relative grid h-6 w-6 shrink-0 place-items-center rounded-full text-panel" style={{ background: m.color }}>
         <Icon size={13} />
         {now && <span className="pulse absolute inset-0 rounded-full" style={{ color: m.color + "66" }} />}

@@ -6,7 +6,7 @@ import DarkNav from "../components/DarkNav";
 import Loading from "../components/Loading";
 import { CountUp, Reveal } from "../lib/motion";
 
-const HS = "#0071e3", TR = "#ff9500";
+const HS = "#2468e8", TR = "#e07b12";
 const METRICS = {
   mae: { label: "Average error", unit: "min", frozen: "frozenMae", learning: "learningMae", note: "How far the ETA shown was from the real delivery time, in minutes, averaged over the day's orders." },
   late: { label: "Late by 5+ min", unit: "%", frozen: "frozenLate", learning: "learningLate", note: "Share of orders that arrived more than 5 minutes after the ETA the customer was shown." },
@@ -42,7 +42,7 @@ function Inner({ d }: { d: Learning }) {
           </p>
         </div>
 
-        <div className="rounded-[22px] border border-[#ff9500]/50 bg-[#fff4e5] p-4 text-sm">
+        <div className="rounded-[10px] border border-[#e07b12]/50 bg-[#fdf0df] p-4 text-sm">
           <p className="mb-1 font-semibold text-tr-soft">On day {d.changeDay}, the city changes, and the map and the ETA formula don't know:</p>
           <ul className="list-disc pl-5 text-fg/75">{d.changeText.map((t) => <li key={t}>{t}</li>)}</ul>
         </div>
@@ -68,13 +68,13 @@ function Inner({ d }: { d: Learning }) {
           <div className="h-72">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={rows}>
-                <CartesianGrid stroke="#e6e8ec" vertical={false} />
-                <XAxis dataKey="day" stroke="#6e6e73" fontSize={12} />
-                <YAxis stroke="#6e6e73" fontSize={12} unit={m.unit === "%" ? "%" : ""} />
-                <Tooltip contentStyle={{ background: "#1d1d1f", border: "1px solid #3a3a3c" }} labelFormatter={(v) => `Day ${v}`}
+                <CartesianGrid stroke="#e3e6ea" vertical={false} />
+                <XAxis dataKey="day" stroke="#5b616b" fontSize={12} />
+                <YAxis stroke="#5b616b" fontSize={12} unit={m.unit === "%" ? "%" : ""} />
+                <Tooltip contentStyle={{ background: "#17191e", border: "1px solid #353941" }} labelFormatter={(v) => `Day ${v}`}
                   formatter={(v, name) => [`${v}${m.unit === "%" ? "%" : " min"}`, name]} />
                 <Legend />
-                {metric === "bias" && <ReferenceLine y={0} stroke="#6e6e73" />}
+                {metric === "bias" && <ReferenceLine y={0} stroke="#5b616b" />}
                 <ReferenceLine x={d.changeDay} stroke={TR} strokeDasharray="4 3" label={{ value: "City changes", fill: TR, fontSize: 11, position: "insideTopLeft" }} />
                 {promoted.map((v) => (
                   <ReferenceLine key={v.version} x={v.afterDay! + 1} stroke={HS} strokeDasharray="2 3" label={{ value: `v${v.version}`, fill: HS, fontSize: 11, position: "insideTopRight" }} />

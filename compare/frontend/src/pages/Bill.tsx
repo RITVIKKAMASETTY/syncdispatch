@@ -1,6 +1,6 @@
+import DarkNav from "../components/DarkNav";
 import { useState } from "react";
-import { Link } from "react-router";
-import { ArrowRight, Check, PlayCircle, Printer, Zap } from "lucide-react";
+import { ArrowRight, Check, PlayCircle, Printer } from "lucide-react";
 import { useDemoOrder } from "../lib/demo";
 
 /** Measured: README "Measured results", clustered evening peak, 40 riders, 5 seeds. */
@@ -31,14 +31,8 @@ export default function Bill() {
   const fee = stores * FEE, saved = orders * (COST_BEFORE - COST_AFTER);
 
   return (
-    <div className="dark-app min-h-full print:bg-fg">
-      <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5 print:hidden">
-        <Link to="/" className="glass flex items-center gap-2 rounded-full py-1.5 pr-4 pl-1.5">
-          <span className="grid h-8 w-8 place-items-center rounded-full bg-fg text-white"><Zap size={15} fill="currentColor" /></span>
-          <span className="text-[15px] font-semibold tracking-tight">HyperSpeed</span>
-        </Link>
-        <button onClick={demo} className="pill flex items-center gap-1.5 border border-line hover:border-fg/40"><PlayCircle size={15} /> See it run</button>
-      </header>
+    <div className="dark-app min-h-full print:bg-white">
+      <DarkNav right={<button onClick={demo} className="pill flex items-center gap-1.5 border border-line hover:border-fg/40"><PlayCircle size={15} /> See it run</button>} />
 
       <main className="mx-auto max-w-6xl px-6 pb-16">
         <section className="rise pt-6 print:hidden">
@@ -48,7 +42,7 @@ export default function Bill() {
 
         <section className="mt-10 grid gap-4 md:grid-cols-3 print:hidden">
           {PLANS.map((p, i) => (
-            <div key={p.name} className={`rounded-[24px] p-6 ${i === 1 ? "bg-hs text-panel" : "card"}`}>
+            <div key={p.name} className={`rounded-[16px] p-6 ${i === 1 ? "bg-hs text-panel" : "card"}`}>
               <h2 className="text-lg font-semibold">{p.name}</h2>
               <p className="mt-3 text-4xl font-semibold">{p.price}</p>
               <p className={`text-sm ${i === 1 ? "text-panel/70" : "text-fg/60"}`}>{p.unit}</p>
@@ -76,7 +70,7 @@ export default function Bill() {
             </p>
           </div>
 
-          <div className="rounded-[24px] bg-fg p-6 text-panel sm:p-8">
+          <div className="card p-6 sm:p-8">
             <div className="flex items-start justify-between gap-4">
               <div><h2 className="text-2xl font-semibold">Sample invoice</h2><p className="text-sm text-neutral-500">Growth plan · one month</p></div>
               <button onClick={() => window.print()} className="pill flex items-center gap-1.5 border border-neutral-300 hover:bg-neutral-50 print:hidden"><Printer size={15} /> Print</button>

@@ -3,6 +3,7 @@ import type React from "react";
 import { createRoot } from "react-dom/client";
 import { createBrowserRouter, Outlet, RouterProvider, ScrollRestoration, useLocation, useNavigation } from "react-router";
 import "./index.css";
+import Rail from "./components/Rail";
 import { PresenterKeys } from "./lib/presenter";
 
 const TITLES: [RegExp, string][] = [
@@ -21,6 +22,7 @@ function Root() {
   return (
     <>
       <PresenterKeys />
+      <Rail />
       <div className="zig-top" aria-hidden="true" />
       <div className={`route-progress ${loading ? "on" : ""}`} />
       <div key={pathname} className="page-enter h-full">

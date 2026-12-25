@@ -10,8 +10,8 @@ import type { Order, OrderRecord, Policy, Run, Stage } from "../types";
 
 /** Colours that read well on the light customer theme. */
 export const LIGHT: Record<Policy, { main: string; soft: string; text: string; name: string }> = {
-  TRADITIONAL: { main: "#ff9500", soft: "#fff4e5", text: "text-[#b25000]", name: "Traditional" },
-  HYPERSPEED: { main: "#0062c4", soft: "#eaf3ff", text: "text-[#0058b0]", name: "HyperSpeed" },
+  TRADITIONAL: { main: "#e07b12", soft: "#fdf0df", text: "text-[#9a4f05]", name: "Traditional" },
+  HYPERSPEED: { main: "#1a50b8", soft: "#e6effe", text: "text-[#1a50b8]", name: "HyperSpeed" },
 };
 
 export interface StageCtx { run: Run; policy: Policy; rec: OrderRecord; order: Order; t: number }
@@ -57,7 +57,7 @@ function Placed({ run, policy, rec }: StageCtx) {
               const ok = n >= i.qty;
               return (
                 <span key={s.id} title={`${s.name}: ${n} units`}
-                  className={`flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${ok ? "bg-hs/50 text-neutral-800" : "bg-red-100 text-red-700"}`}>
+                  className={`flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${ok ? "bg-hs/10 text-hs" : "bg-red-100 text-red-700"}`}>
                   {ok ? <Check size={10} /> : <X size={10} />}{s.id}
                 </span>
               );
@@ -76,7 +76,7 @@ function Placed({ run, policy, rec }: StageCtx) {
                 const max = Math.max(1, d.demand!.prev15, d.demand!.last15, d.demand!.forecast15);
                 return (
                   <div key={l as string} className="flex flex-1 flex-col items-center gap-1">
-                    <div className={`w-full rounded-md ${l === "Next*" ? "bg-[#0062c4]/40 outline-1 outline-dashed outline-[#0062c4]" : "bg-[#0062c4]"}`}
+                    <div className={`w-full rounded-md ${l === "Next*" ? "bg-[#1a50b8]/40 outline-1 outline-dashed outline-[#1a50b8]" : "bg-[#1a50b8]"}`}
                       style={{ height: `${Math.max(6, ((v as number) / max) * 52)}px` }} />
                     <span className="text-[10px] text-neutral-500">{l} {v as number}</span>
                   </div>
@@ -119,11 +119,11 @@ function StoreAssigned({ run, policy, rec, order }: StageCtx) {
           {run.world.stores.map((s) => (
             <span key={s.id}>
               <Polyline positions={run.judgeRoutes?.[s.id] ?? [[s.lat, s.lng], cust]} pathOptions={s.id === d.chosen
-                ? { color: c.main, weight: 5 } : { color: "#515154", weight: 3, opacity: 0.75, dashArray: "5 7" }} />
-              <StoreMarker lat={s.lat} lng={s.lng} name={s.name} color={s.id === d.chosen ? c.main : "#a1a1a6"} active={s.id === d.chosen} label={s.id} />
+                ? { color: c.main, weight: 5 } : { color: "#4a4f58", weight: 3, opacity: 0.75, dashArray: "5 7" }} />
+              <StoreMarker lat={s.lat} lng={s.lng} name={s.name} color={s.id === d.chosen ? c.main : "#959ba5"} active={s.id === d.chosen} label={s.id} />
             </span>
           ))}
-          <Marker position={cust} icon={homeIcon("#ff2d55", "You")} />
+          <Marker position={cust} icon={homeIcon("#7c4dff", "You")} />
         </MapBase>
       </div>
       <table className="w-full text-xs">
@@ -197,13 +197,13 @@ export function FloorPlan({ run, rec, policy, t }: StageCtx) {
       <svg viewBox="0 0 330 220" className="w-full rounded-2xl bg-neutral-50">
         {Array.from({ length: L.aisles }, (_, a) => (
           <g key={a}>
-            <rect x={X((a + 1) * L.aisleGap) - 9} y={Y(L.aisleLen - 1.2)} width={6} height={Y(1) - Y(L.aisleLen - 1.2)} rx={2} fill="#e6e8ec" />
-            <rect x={X((a + 1) * L.aisleGap) + 3} y={Y(L.aisleLen - 1.2)} width={6} height={Y(1) - Y(L.aisleLen - 1.2)} rx={2} fill="#e6e8ec" />
-            <text x={X((a + 1) * L.aisleGap)} y={Y(L.aisleLen) + 2} textAnchor="middle" fontSize="8" fill="#a1a1a6">A{a + 1}</text>
+            <rect x={X((a + 1) * L.aisleGap) - 9} y={Y(L.aisleLen - 1.2)} width={6} height={Y(1) - Y(L.aisleLen - 1.2)} rx={2} fill="#e3e6ea" />
+            <rect x={X((a + 1) * L.aisleGap) + 3} y={Y(L.aisleLen - 1.2)} width={6} height={Y(1) - Y(L.aisleLen - 1.2)} rx={2} fill="#e3e6ea" />
+            <text x={X((a + 1) * L.aisleGap)} y={Y(L.aisleLen) + 2} textAnchor="middle" fontSize="8" fill="#959ba5">A{a + 1}</text>
           </g>
         ))}
-        <rect x={X(0) - 8} y={Y(0) - 8} width={16} height={12} rx={3} fill="#1d1d1f" />
-        <text x={X(0) + 12} y={Y(0) + 2} fontSize="8" fill="#1d1d1f">Pack</text>
+        <rect x={X(0) - 8} y={Y(0) - 8} width={16} height={12} rx={3} fill="#17191e" />
+        <text x={X(0) + 12} y={Y(0) + 2} fontSize="8" fill="#17191e">Pack</text>
         <polyline points={p.path.map(([x, y]) => `${X(x)},${Y(y)}`).join(" ")} fill="none" stroke={c} strokeWidth={2.5} strokeOpacity={0.35} strokeLinejoin="round" />
         {p.skus.map((s, i) => {
           const pr = prods.get(s)!;
@@ -212,11 +212,11 @@ export function FloorPlan({ run, rec, policy, t }: StageCtx) {
             <g key={s}>
               <circle cx={x} cy={y} r={8} fill={picked.has(s) ? c : "#fff"} stroke={c} strokeWidth={1.5} />
               <text x={x} y={y + 3} textAnchor="middle" fontSize="8">{pr.emoji}</text>
-              <text x={x + 10} y={y - 6} fontSize="7" fill="#6e6e73">{i + 1}</text>
+              <text x={x + 10} y={y - 6} fontSize="7" fill="#5b616b">{i + 1}</text>
             </g>
           );
         })}
-        <circle cx={X(wx)} cy={Y(wy)} r={6} fill="#ff2d55" stroke="#1d1d1f" strokeWidth={1.5} />
+        <circle cx={X(wx)} cy={Y(wy)} r={6} fill="#7c4dff" stroke="#17191e" strokeWidth={1.5} />
       </svg>
       <div className="grid grid-cols-4 gap-2">
         <Stat label="Walk" value={`${p.walkM.toFixed(0)} m`} hint={`other method ${p.otherMethodWalkM.toFixed(0)} m`} />
@@ -240,7 +240,7 @@ function Packed({ run, policy, rec, order, t }: StageCtx) {
     <div className="space-y-3">
       <div className="flex flex-wrap gap-2">
         {(assigned && d.batch.length ? d.batch : [{ orderId: order.id, judge: true, lat: order.lat, lng: order.lng }]).map((b, i) => (
-          <div key={b.orderId} className={`flex items-center gap-2 rounded-2xl border-2 px-3 py-2 ${b.judge ? "border-pink-400 bg-pink-50" : "border-neutral-200 bg-panel"}`}>
+          <div key={b.orderId} className={`flex items-center gap-2 rounded-2xl border-2 px-3 py-2 ${b.judge ? "border-violet-400 bg-violet-50" : "border-neutral-200 bg-panel"}`}>
             <Package size={18} style={{ color: c.main }} />
             <div>
               <p className="text-xs font-semibold">{b.judge ? "Your bag" : b.orderId}</p>
@@ -310,14 +310,14 @@ function RiderAssigned({ run, policy, rec, order }: StageCtx) {
     <div className="space-y-3">
       <div className="h-60 overflow-hidden rounded-2xl">
         <MapBase theme="light" interactive={false} bounds={[sp, from, cust, ...run.world.stores.map((s) => [s.lat, s.lng] as [number, number])]}>
-          {run.world.stores.map((s) => <StoreMarker key={s.id} lat={s.lat} lng={s.lng} name={s.name} color={s.id === sid ? c.main : "#a1a1a6"} label={s.id} />)}
+          {run.world.stores.map((s) => <StoreMarker key={s.id} lat={s.lat} lng={s.lng} name={s.name} color={s.id === sid ? c.main : "#959ba5"} label={s.id} />)}
           {trip.map((l, i) => <Polyline key={i} positions={legPath(l)} pathOptions={{ color: c.main, weight: 3, opacity: 0.35 }} />)}
           {fleet.filter((r) => r.id !== d.chosen).map((r) => (
             <Marker key={r.id} position={[r.lat, r.lng]}
-              icon={riderIcon(isOff(r) ? "#f59e0b" : busy(r) ? "#d2d2d7" : allowed(r) ? c.main : "#a1a1a6", { dim: isOff(r) || busy(r) || !allowed(r) })} />
+              icon={riderIcon(isOff(r) ? "#f59e0b" : busy(r) ? "#cdd1d8" : allowed(r) ? c.main : "#959ba5", { dim: isOff(r) || busy(r) || !allowed(r) })} />
           ))}
           {toStore && <Polyline positions={legPath(toStore)} pathOptions={{ color: c.main, weight: 5, dashArray: "6 6" }} />}
-          <Marker position={cust} icon={homeIcon("#ff2d55", "You")} />
+          <Marker position={cust} icon={homeIcon("#7c4dff", "You")} />
           <Marker position={from} icon={riderIcon(c.main, { big: true, label: d.chosen })} />
         </MapBase>
       </div>
@@ -395,7 +395,7 @@ function Delivered({ rec, order }: StageCtx) {
   const etaErr = rec.eta_pred_t ? Math.abs(rec.delivered_t! - rec.eta_pred_t) / 60 : null;
   return (
     <div className="space-y-3">
-      <div className={`flex items-center gap-3 rounded-2xl px-4 py-3 ${ok ? "bg-hs/40" : "bg-red-50"}`}>
+      <div className={`flex items-center gap-3 rounded-2xl px-4 py-3 ${ok ? "bg-hs/10" : "bg-red-50"}`}>
         {ok ? <Check className="text-green-700" /> : <Clock className="text-red-600" />}
         <div>
           <p className="text-2xl font-semibold num">{actual.toFixed(1)} min</p>

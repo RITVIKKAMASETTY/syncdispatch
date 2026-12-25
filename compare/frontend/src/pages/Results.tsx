@@ -10,7 +10,7 @@ import DarkNav from "../components/DarkNav";
 import type { Run } from "../types";
 import { CountUp, Reveal, Tilt, useInView } from "../lib/motion";
 
-const TR = "#ff9500", HS = "#0071e3";
+const TR = "#e07b12", HS = "#2468e8";
 
 const HINTS: Record<string, string> = {
   "Average delivery": "order placed → bag at the door, all orders, Traditional → HyperSpeed",
@@ -151,7 +151,7 @@ function ResultsInner({ run }: { run: Run }) {
         <div className="grid gap-3 md:grid-cols-4">
           {big.map(([title, a, b, dec, pre, suf, pct, word], i) => (
             <div key={title} className="rise" style={{ "--d": `${i * 90}ms` } as React.CSSProperties}>
-            <Tilt className={`h-full rounded-[20px] p-5 card`} max={9}>
+            <Tilt className={`h-full rounded-[16px] p-5 card`} max={9}>
               <p className="text-sm opacity-70">{title}</p>
               <p className="num pop mt-3 text-2xl font-medium">
                 <CountUp value={a} decimals={dec} prefix={pre} suffix={suf} duration={1100} /> → <CountUp value={b} decimals={dec} prefix={pre} suffix={suf} duration={1300} />
@@ -170,10 +170,10 @@ function ResultsInner({ run }: { run: Run }) {
         <div className="grid gap-4 xl:grid-cols-2">
           <Chart title="Orders delivered over time" how="Running total of delivered orders, minute by minute. The higher line is ahead: at any minute, it has already handed over more bags." takeaway={take.delivered}>
             <LineChart data={timeline}>
-              <CartesianGrid stroke="#e6e8ec" vertical={false} />
-              <XAxis dataKey="min" stroke="#6e6e73" tickFormatter={(v) => `${v}m`} />
-              <YAxis stroke="#6e6e73" />
-              <Tooltip contentStyle={{ background: "#1d1d1f", border: "1px solid #3a3a3c" }} labelFormatter={(v) => `minute ${v}`} />
+              <CartesianGrid stroke="#e3e6ea" vertical={false} />
+              <XAxis dataKey="min" stroke="#5b616b" tickFormatter={(v) => `${v}m`} />
+              <YAxis stroke="#5b616b" />
+              <Tooltip contentStyle={{ background: "#17191e", border: "1px solid #353941" }} labelFormatter={(v) => `minute ${v}`} />
               <Legend />
               <Line dataKey="tradDelivered" name="Traditional" stroke={TR} strokeDasharray="6 5" dot={false} strokeWidth={2} />
               <Line dataKey="hsDelivered" name="HyperSpeed" stroke={HS} dot={false} strokeWidth={2.5} />
@@ -181,10 +181,10 @@ function ResultsInner({ run }: { run: Run }) {
           </Chart>
           <Chart title="Late orders over time (cumulative)" how="Running total of orders that missed the 20-minute promise. Flatter and lower is better; a steep climb means the system is falling behind the rush." takeaway={take.breaches}>
             <LineChart data={timeline}>
-              <CartesianGrid stroke="#e6e8ec" vertical={false} />
-              <XAxis dataKey="min" stroke="#6e6e73" tickFormatter={(v) => `${v}m`} />
-              <YAxis stroke="#6e6e73" />
-              <Tooltip contentStyle={{ background: "#1d1d1f", border: "1px solid #3a3a3c" }} labelFormatter={(v) => `minute ${v}`} />
+              <CartesianGrid stroke="#e3e6ea" vertical={false} />
+              <XAxis dataKey="min" stroke="#5b616b" tickFormatter={(v) => `${v}m`} />
+              <YAxis stroke="#5b616b" />
+              <Tooltip contentStyle={{ background: "#17191e", border: "1px solid #353941" }} labelFormatter={(v) => `minute ${v}`} />
               <Legend />
               <Line dataKey="tradBreaches" name="Traditional" stroke={TR} strokeDasharray="6 5" dot={false} strokeWidth={2} />
               <Line dataKey="hsBreaches" name="HyperSpeed" stroke={HS} dot={false} strokeWidth={2.5} />
@@ -192,27 +192,27 @@ function ResultsInner({ run }: { run: Run }) {
           </Chart>
           <Chart title="How long orders took" how="Each pair of bars counts orders by delivery time (minutes). Bars bunched to the left mean fast deliveries; bars on the right are customers who waited too long." takeaway={take.distribution}>
             <BarChart data={distribution}>
-              <CartesianGrid stroke="#e6e8ec" vertical={false} />
-              <XAxis dataKey="bucket" stroke="#6e6e73" /><YAxis stroke="#6e6e73" />
-              <Tooltip contentStyle={{ background: "#1d1d1f", border: "1px solid #3a3a3c" }} cursor={{ fill: "#ffffff08" }} />
+              <CartesianGrid stroke="#e3e6ea" vertical={false} />
+              <XAxis dataKey="bucket" stroke="#5b616b" /><YAxis stroke="#5b616b" />
+              <Tooltip contentStyle={{ background: "#17191e", border: "1px solid #353941" }} cursor={{ fill: "#ffffff08" }} />
               <Legend />
               <Bar dataKey="Traditional" fill={TR} radius={[4, 4, 0, 0]} /><Bar dataKey="HyperSpeed" fill={HS} radius={[4, 4, 0, 0]} />
             </BarChart>
           </Chart>
           <Chart title="Orders sent to each store" how="How many orders each dark store packed. Traditional always uses the nearest store, so the store in the busy area gets swamped; HyperSpeed shifts some orders to stores with spare pickers and stock." takeaway={take.stores}>
             <BarChart data={storeLoad}>
-              <CartesianGrid stroke="#e6e8ec" vertical={false} />
-              <XAxis dataKey="store" stroke="#6e6e73" /><YAxis stroke="#6e6e73" />
-              <Tooltip contentStyle={{ background: "#1d1d1f", border: "1px solid #3a3a3c" }} cursor={{ fill: "#ffffff08" }} />
+              <CartesianGrid stroke="#e3e6ea" vertical={false} />
+              <XAxis dataKey="store" stroke="#5b616b" /><YAxis stroke="#5b616b" />
+              <Tooltip contentStyle={{ background: "#17191e", border: "1px solid #353941" }} cursor={{ fill: "#ffffff08" }} />
               <Legend />
               <Bar dataKey="Traditional" fill={TR} radius={[4, 4, 0, 0]} /><Bar dataKey="HyperSpeed" fill={HS} radius={[4, 4, 0, 0]} />
             </BarChart>
           </Chart>
           <Chart title="Trips per rider (busiest first)" how="One bar per rider, sorted from busiest to least busy. A steep left edge and a long zero tail mean a few riders were overloaded while others stood idle at quiet stores." takeaway={take.riders}>
             <BarChart data={riderBars}>
-              <CartesianGrid stroke="#e6e8ec" vertical={false} />
-              <XAxis dataKey="rank" stroke="#6e6e73" /><YAxis stroke="#6e6e73" />
-              <Tooltip contentStyle={{ background: "#1d1d1f", border: "1px solid #3a3a3c" }} cursor={{ fill: "#ffffff08" }} />
+              <CartesianGrid stroke="#e3e6ea" vertical={false} />
+              <XAxis dataKey="rank" stroke="#5b616b" /><YAxis stroke="#5b616b" />
+              <Tooltip contentStyle={{ background: "#17191e", border: "1px solid #353941" }} cursor={{ fill: "#ffffff08" }} />
               <Legend />
               <Bar dataKey="Traditional" fill={TR} /><Bar dataKey="HyperSpeed" fill={HS} />
             </BarChart>
