@@ -106,7 +106,21 @@ Start the app again with `./dev.sh`. The home page then shows **Live road networ
 
 ## For companies
 
-HyperSpeed is meant to sit beside a company's current system: their app sends orders, stock and rider locations, and HyperSpeed returns the decision. This connection is planned and not built yet. The proposed price is a free 30-day pilot, then ₹15,000 per store per month.
+HyperSpeed sits beside a company's current system. Their order system sends each order to one API call and gets back the decisions; their own checkout, picker and rider apps carry them out.
+
+A company sets itself up on the **Set up** page (`/setup`) in five steps: stores, catalogue, store layout, connect, go-live plan. Changes save as you go. At the end it has an API key, and the decision API runs on its own stores, products and shelves.
+
+![Setup, step 1: the company's dark stores as pins on a map of Bengaluru, inside the dashed road-data area](docs/images/setup-stores.png)
+
+Stores go on the map by clicking or from a pasted spreadsheet, with pickers and riders for each. For each store format the company enters aisles, bays, spacing and where the packing desk is. Popular items are placed nearest the packing desk automatically, or the company imports its own planogram. A sample basket shows HyperSpeed's walk next to the walk in list order: 89 m against 116 m for the basket below.
+
+![Setup, step 3: a store format with 6 aisles of 8 bays coloured by category, and the HyperSpeed picking walk drawn next to the list-order walk](docs/images/setup-layout.png)
+
+In the **Connect** step the company gets its key, sends a test order on its own stores, and copies the same call in curl, Node or Python. The last step prints a dated plan: a free 30-day pilot on up to 3 stores (one week in shadow mode, one week of suggestions, two weeks on autopilot), then the other stores at about 5 a week.
+
+![Setup, step 5: the readiness checklist, pilot stores, four dated pilot phases and the price after the pilot](docs/images/setup-plan.png)
+
+Live stock, rider GPS and webhooks are planned, not built: stock is still simulated, and riders and pickers are the numbers entered per store. The proposed price after the pilot is either ₹15,000 per store per month (less from the 11th store on) or 25% of the measured saving. No customer has tested these prices. [Details](compare/README.md#using-it-in-an-existing-business)
 
 ## Built with
 
