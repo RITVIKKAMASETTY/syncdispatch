@@ -2,3 +2,6 @@
 # phone sharing (./share.sh)
 .share-url
 .share.log
+deploy/hf-space/out/
+.env
+.env.*

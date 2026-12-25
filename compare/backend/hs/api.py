@@ -69,7 +69,8 @@ class RunRequest(BaseModel):
 @app.get("/api/health")
 def health():
     return {"ok": True, "routing": "osrm" if osrm_available() else "straight-line",
-            "rainRouting": "osrm-rain" if osrm_available(RAIN_OSRM_URL) else "dry x 1.4", "sync": hub.backend}
+            "rainRouting": "osrm-rain" if osrm_available(RAIN_OSRM_URL) else "dry x 1.4", "sync": hub.backend,
+            "db": db.backend()}
 
 
 @app.websocket("/api/ws/runs/{run_id}")
