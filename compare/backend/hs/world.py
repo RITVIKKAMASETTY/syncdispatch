@@ -3,11 +3,18 @@
 Customers, baskets and stock are synthetic. Store and customer locations are real
 road points in central Bengaluru (OpenStreetMap). Travel times come from OSRM
 (see routing.py); the straight-line constants here are only the fallback.
+
+The engine reads stores, products and layouts through `W`, the world in use: the demo city
+below by default, or a company's own setup (hs/workspace.py) inside `with using(world):`.
+The module constants (STORES, PRODUCTS, ...) are always the demo city.
 """
 from __future__ import annotations
 
+import contextvars
 import math
 import random
+from contextlib import contextmanager
+from dataclasses import dataclass, field
 
 # ---- travel assumptions -------------------------------------------------
 ROAD_FACTOR = 1.35          # road km per straight-line km (urban grid)
@@ -85,23 +92,45 @@ PACK_BASE_S = 40
 PACK_PER_ITEM_S = 4
 
 
-def shelf_xy(sku: str) -> tuple[float, float]:
-    p = PRODUCT_BY_SKU[sku]
-    return (p["aisle"] * AISLE_GAP, 1.5 + p["slot"] * SLOT_GAP)
+@dataclass
+class Layout:
+    """One store format's floor: parallel aisles of bays, a cross-aisle at the front (y = 0) and back,
+    the pick/pack station on the front cross-aisle. Bay b of aisle a is at (a * aisle_gap, 1.5 + b * bay_gap)."""
+    id: str
+    name: str
+    aisles: int
+    bays: int
+    aisle_gap: float
+    bay_gap: float
+    pack: tuple[float, float]
+    place: dict[str, tuple[int, int]]          # sku -> (aisle 1..aisles, bay 0..bays-1)
+
+    @property
+    def length(self) -> float:                 # back cross-aisle (same expression as AISLE_LEN)
+        return 2 * 1.5 + (self.bays - 1) * self.bay_gap + 1.5
+
+    def shelf(self, sku: str) -> tuple[float, float]:
+        a, b = self.place[sku]
+        return (a * self.aisle_gap, 1.5 + b * self.bay_gap)
 
 
-def walk_points(a: tuple[float, float], b: tuple[float, float]) -> list[tuple[float, float]]:
+def shelf_xy(sku: str, layout: Layout | None = None) -> tuple[float, float]:
+    return (layout or W.layout_for()).shelf(sku)
+
+
+def walk_points(a: tuple[float, float], b: tuple[float, float], layout: Layout | None = None) -> list[tuple[float, float]]:
     """Points of the walk from a to b: along an aisle, or via the front/back cross-aisle."""
     if abs(a[0] - b[0]) < 1e-9:
         return [a, b]
+    back = (layout or W.layout_for()).length
     via_front = a[1] + b[1]
-    via_back = (AISLE_LEN - a[1]) + (AISLE_LEN - b[1])
-    y = 0.0 if via_front <= via_back else AISLE_LEN
+    via_back = (back - a[1]) + (back - b[1])
+    y = 0.0 if via_front <= via_back else back
     return [a, (a[0], y), (b[0], y), b]
 
 
-def walk_m(a: tuple[float, float], b: tuple[float, float]) -> float:
-    pts = walk_points(a, b)
+def walk_m(a: tuple[float, float], b: tuple[float, float], layout: Layout | None = None) -> float:
+    pts = walk_points(a, b, layout)
     return sum(abs(p[0] - q[0]) + abs(p[1] - q[1]) for p, q in zip(pts, pts[1:]))
 
 
@@ -129,7 +158,7 @@ def zone_of(lat: float, lng: float) -> str:
 
 
 def store_pos(store_id: str) -> tuple[float, float]:
-    s = STORE_BY_ID[store_id]
+    s = W.store_by_id[store_id]
     return (s["lat"], s["lng"])
 
 
@@ -148,9 +177,10 @@ def initial_inventory(seed: int) -> dict[str, dict[str, int]]:
     """Units per store per SKU. A few SKUs start low at each store (seeded)."""
     rng = random.Random(seed * 7919 + 11)
     inv: dict[str, dict[str, int]] = {}
-    for s in STORES:
-        inv[s["id"]] = {p["sku"]: rng.randint(10, 24) + p["popularity"] for p in PRODUCTS}
-        for sku in rng.sample([p["sku"] for p in PRODUCTS], 6):
+    products = W.products
+    for s in W.stores:
+        inv[s["id"]] = {p["sku"]: rng.randint(10, 24) + int(round(p["popularity"])) for p in products}
+        for sku in rng.sample([p["sku"] for p in products], min(6, len(products))):
             inv[s["id"]][sku] = rng.randint(0, 3)
     return inv
 
@@ -159,7 +189,7 @@ def initial_riders(count: int, seed: int, by_store: dict[str, int] | None = None
     """Riders spread evenly over the stores, or `by_store` riders at each store (a staffing plan)."""
     rng = random.Random(seed * 104729 + 3)
     homes = ([sid for sid, n in sorted(by_store.items()) for _ in range(n)] if by_store
-             else [STORES[i % len(STORES)]["id"] for i in range(count)])
+             else [W.stores[i % len(W.stores)]["id"] for i in range(count)])
     riders = []
     for i, home in enumerate(homes):
         lat, lng = store_pos(home)
@@ -168,3 +198,61 @@ def initial_riders(count: int, seed: int, by_store: dict[str, int] | None = None
             "lat": lat + rng.uniform(-0.0004, 0.0004), "lng": lng + rng.uniform(-0.0004, 0.0004),
         })
     return riders
+
+
+# ---- worlds: the demo city, or a company's own stores, catalogue and layouts ---------------
+@dataclass
+class World:
+    id: str
+    name: str
+    stores: list[dict]                      # {"id", "name", "lat", "lng", "pickers", ...}
+    products: list[dict]                    # {"sku", "name", "category", "price", "emoji", "popularity", ...}
+    categories: list[str]
+    layouts: dict[str, Layout]              # first one is the default format
+    store_layout: dict[str, str] = field(default_factory=dict)   # store id -> layout id
+    substitutes: dict[str, list[str]] = field(default_factory=dict)
+
+    def __post_init__(self):
+        self.store_by_id = {s["id"]: s for s in self.stores}
+        self.product_by_sku = {p["sku"]: p for p in self.products}
+        self.cache: dict = {}               # derived data per world (customer points near its stores, ...)
+
+    def layout_for(self, store_id: str | None = None) -> Layout:
+        lid = self.store_layout.get(store_id) if store_id else None
+        return self.layouts[lid] if lid in self.layouts else next(iter(self.layouts.values()))
+
+
+DEMO = World(
+    id="demo", name="Demo city (central Bengaluru)", stores=STORES, products=PRODUCTS, categories=CATEGORIES,
+    layouts={"standard": Layout("standard", "Standard", 6, 8, AISLE_GAP, SLOT_GAP, PACK_STATION,
+                                {p["sku"]: (p["aisle"], p["slot"]) for p in PRODUCTS})},
+    store_layout={s["id"]: "standard" for s in STORES}, substitutes=SUBSTITUTES)
+
+_current: contextvars.ContextVar[World] = contextvars.ContextVar("hs_world", default=DEMO)
+
+
+@contextmanager
+def using(world: World):
+    """Run the engine on `world` (per thread / task; the demo city everywhere else)."""
+    token = _current.set(world)
+    try:
+        yield world
+    finally:
+        _current.reset(token)
+
+
+class _InUse:
+    """The world in use: W.stores, W.products, W.product_by_sku, W.layout_for(store), ..."""
+    world = property(lambda self: _current.get())
+    stores = property(lambda self: _current.get().stores)
+    store_by_id = property(lambda self: _current.get().store_by_id)
+    products = property(lambda self: _current.get().products)
+    product_by_sku = property(lambda self: _current.get().product_by_sku)
+    categories = property(lambda self: _current.get().categories)
+    substitutes = property(lambda self: _current.get().substitutes)
+
+    def layout_for(self, store_id: str | None = None) -> Layout:
+        return _current.get().layout_for(store_id)
+
+
+W = _InUse()

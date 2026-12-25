@@ -20,8 +20,7 @@ from . import eta_model
 from .picking import pick_plan
 from .routing import Router, WeatherRouter
 from .scenario import Scenario
-from .world import (SUBSTITUTES, MAX_SPEED_KMH, HANDOFF_S, PER_KM, PICKER_PER_H, PICKUP_S, PRODUCT_BY_SKU, PRODUCTS, RIDER_PER_H, STORES,
-                    store_pos, zone_of)
+from .world import MAX_SPEED_KMH, HANDOFF_S, PER_KM, PICKER_PER_H, PICKUP_S, RIDER_PER_H, W, store_pos, zone_of
 
 TRADITIONAL = "TRADITIONAL"
 HYPERSPEED = "HYPERSPEED"
@@ -83,9 +82,9 @@ class Env:
                 "deliveries": 0, "active_s": 0.0, "cont_s": 0.0, "dist_km": 0.0, "trip_orders": [],
             }
         self.pickers = {s["id"]: [0.0] * s["pickers"] for s in scen.stores}
-        self.store_jobs: dict[str, list[tuple[float, str]]] = {s["id"]: [] for s in STORES}  # (packed_t, oid)
-        self.pending: dict[str, list[str]] = {s["id"]: [] for s in STORES}
-        self.awaiting_rider: dict[str, set[str]] = {s["id"]: set() for s in STORES}
+        self.store_jobs: dict[str, list[tuple[float, str]]] = {s["id"]: [] for s in W.stores}  # (packed_t, oid)
+        self.pending: dict[str, list[str]] = {s["id"]: [] for s in W.stores}
+        self.awaiting_rider: dict[str, set[str]] = {s["id"]: set() for s in W.stores}
         self.restock_pending: set[tuple[str, str]] = set()
         self.reserved_log: list[tuple[float, str, str, int]] = []  # (t, store, sku, qty)
         self.recs: dict[str, dict] = {}
@@ -136,7 +135,7 @@ class Env:
                 for sku in d["skus"]:
                     self.inv[sid][sku] = 0
                     self.blocked[(sid, sku)] = d["t1"]
-                    names.append(PRODUCT_BY_SKU[sku]["name"])
+                    names.append(W.product_by_sku[sku]["name"])
                     if self.hs:
                         self._transfer(t, sid, sku)
                     elif (sid, sku) not in self.restock_pending:
@@ -173,7 +172,7 @@ class Env:
         """HyperSpeed: move stock from the store that has most of it (van, 15 min)."""
         if (sid, sku) in self.restock_pending:
             return
-        donors = sorted((x["id"] for x in STORES if x["id"] != sid), key=lambda x: -self.inv[x][sku])
+        donors = sorted((x["id"] for x in W.stores if x["id"] != sid), key=lambda x: -self.inv[x][sku])
         if not donors or self.inv[donors[0]][sku] < 8:
             return
         src = donors[0]
@@ -182,14 +181,14 @@ class Env:
         self.restock_pending.add((sid, sku))
         self.push(t + HS_RESTOCK_DELAY_S, "TRANSFER", (sid, sku, units, src))
         self.transfers += 1
-        self.emit(t, "TRANSFER_PLANNED", None, f"{units} × {PRODUCT_BY_SKU[sku]['name']} sent from "
+        self.emit(t, "TRANSFER_PLANNED", None, f"{units} × {W.product_by_sku[sku]['name']} sent from "
                   f"{STORE_NAME[src]} to {STORE_NAME[sid]}; arrives in {HS_RESTOCK_DELAY_S // 60} min.", store=sid)
 
     def on_transfer(self, t: float, data):
         sid, sku, units, src = data
         self.inv[sid][sku] += units
         self.restock_pending.discard((sid, sku))
-        self.emit(t, "RESTOCKED", None, f"{units} × {PRODUCT_BY_SKU[sku]['name']} arrived at {sid} from {src}.", store=sid)
+        self.emit(t, "RESTOCKED", None, f"{units} × {W.product_by_sku[sku]['name']} arrived at {sid} from {src}.", store=sid)
 
     # ------------------------------------------------------------------ utils
     def push(self, t: float, kind: str, data=None):
@@ -250,26 +249,26 @@ class Env:
             "cost": 0.0, "dist_km": 0.0, "stages": {},
         }
         cpos = _pos(o)
-        avail = {s["id"]: {i["sku"]: self.inv[s["id"]][i["sku"]] for i in o["items"]} for s in STORES}
-        nearest = min(STORES, key=lambda s: self.router.km(store_pos(s["id"]), cpos))["id"]
+        avail = {s["id"]: {i["sku"]: self.inv[s["id"]][i["sku"]] for i in o["items"]} for s in W.stores}
+        nearest = min(W.stores, key=lambda s: self.router.km(store_pos(s["id"]), cpos))["id"]
 
         # ---- Stage 1: PLACED
         if self.hs:
             dz = self.zone_demand(o["zone"], t)
             risks = []
-            for s in STORES:
+            for s in W.stores:
                 for i in o["items"]:
                     stock = self.inv[s["id"]][i["sku"]]
                     need30 = self.sku_rate(s["id"], i["sku"], t) * 30
                     if stock < need30 + i["qty"] + 2:
-                        risks.append({"store": s["id"], "sku": i["sku"], "name": PRODUCT_BY_SKU[i["sku"]]["name"],
+                        risks.append({"store": s["id"], "sku": i["sku"], "name": W.product_by_sku[i["sku"]]["name"],
                                       "stock": stock, "forecast30": round(need30, 1)})
             rec["stages"]["PLACED"] = {
                 "items": [{"sku": i["sku"], "name": i["name"], "emoji": i["emoji"], "qty": i["qty"],
                            "stock": {sid: avail[sid][i["sku"]] for sid in avail}} for i in o["items"]],
                 "demand": dz, "risks": risks[:6],
             }
-            txt = (f"Checked {len(o['items'])} items across {len(STORES)} stores; zone {o['zone']} demand "
+            txt = (f"Checked {len(o['items'])} items across {len(W.stores)} stores; zone {o['zone']} demand "
                    f"{dz['trend']} ({dz['last15']} orders in last 15 min, forecast {dz['forecast15']}).")
         else:
             rec["stages"]["PLACED"] = {
@@ -282,12 +281,12 @@ class Env:
 
         # ---- Stage 2: STORE_ASSIGNED
         cands = []
-        for s in STORES:
+        for s in W.stores:
             sid = s["id"]
             sp = store_pos(sid)
             have = sum(1 for i in o["items"] if avail[sid][i["sku"]] >= i["qty"])
             subs = sum(1 for i in o["items"] if avail[sid][i["sku"]] < i["qty"] and self._substitute(sid, i, o) is not None)
-            plan = pick_plan(o["items"], optimise=self.hs)
+            plan = pick_plan(o["items"], optimise=self.hs, store=sid)
             qwait = max(0.0, min(self.pickers[sid]) - t)
             ready = t + qwait + plan["pick_s"] + plan["pack_s"]
             riders_t = self.rider_ready_times(sid, t)
@@ -391,7 +390,7 @@ class Env:
         o["picked_items"] = kept
 
         # ---- Stage 3: PICKING
-        plan = pick_plan(kept, optimise=self.hs)
+        plan = pick_plan(kept, optimise=self.hs, store=sid)
         pk = min(range(len(self.pickers[sid])), key=lambda k: self.pickers[sid][k])
         start = max(t, self.pickers[sid][pk])
         end = start + plan["pick_s"]
@@ -401,9 +400,9 @@ class Env:
         rec["cost"] += (packed - start) / 3600 * PICKER_PER_H
         self.store_jobs[sid].append((packed, oid))
         self.awaiting_rider[sid].add(oid)
-        alt = pick_plan(kept, optimise=not self.hs)
+        alt = pick_plan(kept, optimise=not self.hs, store=sid)
         rec["stages"]["PICKING"] = {
-            "sequence": [PRODUCT_BY_SKU[s]["name"] for s in plan["sequence"]], "skus": plan["sequence"],
+            "sequence": [W.product_by_sku[s]["name"] for s in plan["sequence"]], "skus": plan["sequence"],
             "path": plan["path"], "walkM": plan["walk_m"], "pickS": plan["pick_s"], "packS": plan["pack_s"],
             "start": round(start, 1), "end": round(end, 1), "queueWaitMin": round((start - t) / 60, 1),
             "picker": f"{sid}-P{pk + 1}", "otherMethodWalkM": alt["walk_m"],
@@ -425,10 +424,10 @@ class Env:
         self.push(packed, "PACKED", oid)
 
     def _substitute(self, sid: str, item: dict, o: dict) -> dict | None:
-        """An accepted swap (world.SUBSTITUTES) the store can supply, closest in price; else None."""
-        p0 = PRODUCT_BY_SKU[item["sku"]]
+        """An accepted swap (world.W.substitutes) the store can supply, closest in price; else None."""
+        p0 = W.product_by_sku[item["sku"]]
         basket = {x["sku"] for x in o["items"]}
-        opts = [PRODUCT_BY_SKU[k] for k in SUBSTITUTES.get(item["sku"], [])
+        opts = [W.product_by_sku[k] for k in W.substitutes.get(item["sku"], [])
                 if k not in basket and self.inv[sid][k] >= item["qty"]]
         if not opts:
             return None
@@ -503,12 +502,12 @@ class Env:
                     self.restock_pending.add(key)
                     self.push(t + HS_RESTOCK_DELAY_S, "RESTOCK", key)
                     self.emit(t, "RESTOCK_PLANNED", None,
-                              f"Forecast: {PRODUCT_BY_SKU[i['sku']]['name']} at {sid} needs ~{need30:.0f} units in "
+                              f"Forecast: {W.product_by_sku[i['sku']]['name']} at {sid} needs ~{need30:.0f} units in "
                               f"30 min, {stock} left. Transfer of {units} arrives in 15 min.", store=sid)
             elif stock <= 0:
                 self.restock_pending.add(key)
                 self.push(t + TRAD_RESTOCK_DELAY_S, "RESTOCK", key)
-                self.emit(t, "RESTOCK_PLANNED", None, f"{PRODUCT_BY_SKU[i['sku']]['name']} ran out at {sid}; "
+                self.emit(t, "RESTOCK_PLANNED", None, f"{W.product_by_sku[i['sku']]['name']} ran out at {sid}; "
                           f"replenishment ordered, arrives in 40 min.", store=sid)
 
     # ----------------------------------------------------------------- PACKED
@@ -646,7 +645,7 @@ class Env:
                 "activeMin": round(r["active_s"] / 60, 1), "lat": self._cur_pos(r, t)[0], "lng": self._cur_pos(r, t)[1]}
 
     def _dispatch_trad(self, t: float):
-        for s in STORES:
+        for s in W.stores:
             sid = s["id"]
             q = sorted(self.pending[sid], key=lambda x: self.recs[x]["stage_t"]["PACKED"])
             home = [r for r in self.riders.values() if r["home"] == sid]
@@ -665,13 +664,13 @@ class Env:
     def _dispatch_hs(self, t: float):
         idle = [r for r in self.riders.values() if r["state"] in ("idle", "moving")]
         batches = []
-        for s in STORES:
+        for s in W.stores:
             if self.pending[s["id"]]:
                 batches += [(s["id"], b) for b in self.build_batches(s["id"], t)]
         # Store reserve: a store lends riders to other stores only above its reserve, so quiet
         # stores are never left with nobody to take their next order.
         lendable: set[str] = set()
-        for s_ in STORES:
+        for s_ in W.stores:
             x = s_["id"]
             anchored = sorted((r for r in idle if self._anchor(r) == x), key=lambda r: r["idle_since"])
             # keep a rider for every bag already waiting on this store's counter, plus the reserve
@@ -775,7 +774,7 @@ class Env:
 
     def _reposition(self, t: float, r: dict):
         best, best_v = None, -1e9
-        for s in STORES:
+        for s in W.stores:
             sid = s["id"]
             supply = sum(1 for x in self.riders.values()
                          if (x["state"] == "idle" and x["at_store"] == sid) or (x["state"] == "moving" and x["target"] == sid))
@@ -933,7 +932,7 @@ class Env:
         self.inv[sid][sku] += units
         self.restock_pending.discard(key)
         self.restocks += 1
-        self.emit(t, "RESTOCKED", None, f"{units} × {PRODUCT_BY_SKU[sku]['name']} arrived at {sid}.", store=sid)
+        self.emit(t, "RESTOCKED", None, f"{units} × {W.product_by_sku[sku]['name']} arrived at {sid}.", store=sid)
 
     # ------------------------------------------------------------------- run
     def run(self) -> dict:
@@ -985,11 +984,17 @@ class Env:
         }
 
 
-STORE_NAME = {s["id"]: s["name"] for s in STORES}
+class _StoreNames:
+    """STORE_NAME[sid]: the store's name in the world in use."""
+    def __getitem__(self, sid: str) -> str:
+        return W.store_by_id[sid]["name"]
+
+
+STORE_NAME = _StoreNames()
 
 
 def scenario_points(scen: Scenario) -> list:
-    pts = [(s["lat"], s["lng"]) for s in STORES]
+    pts = [(s["lat"], s["lng"]) for s in W.stores]
     pts += [(o["lat"], o["lng"]) for o in scen.orders]
     pts += [(r["lat"], r["lng"]) for r in scen.riders]
     return pts

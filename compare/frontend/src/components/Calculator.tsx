@@ -1,6 +1,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { AlertTriangle, Clock, IndianRupee, PackageX, Store, Target, Timer, TrendingUp } from "lucide-react";
 import { CountUp, Tilt } from "../lib/motion";
+import { STORE_TIERS, storeFee } from "../lib/pricing";
 
 /**
  * Traditional vs HyperSpeed calculator. Every per-order figure is measured in this simulator
@@ -23,8 +24,6 @@ const PRESETS = [
   { label: "City player", stores: 40, orders: 40000 },
   { label: "National", stores: 600, orders: 1000000 },
 ];
-/** Proposed price (see /bill), not a measured number. */
-const FEE_PER_STORE_MONTH = 15000;
 /** In the simulator: 100 orders an hour across 3 stores, about 33 per store per hour. */
 const SIM_PER_STORE_HOUR = 33;
 
@@ -57,7 +56,7 @@ export default function Calculator() {
       onTime: x.onTime,
     });
     const t = side(sc.t), h = side(sc.h);
-    const fee = stores * FEE_PER_STORE_MONTH * (period.days / 30);
+    const fee = storeFee(stores).total * (period.days / 30);   // proposed per-store price, see /bill
     const saved = t.cost - h.cost;
     return { o, t, h, fee, saved, net: saved - fee, roi: fee > 0 ? saved / fee : 0 };
   }, [orders, stores, sc, period]);
@@ -141,7 +140,7 @@ export default function Calculator() {
 
           <p className="mt-5 text-xs leading-relaxed text-fg/55">
             Per-order figures are averages from our simulation (real Bengaluru roads, synthetic orders, 40 riders, 5 runs); the calculator scales them to your volume.
-            Real results depend on your city, fleet and hours. The fee is the proposed ₹{FEE_PER_STORE_MONTH.toLocaleString("en-IN")} per store per month. The free 30-day pilot measures your real numbers.
+            Real results depend on your city, fleet and hours. The fee is the proposed per-store plan (₹{STORE_TIERS[0].price.toLocaleString("en-IN")} a store a month, less from store 11); /bill also offers paying from savings. The free 30-day pilot measures your real numbers.
           </p>
         </div>
       </div>

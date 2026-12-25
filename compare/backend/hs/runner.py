@@ -9,8 +9,7 @@ from .engine import HYPERSPEED, TRADITIONAL, rain_windows, scenario_points, simu
 from .routing import RAIN_MAX_KMH, RAIN_OSRM_URL, TRAFFIC_FACTOR, Router, _route_shape, attach_shapes, osrm_available
 from .metrics import compare, kpis, timeline
 from .scenario import ScenarioConfig, build_scenario
-from .world import (AISLE_GAP, AISLE_LEN, BBOX, HANDOFF_S, PACK_STATION, PICKUP_S, PRODUCTS, ROAD_FACTOR, SLA_MIN,
-                    SPEED_KMH, STORES)
+from .world import BBOX, HANDOFF_S, PICKUP_S, ROAD_FACTOR, SLA_MIN, SPEED_KMH, W
 
 POLICY_VERSION = "compare-1"
 
@@ -25,8 +24,8 @@ def run(cfg: ScenarioConfig) -> dict:
     route_s = time.perf_counter() - t_route
     out = {"runId": "run-" + uuid.uuid4().hex[:10], "createdAt": time.time(), "policyVersion": POLICY_VERSION,
            "config": cfg.to_dict(), "judgeOrderId": scen.judge_order_id,
-           "world": {"stores": scen.stores, "bbox": BBOX, "riders": scen.riders, "products": PRODUCTS,
-                     "layout": {"aisles": 6, "aisleGap": AISLE_GAP, "aisleLen": AISLE_LEN, "pack": PACK_STATION}},
+           "world": {"stores": scen.stores, "bbox": BBOX, "riders": scen.riders, "products": W.products,
+                     "layout": _layout_json(W.layout_for())},
            "assumptions": {"roadFactor": ROAD_FACTOR, "speedKmh": SPEED_KMH, "pickupS": PICKUP_S,
                            "handoffS": HANDOFF_S, "slaMin": SLA_MIN, "etaModel": eta_model.model_info(),
                            "routing": router.mode,
@@ -47,6 +46,10 @@ def run(cfg: ScenarioConfig) -> dict:
     out["judgeRoutes"] = judge_routes(scen, router.mode)
     out["comparison"] = compare(out["policies"][TRADITIONAL]["kpis"], out["policies"][HYPERSPEED]["kpis"])
     return out
+
+
+def _layout_json(L) -> dict:
+    return {"aisles": L.aisles, "aisleGap": L.aisle_gap, "aisleLen": L.length, "pack": L.pack}
 
 
 def judge_routes(scen, mode: str) -> dict:

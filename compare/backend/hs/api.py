@@ -6,7 +6,7 @@ import io
 
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException, WebSocket
+from fastapi import FastAPI, Header, HTTPException, WebSocket
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
@@ -17,7 +17,8 @@ from .runner import run
 from . import forecast, stock
 from .routing import RAIN_OSRM_URL, osrm_available, snap
 from .scenario import DEMAND_PATTERNS, DISRUPTION_DEFAULTS, DISRUPTION_TYPES, DISTRIBUTIONS, HOTSPOTS, SERVICE_RADIUS_KM, ScenarioConfig
-from .world import BBOX, CATEGORIES, PRODUCTS, SLA_MIN, STORES, haversine_km, initial_inventory
+from .world import BBOX, CATEGORIES, PRODUCTS, SLA_MIN, STORES, W, haversine_km, initial_inventory, using
+from . import workspace_api
 
 MIN_BACKGROUND = 60     # other customers ordering around the judge's order
 DEFAULT_LOCAL_RUSH = 0.5  # half of them in the judge's neighbourhood (see README: "Your single order")
@@ -32,6 +33,7 @@ app = FastAPI(title="HyperSpeed Compare", lifespan=lifespan, docs_url="/api/docs
 from fastapi.middleware.gzip import GZipMiddleware
 app.add_middleware(GZipMiddleware, minimum_size=2000)
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+app.include_router(workspace_api.router)
 
 
 class Item(BaseModel):
@@ -327,33 +329,50 @@ def _hhmm(t: float) -> str:
 
 
 @app.post("/api/v1/decide", tags=["integration"])
-def decide(req: DecideRequest):
+def decide(req: DecideRequest, authorization: str | None = Header(None), x_workspace_key: str | None = Header(None)):
     """Send one order; get back every HyperSpeed decision for it (store, picking, batch, rider, route, ETA),
     computed by the same engine as the rest of the app, plus Traditional's outcome for comparison.
-    The order is simulated on the scenario's city state (stock, riders, and other orders if city='rush')."""
+    The order is simulated on the scenario's city state (stock, riders, and other orders if city='rush').
+
+    With a workspace key (`Authorization: Bearer hsk_...`, from /setup) it runs on that company's own
+    stores, store layouts, catalogue and riders; without one, on the demo city."""
+    key = workspace_api.key_of(authorization, x_workspace_key)
+    if key:
+        world, _ = workspace_api.world_for_key(key)
+        with using(world):
+            return _decide(req, world)
+    return _decide(req, None)
+
+
+def _decide(req: DecideRequest, world):
     import time
-    skus = {p["sku"] for p in PRODUCTS}
+    skus = {p["sku"] for p in W.products}
     bad = [i.sku for i in req.items if i.sku not in skus]
     if bad:
         raise HTTPException(422, f"unknown sku: {', '.join(bad)}")
     if req.city not in ("quiet", "rush"):
         raise HTTPException(422, "city must be 'quiet' or 'rush'")
     co = {"items": [i.model_dump() for i in req.items], "lat": req.lat, "lng": req.lng}
-    if min(haversine_km((co["lat"], co["lng"]), (s["lat"], s["lng"])) for s in STORES) > SERVICE_RADIUS_KM:
-        raise HTTPException(422, "delivery location is outside the service area")
+    if min(haversine_km((co["lat"], co["lng"]), (s["lat"], s["lng"])) for s in W.stores) > SERVICE_RADIUS_KM:
+        raise HTTPException(422, f"delivery location is more than {SERVICE_RADIUS_KM} km from every store")
     snapped = snap(co["lat"], co["lng"])
     if snapped:
         co["lat"], co["lng"] = snapped
     rush = req.city == "rush"
-    cfg = ScenarioConfig(seed=req.seed, order_count=MIN_BACKGROUND if rush else 0, window_min=60, riders=40,
-                         demand="peak", distribution="clustered", customer_order=co, disruptions=[],
+    if world is None:
+        fleet = {"riders": 40, "distribution": "clustered"}
+    else:   # the company's own riders at each store; its customers spread over its service area
+        by_store = {s["id"]: s["riders"] for s in W.stores if s["riders"] > 0}
+        fleet = {"riders": sum(by_store.values()), "riders_by_store": by_store, "distribution": "balanced"}
+    cfg = ScenarioConfig(seed=req.seed, order_count=MIN_BACKGROUND if rush else 0, window_min=60, **fleet,
+                         demand="peak", customer_order=co, disruptions=[],
                          local_rush=DEFAULT_LOCAL_RUSH if rush else 0.0)
     t0 = time.perf_counter()
     r = run(cfg)
     ms = round((time.perf_counter() - t0) * 1000)
     oid = r["judgeOrderId"]
     o = next(x for x in r["orders"] if x["id"] == oid)
-    names = {s["id"]: s["name"] for s in STORES}
+    names = {s["id"]: s["name"] for s in W.stores}
     h, tr = r["policies"]["HYPERSPEED"]["orders"][oid], r["policies"]["TRADITIONAL"]["orders"][oid]
     st = h["stages"]
     sa, pk, pa, ra, od = (st.get(k, {}) for k in ("STORE_ASSIGNED", "PICKING", "PACKED", "RIDER_ASSIGNED", "OUT_FOR_DELIVERY"))
@@ -368,8 +387,10 @@ def decide(req: DecideRequest):
             "store": {"id": sa.get("chosen"), "name": names.get(sa.get("chosen")), "nearest": sa.get("nearest"),
                       "reason": sa.get("reason"), "missing": sa.get("missing", []), "substitutions": sa.get("substitutions", []),
                       "candidates": sa.get("candidates", [])},
-            "picking": {"sequence": pk.get("sequence"), "walkM": pk.get("walkM"), "listOrderWalkM": pk.get("otherMethodWalkM"),
-                        "picker": pk.get("picker"), "queueWaitMin": pk.get("queueWaitMin")},
+            "picking": {"sequence": pk.get("sequence"), "skus": pk.get("skus"), "walkM": pk.get("walkM"),
+                        "listOrderWalkM": pk.get("otherMethodWalkM"), "picker": pk.get("picker"),
+                        "queueWaitMin": pk.get("queueWaitMin"), "storeFormat": W.layout_for(sa.get("chosen")).name,
+                        "path": pk.get("path")},
             "batch": {"id": pa.get("batchId"), "orders": [rename(b["orderId"]) for b in pa.get("batch", [])]},
             "rider": {"id": ra.get("chosen"), "reachMin": ra.get("reachMin"), "crossStore": ra.get("crossStore"), "reason": ra.get("reason")},
             "route": {"km": od.get("routeKm"), "stops": [rename(s["orderId"]) for s in od.get("stops", [])]},
@@ -381,4 +402,5 @@ def decide(req: DecideRequest):
         "events": [{"at": _hhmm(e["t"]), "type": e["type"], "text": e["text"].replace(oid, mine)}
                    for e in r["policies"]["HYPERSPEED"]["events"] if e.get("orderId") == oid],
         "engineMs": ms,
+        "workspace": {"id": world.id, "name": world.name} if world else None,
     }

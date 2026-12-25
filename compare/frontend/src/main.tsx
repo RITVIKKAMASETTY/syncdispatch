@@ -8,7 +8,7 @@ import { PresenterKeys } from "./lib/presenter";
 
 const TITLES: [RegExp, string][] = [
   [/^\/$/, "HyperSpeed · two delivery systems, one order"], [/^\/shop\/checkout/, "Checkout · HyperSpeed"], [/^\/shop/, "Shop · HyperSpeed"],
-  [/^\/track\//, "Your order · HyperSpeed"], [/^\/ops\/.+/, "Dashboard · HyperSpeed"], [/^\/ops/, "Runs · HyperSpeed"], [/^\/plan\/stock/, "Stock for tomorrow · HyperSpeed"], [/^\/plan/, "Plan tomorrow · HyperSpeed"], [/^\/learn/, "ETA learning · HyperSpeed"], [/^\/bill/, "Pricing for companies · HyperSpeed"], [/^\/results\//, "Results · HyperSpeed"], [/^\/m\//, "Your order, live · HyperSpeed"], [/^\/integrate/, "Integrate · HyperSpeed"],
+  [/^\/track\//, "Your order · HyperSpeed"], [/^\/ops\/.+/, "Dashboard · HyperSpeed"], [/^\/ops/, "Runs · HyperSpeed"], [/^\/plan\/stock/, "Stock for tomorrow · HyperSpeed"], [/^\/plan/, "Plan tomorrow · HyperSpeed"], [/^\/learn/, "ETA learning · HyperSpeed"], [/^\/bill/, "Pricing for companies · HyperSpeed"], [/^\/results\//, "Results · HyperSpeed"], [/^\/m\//, "Your order, live · HyperSpeed"], [/^\/integrate/, "Integrate · HyperSpeed"], [/^\/setup/, "Set up your stores · HyperSpeed"],
 ];
 
 // Each page loads its own code on first visit (maps and charts are only fetched where used).
@@ -49,6 +49,7 @@ const router = createBrowserRouter([{
     { path: "/results/:runId", lazy: page(() => import("./pages/Results")) },
     { path: "/m/:runId", lazy: page(() => import("./pages/Phone")) },
     { path: "/integrate", lazy: page(() => import("./pages/Integrate")) },
+    { path: "/setup", lazy: page(() => import("./pages/Setup")) },
   ],
 }]);
 

@@ -80,7 +80,7 @@ No single step explains the gain. Restocking and cross-store riders matter most;
 
 ## Using it in an existing business
 
-HyperSpeed is meant to sit beside a company's current system. **This connection is planned, not built:** today's API only runs simulations.
+HyperSpeed is meant to sit beside a company's current system. A company sets itself up at `/setup` and gets an API key; from then on `POST /api/v1/decide` decides each order on that company's own stores, catalogue and shelf layout. **Live stock, rider GPS and webhooks are planned, not built:** stock is still simulated, and riders and pickers are the numbers entered per store.
 
 ```mermaid
 flowchart LR
@@ -91,8 +91,20 @@ flowchart LR
 
 - **What stays:** the company's app, payments, inventory and rider app.
 - **Who it is for:** grocery chains, supermarkets and pharmacies without their own optimisation team.
-- **How it would roll out:** suggestions only, then one live store, then the rest.
-- **Proposed price:** free 30-day pilot, then ₹15,000 per store per month. See `/bill`. No customer has tested this price.
+- **How it would roll out:** a 30-day pilot on up to 3 stores: week 1 shadow (HyperSpeed decides, the company's rules still run), week 2 advisory (staff see the suggestions), weeks 3–4 autopilot (picking walk and ETA first, then store choice and riders). Then the other stores, about 5 a week. `/setup` prints this plan with dates.
+- **Proposed price** (`/bill`): the pilot is free. After it, either per store per month (₹15,000 each for stores 1–10, ₹12,500 for 11–50, ₹10,000 from 51 on) or 25% of the measured saving, plus 18% GST. The saving per order comes from the simulator: about ₹16 at rush hour, ₹13 at a normal hour, nothing when quiet. No customer has tested these prices.
+
+### Setting up a company (`/setup`)
+
+Five steps, saved as you go:
+
+1. **Stores:** click the map or paste a spreadsheet; pickers, riders and store format for each. Stores outside the road-data area are flagged.
+2. **Catalogue:** the demo catalogue, or a CSV of SKU, name, category, price and popularity.
+3. **Store layout:** aisles, bays, spacing and the packing desk per store format. Popular items go nearest packing automatically, or import a planogram. A floor plan shows the HyperSpeed walk next to the list-order walk for a sample basket.
+4. **Connect:** the API key, a test order on the company's own stores, and curl, Node and Python versions of the same call.
+5. **Go-live plan:** a readiness checklist, pilot stores, dates and the price after the pilot.
+
+The key is kept in the browser; the server stores only its SHA-256 hash. `node frontend/e2e/setup_flow.mjs` runs the whole flow in a browser.
 
 ## Run
 
@@ -152,7 +164,8 @@ Run the measurement scripts at most 2–3 at a time: one local OSRM serves them 
 | `/plan` | **Plan tomorrow**: orders per store and hour with a likely range, forecast accuracy, riders and pickers per hour, and a simulator check of the busiest hour |
 | `/learn` | **ETA learning**: 7 simulated weeks where the city changes and the ETA model is retrained weekly from deliveries, with versions, a drift alarm and error by day |
 | `/plan/stock` | **Stock for tomorrow**: units of each item per store for 7–10 pm in the same shelf space, what each neighbourhood buys more of, items to move between stores, and a simulator check |
-| `/bill` | Pricing for companies: plans, monthly bill estimate, sample invoice and how it fits an existing system (proposed prices) |
+| `/bill` | Pricing for companies: four plans, a calculator that picks the cheaper plan for a company's volume, and a sample invoice (proposed prices) |
+| `/setup` | Company setup: stores, catalogue, store layout, API key with a test order, and a dated go-live plan |
 | `/ops` | Past runs (SQLite) |
 
 **Sync screens:** this button on any playback bar puts every screen open on that run on one shared clock. For example, the judge's tracking page and a projected dashboard stay in step. It runs over a WebSocket at `/api/ws/runs/{id}`, with session state and pub/sub in Redis.
@@ -413,6 +426,7 @@ Limits: in rain, on-time stays low for both systems, because better dispatch can
 | `backend/hs/forecast.py`, `stock.py` | Tomorrow's orders, staff and stock |
 | `backend/hs/train_eta.py`, `eta_learning.py` | Training the ETA model, and retraining it from deliveries |
 | `backend/hs/api.py`, `live.py` | REST API and screen sync |
+| `backend/hs/workspace.py`, `workspace_api.py` | Company setups: checks, automatic shelf placement, API keys, `/api/v1/workspaces` |
 | `frontend/src/pages/` | One file per screen |
 | `scripts/` | Scripts that reproduce the tables in this file |
 
@@ -423,4 +437,5 @@ Limits: in rain, on-time stays low for both systems, because better dispatch can
 - **Cost:** riders ₹110/h and pickers ₹90/h for the whole run, plus ₹3.5/km.
 - **On-time:** the denominator is all orders, so cancellations count as not on time.
 - **Disruptions** are modelled simply: fixed slowdowns, a fixed set of riders offline, a supplier delay. They do not model real weather or labour data.
+- **Company setups** must sit inside the same road-data area. The decision for one order is simulated on the company's stores, either inside a busy hour or on its own, so its stock and other orders are synthetic.
 - Simulated gains do not by themselves prove real-world performance.

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router";
 import { ArrowDown, ArrowRight, BookOpen, Bike, Boxes, Check, Copy, Eye, Loader2, MonitorSmartphone, Play, ShieldCheck, ShoppingCart, Store, Zap } from "lucide-react";
 import { api } from "../api";
 import DarkNav from "../components/DarkNav";
@@ -33,6 +34,10 @@ export default function Integrate() {
             No new app for customers, pickers or riders. HyperSpeed sits behind your order system as one API: an order goes in,
             five decisions come back, and your existing store and rider apps carry them out.
           </p>
+          <div className="hero-in mt-8 flex flex-wrap justify-center gap-3" style={{ "--d": "240ms" } as React.CSSProperties}>
+            <Link to="/setup" className="btn-black">Set up your stores <ArrowRight size={16} /></Link>
+            <a href="#try-it" className="btn-soft">Try the API</a>
+          </div>
         </section>
 
         <Architecture />
@@ -100,9 +105,9 @@ function Architecture() {
 
 function Rollout() {
   const steps = [
-    { icon: <Eye size={18} />, n: "1", t: "Shadow", w: "Weeks 1–2", d: "We get a read-only copy of orders, stock and rider positions. HyperSpeed decides in parallel and nothing changes in your operation. You get a side-by-side report.", tint: "linear-gradient(160deg,#e3efff,#f6f9ff 70%)" },
-    { icon: <ShieldCheck size={18} />, n: "2", t: "Advisory", w: "Weeks 3–4", d: "Decisions show up as suggestions in your dispatcher and store screens. People accept or override, and every override is logged for review.", tint: "linear-gradient(160deg,#ece9ff,#f8f7ff 70%)" },
-    { icon: <Play size={18} />, n: "3", t: "Autopilot", w: "Per store, when ready", d: "Decisions go straight to the rider and picker apps. Each store can switch back to its old rules with one setting.", tint: "linear-gradient(160deg,#e2f6ec,#f6fbf8 70%)" },
+    { icon: <Eye size={18} />, n: "1", t: "Shadow", w: "Week 1", d: "We get a read-only copy of orders, stock and rider positions. HyperSpeed decides in parallel and nothing changes in your operation. You get a side-by-side report.", tint: "linear-gradient(160deg,#e3efff,#f6f9ff 70%)" },
+    { icon: <ShieldCheck size={18} />, n: "2", t: "Advisory", w: "Week 2", d: "Decisions show up as suggestions in your dispatcher and store screens. People accept or override, and every override is logged for review.", tint: "linear-gradient(160deg,#ece9ff,#f8f7ff 70%)" },
+    { icon: <Play size={18} />, n: "3", t: "Autopilot", w: "Weeks 3–4, then store by store", d: "Decisions go straight to the rider and picker apps: the picking walk and ETA first, then store choice and riders. Each store can switch back to its old rules with one setting.", tint: "linear-gradient(160deg,#e2f6ec,#f6fbf8 70%)" },
   ];
   return (
     <section className="mt-24">
@@ -121,6 +126,9 @@ function Rollout() {
           </Reveal>
         ))}
       </div>
+      <p className="mt-6 text-center text-sm text-fg/60">
+        The setup gives you this plan with dates, for the stores you pick. <Link to="/setup?step=plan" className="font-medium text-hs hover:underline">Make your plan</Link>
+      </p>
     </section>
   );
 }
@@ -184,7 +192,7 @@ function Console() {
   const out = res?.outcome;
 
   return (
-    <section className="mt-24">
+    <section id="try-it" className="mt-24 scroll-mt-header">
       <Reveal>
         <h2 className="text-center text-[clamp(26px,3.6vw,40px)] font-semibold tracking-[-0.04em]">Try the API.<br /><span className="text-fg/30">Real engine, real decisions.</span></h2>
         <p className="mx-auto mt-3 max-w-2xl text-center text-sm text-fg/55">Each request runs the same simulator as the rest of the app on Bengaluru's roads: your order, plus 60 others in the same hour if the city is busy. Nothing here is canned.</p>

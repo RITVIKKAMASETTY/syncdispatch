@@ -17,7 +17,7 @@ from hs.scenario import ScenarioConfig, build_scenario
 kinds = [k for k in (sys.argv[1].split(",") if len(sys.argv) > 1 else []) if k]
 rng = random.Random(7)
 gaps = []
-for la, lo in rng.sample(S._SERVICE_POINTS, 30):
+for la, lo in rng.sample(S.service_points(), 30):
     sc = build_scenario(ScenarioConfig(
         seed=rng.randrange(1_000_000), order_count=100, riders=40, local_rush=0.5,
         disruptions=[{"type": k} for k in kinds],

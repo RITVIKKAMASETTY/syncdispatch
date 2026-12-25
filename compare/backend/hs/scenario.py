@@ -7,7 +7,7 @@ import random
 from pathlib import Path
 from dataclasses import dataclass, field
 
-from .world import BBOX, haversine_km, PRODUCTS, PRODUCT_BY_SKU, SLA_MIN, STORES, initial_inventory, initial_riders, zone_of
+from .world import BBOX, SLA_MIN, W, haversine_km, initial_inventory, initial_riders, zone_of
 
 DEMAND_PATTERNS = ("normal", "peak", "surge")
 DISTRIBUTIONS = ("balanced", "clustered")
@@ -36,12 +36,13 @@ TASTES = {
 def basket_weights(store_id: str | None) -> list[float]:
     """Item weights for a basket: popularity, times the local taste of the customer's nearest store."""
     if store_id is None:
-        return [p["popularity"] for p in PRODUCTS]
-    return [p["popularity"] * TASTES[store_id][p["category"]] for p in PRODUCTS]
+        return [p["popularity"] for p in W.products]
+    taste = TASTES.get(store_id, {})   # the demo neighbourhoods; other stores buy like the city
+    return [p["popularity"] * taste.get(p["category"], 1.0) for p in W.products]
 
 
 def nearest_store(lat: float, lng: float) -> str:
-    return min(STORES, key=lambda st: haversine_km((lat, lng), (st["lat"], st["lng"])))["id"]
+    return min(W.stores, key=lambda st: haversine_km((lat, lng), (st["lat"], st["lng"])))["id"]
 
 
 HOTSPOTS = [((12.9750, 77.6080), 0.9), ((12.9640, 77.6250), 0.8), ((12.9450, 77.5950), 1.2)]
@@ -64,7 +65,7 @@ class ScenarioConfig:
     local_rush: float = 0.0              # share of other orders placed around the customer's pin
     disruptions: list = field(default_factory=list)   # [{"type": "rain" | "riders" | "stockout", ...overrides}]
     riders_by_store: dict | None = None  # {"S1": 5, ...}: riders based at each store; total must equal riders
-    pickers_by_store: dict | None = None # {"S1": 3, ...}: pickers on shift at each store (default: world.STORES)
+    pickers_by_store: dict | None = None # {"S1": 3, ...}: pickers on shift at each store (default: each store's own)
     local_tastes: bool = False           # baskets follow TASTES of the customer's nearest store
     inventory: dict | None = None        # {"S1": {"FV01": 20, ...}, ...}: starting stock (default: initial_inventory)
     # the real world drifting away from what the system knows (used by the ETA learning demo):
@@ -84,7 +85,7 @@ class Scenario:
     riders: list[dict]
     judge_order_id: str | None = None
     disruptions: list[dict] = field(default_factory=list)   # resolved: seconds, rider ids, skus, text
-    stores: list[dict] = field(default_factory=lambda: [dict(s) for s in STORES])
+    stores: list[dict] = field(default_factory=lambda: [dict(s) for s in W.stores])
 
 
 def _arrival(rng: random.Random, pattern: str, window_s: float) -> float:
@@ -99,37 +100,44 @@ def _arrival(rng: random.Random, pattern: str, window_s: float) -> float:
     return rng.uniform(0, window_s)
 
 
-def _candidates() -> list[tuple[float, float]]:
-    return [tuple(p) for p in _POINTS
-            if min(haversine_km(p, (st["lat"], st["lng"])) for st in STORES) <= SERVICE_RADIUS_KM]
+def service_points() -> list[tuple[float, float]]:
+    """Road points within 3.5 km of a store of the world in use (computed once per world)."""
+    cache = W.world.cache
+    if "points" not in cache:
+        cache["points"] = [tuple(p) for p in _POINTS
+                           if min(haversine_km(p, (st["lat"], st["lng"])) for st in W.stores) <= SERVICE_RADIUS_KM]
+    return cache["points"]
 
 
-_SERVICE_POINTS = _candidates()
-_CLUSTER_W = [[math.exp(-haversine_km(p, c) / r) for p in _SERVICE_POINTS] for c, r in HOTSPOTS]
+def _cluster_w() -> list[list[float]]:
+    cache = W.world.cache
+    if "cluster_w" not in cache:
+        cache["cluster_w"] = [[math.exp(-haversine_km(p, c) / r) for p in service_points()] for c, r in HOTSPOTS]
+    return cache["cluster_w"]
 
 
 def _location(rng: random.Random, distribution: str) -> tuple[float, float]:
     """A real road point inside the service area (within 3.5 km of a store)."""
     if distribution == "clustered" and rng.random() < 0.8:
         k = rng.choices(range(len(HOTSPOTS)), HOTSPOT_WEIGHTS)[0]
-        return rng.choices(_SERVICE_POINTS, _CLUSTER_W[k])[0]
-    return rng.choice(_SERVICE_POINTS)
+        return rng.choices(service_points(), _cluster_w()[k])[0]
+    return rng.choice(service_points())
 
 
 def _basket(rng: random.Random, weights: list[float] | None = None) -> list[dict]:
     n = rng.choices([1, 2, 3, 4, 5, 6], [8, 22, 28, 22, 13, 7])[0]
     skus: list[str] = []
-    weights = weights or [p["popularity"] for p in PRODUCTS]
+    weights = weights or [p["popularity"] for p in W.products]
     while len(skus) < n:
-        s = rng.choices(PRODUCTS, weights)[0]["sku"]
+        s = rng.choices(W.products, weights)[0]["sku"]
         if s not in skus:
             skus.append(s)
     return [{"sku": s, "qty": rng.choices([1, 2, 3], [70, 25, 5])[0]} for s in skus]
 
 
 def _make_order(oid: str, t: float, lat: float, lng: float, items: list[dict], judge: bool) -> dict:
-    full = [{"sku": i["sku"], "name": PRODUCT_BY_SKU[i["sku"]]["name"], "emoji": PRODUCT_BY_SKU[i["sku"]]["emoji"],
-             "qty": int(i["qty"]), "price": PRODUCT_BY_SKU[i["sku"]]["price"]} for i in items]
+    full = [{"sku": i["sku"], "name": W.product_by_sku[i["sku"]]["name"], "emoji": W.product_by_sku[i["sku"]]["emoji"],
+             "qty": int(i["qty"]), "price": W.product_by_sku[i["sku"]]["price"]} for i in items]
     return {"id": oid, "judge": judge, "created_t": round(t, 1), "promised_t": round(t + SLA_MIN * 60, 1),
             "lat": round(lat, 6), "lng": round(lng, 6), "zone": zone_of(lat, lng), "items": full}
 
@@ -145,13 +153,13 @@ def build_scenario(cfg: ScenarioConfig) -> Scenario:
         # A rush in the customer's own neighbourhood: the realistic case where their nearest
         # store and its riders are swamped (office hours ending, rain, a match on TV).
         pin = (float(cfg.customer_order["lat"]), float(cfg.customer_order["lng"]))
-        rush_w = [math.exp(-haversine_km(p, pin) / LOCAL_RUSH_KM) for p in _SERVICE_POINTS]
+        rush_w = [math.exp(-haversine_km(p, pin) / LOCAL_RUSH_KM) for p in service_points()]
     def place():
         if rush_w and rng.random() < cfg.local_rush:
-            return rng.choices(_SERVICE_POINTS, rush_w)[0]
+            return rng.choices(service_points(), rush_w)[0]
         return _location(rng, cfg.distribution)
 
-    taste = {st["id"]: basket_weights(st["id"]) for st in STORES} if cfg.local_tastes else None
+    taste = {st["id"]: basket_weights(st["id"]) for st in W.stores} if cfg.local_tastes else None
 
     def basket(lat, lng):
         return _basket(rng, taste[nearest_store(lat, lng)] if taste else None)
@@ -175,7 +183,7 @@ def build_scenario(cfg: ScenarioConfig) -> Scenario:
     judge_id = None
     if cfg.customer_order:
         co = cfg.customer_order
-        items = [i for i in co["items"] if i["sku"] in PRODUCT_BY_SKU and int(i["qty"]) > 0]
+        items = [i for i in co["items"] if i["sku"] in W.product_by_sku and int(i["qty"]) > 0]
         if not items:
             raise ValueError("customer order has no valid items")
         # The judge's order arrives in the evening rush (60 % into the window), when
@@ -190,11 +198,11 @@ def build_scenario(cfg: ScenarioConfig) -> Scenario:
             raise ValueError("inventory must give every product at every store")
         inv = {s: {k: max(0, int(v)) for k, v in cfg.inventory[s].items()} for s in inv}
     if cfg.riders_by_store is not None:
-        if set(cfg.riders_by_store) - {s["id"] for s in STORES} or sum(cfg.riders_by_store.values()) != cfg.riders:
+        if set(cfg.riders_by_store) - {s["id"] for s in W.stores} or sum(cfg.riders_by_store.values()) != cfg.riders:
             raise ValueError("riders_by_store must use known stores and add up to riders")
     riders = initial_riders(cfg.riders, cfg.seed, cfg.riders_by_store)
     judge = next((o for o in out if o["judge"]), None)
-    stores = [dict(s) for s in STORES]
+    stores = [dict(s) for s in W.stores]
     for s in stores:
         if cfg.pickers_by_store and s["id"] in cfg.pickers_by_store:
             s["pickers"] = max(1, int(cfg.pickers_by_store[s["id"]]))
@@ -217,9 +225,10 @@ def _disruption_specs(cfg: ScenarioConfig) -> list[dict]:
 
 def _resolve(specs: list[dict], judge: dict | None, riders: list[dict], inv: dict) -> list[dict]:
     """Turn disruption requests into concrete, seeded facts shared by both systems."""
-    name = {st["id"]: st["name"] for st in STORES}
+    name = {st["id"]: st["name"] for st in W.stores}
     # store-level shocks hit the customer's own nearest store (else the busiest one, Ulsoor)
-    target = min(STORES, key=lambda st: haversine_km((judge["lat"], judge["lng"]), (st["lat"], st["lng"])))["id"] if judge else "S2"
+    target = min(W.stores, key=lambda st: haversine_km((judge["lat"], judge["lng"]), (st["lat"], st["lng"])))["id"] if judge \
+        else ("S2" if "S2" in W.store_by_id else W.stores[0]["id"])
     out = []
     for d in specs:
         t0, t1 = d["start_min"] * 60, d["end_min"] * 60
@@ -235,10 +244,10 @@ def _resolve(specs: list[dict], judge: dict | None, riders: list[dict], inv: dic
                         "detail": f"{k} of {len(home)} riders based at {name[sid]} log off (bike trouble, rain gear)."})
         else:
             sid = d.get("store") or target
-            top = [p["sku"] for p in sorted(PRODUCTS, key=lambda p: -p["popularity"])[:int(d["top_n"])]]
+            top = [p["sku"] for p in sorted(W.products, key=lambda p: -p["popularity"])[:int(d["top_n"])]]
             mine = [i["sku"] for i in judge["items"]] if judge else []
             skus = d.get("skus") or list(dict.fromkeys(top + mine))
             out.append({**base, "label": "Stock-out", "store": sid, "skus": skus,
                         "detail": f"Supplier truck late at {name[sid]}: "
-                                  + ", ".join(PRODUCT_BY_SKU[k]["name"] for k in skus) + " run out until it arrives."})
+                                  + ", ".join(W.product_by_sku[k]["name"] for k in skus) + " run out until it arrives."})
     return out

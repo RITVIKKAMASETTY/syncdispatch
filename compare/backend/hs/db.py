@@ -27,6 +27,10 @@ CREATE TABLE IF NOT EXISTS events (
   t REAL NOT NULL, order_id TEXT, type TEXT NOT NULL, text TEXT NOT NULL, PRIMARY KEY (run_id, policy, seq)
 );
 CREATE INDEX IF NOT EXISTS events_order ON events(run_id, order_id);
+CREATE TABLE IF NOT EXISTS workspaces (
+  id TEXT PRIMARY KEY, created_at REAL NOT NULL, updated_at REAL NOT NULL, name TEXT NOT NULL,
+  key_hash TEXT NOT NULL, config TEXT NOT NULL
+);
 """
 PG_SCHEMA = SCHEMA.replace("BLOB", "BYTEA").replace("REAL", "DOUBLE PRECISION") + \
     "CREATE INDEX IF NOT EXISTS runs_created ON runs(created_at DESC);"
@@ -124,3 +128,41 @@ def list_runs(limit: int = 30) -> list[dict]:
         with connect() as con:
             rows = con.execute("SELECT summary FROM runs ORDER BY created_at DESC LIMIT ?", (limit,)).fetchall()
     return [json.loads(r[0]) for r in rows]
+
+
+# ---------------------------------------------------------------- company setups (hs/workspace.py)
+
+def save_workspace(ws_id: str, name: str, key_hash: str, config: dict) -> float:
+    """Insert or update a setup; the key hash is only written on insert. Returns the new version time."""
+    import time
+    now = time.time()
+    row = (ws_id, now, now, name, key_hash, json.dumps(config))
+    sql = ("INSERT INTO workspaces (id, created_at, updated_at, name, key_hash, config) VALUES ({p},{p},{p},{p},{p},{p}) "
+           "ON CONFLICT (id) DO UPDATE SET updated_at = excluded.updated_at, name = excluded.name, config = excluded.config")
+    if _pg:
+        _pg.run(lambda con: con.execute(sql.format(p="%s"), row))
+    else:
+        with connect() as con:
+            con.execute(sql.format(p="?"), row)
+    return now
+
+
+def set_workspace_key(ws_id: str, key_hash: str) -> None:
+    if _pg:
+        _pg.run(lambda con: con.execute("UPDATE workspaces SET key_hash = %s WHERE id = %s", (key_hash, ws_id)))
+    else:
+        with connect() as con:
+            con.execute("UPDATE workspaces SET key_hash = ? WHERE id = ?", (key_hash, ws_id))
+
+
+def load_workspace(ws_id: str) -> dict | None:
+    q = "SELECT id, created_at, updated_at, name, key_hash, config FROM workspaces WHERE id = {p}"
+    if _pg:
+        row = _pg.run(lambda con: con.execute(q.format(p="%s"), (ws_id,)).fetchone())
+    else:
+        with connect() as con:
+            row = con.execute(q.format(p="?"), (ws_id,)).fetchone()
+    if not row:
+        return None
+    return {"id": row[0], "createdAt": row[1], "updatedAt": row[2], "name": row[3], "keyHash": row[4],
+            "config": json.loads(row[5])}

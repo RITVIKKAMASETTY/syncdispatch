@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import statistics
 
-from .world import PER_KM, PICKER_PER_H, RIDER_PER_H, STORES
+from .world import PER_KM, PICKER_PER_H, RIDER_PER_H, W
 
 
 def kpis(scen_orders: list[dict], res: dict, rider_count: int, pickers: int | None = None) -> dict:
@@ -29,10 +29,10 @@ def kpis(scen_orders: list[dict], res: dict, rider_count: int, pickers: int | No
     active_h = sum(x["activeMin"] for x in res["riders"]) / 60
     # Riders and pickers are paid for the whole run (start to last delivery), plus distance.
     if pickers is None:
-        pickers = sum(s["pickers"] for s in STORES)
+        pickers = sum(s["pickers"] for s in W.stores)
     total_cost = rider_hours * RIDER_PER_H + pickers * hours * PICKER_PER_H + res["totals"]["km"] * PER_KM
     per_rider = [x["deliveries"] for x in res["riders"]]
-    store_load = {s["id"]: sum(1 for r in recs.values() if r["store_id"] == s["id"]) for s in STORES}
+    store_load = {s["id"]: sum(1 for r in recs.values() if r["store_id"] == s["id"]) for s in W.stores}
 
     def avg(xs):
         return round(sum(xs) / len(xs), 2) if xs else 0.0

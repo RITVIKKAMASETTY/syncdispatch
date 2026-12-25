@@ -30,3 +30,24 @@ def test_save_load_list_and_retention(monkeypatch):
         db._pg.run(lambda c: c.execute("DELETE FROM runs WHERE id=%s", (rid,)))
     monkeypatch.delenv("HS_DATABASE_URL")
     importlib.reload(db)
+
+
+def test_workspace_save_update_and_key(monkeypatch):
+    monkeypatch.setenv("HS_DATABASE_URL", URL)
+    from hs import db
+    db = importlib.reload(db)
+    wid = f"ws_test{uuid.uuid4().hex[:6]}"
+    try:
+        v1 = db.save_workspace(wid, "Test", "hash-1", {"stores": [], "note": "first"})
+        v2 = db.save_workspace(wid, "Renamed", "hash-ignored", {"stores": [], "note": "second"})
+        w = db.load_workspace(wid)
+        assert w["name"] == "Renamed" and w["config"]["note"] == "second"
+        assert w["keyHash"] == "hash-1"                 # the key is only written on insert
+        assert w["updatedAt"] == v2 and v2 > v1         # full precision: the world cache is keyed on it
+        db.set_workspace_key(wid, "hash-2")
+        assert db.load_workspace(wid)["keyHash"] == "hash-2"
+        assert db.load_workspace("ws_missing") is None
+    finally:
+        db._pg.run(lambda c: c.execute("DELETE FROM workspaces WHERE id=%s", (wid,)))
+    monkeypatch.delenv("HS_DATABASE_URL")
+    importlib.reload(db)
