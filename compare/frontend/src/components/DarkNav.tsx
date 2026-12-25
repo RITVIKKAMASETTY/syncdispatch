@@ -15,6 +15,7 @@ export default function DarkNav({ runId, right }: { runId?: string; right?: Reac
     { to: "/plan", label: "Plan tomorrow" },
     { to: "/learn", label: "ETA learning" },
     { to: "/bill", label: "Pricing", className: "lg:hidden" }, // on wide screens these two are in the Rail
+    { to: "/integrate", label: "Integrate" },
     { to: "/ops", label: "Runs", end: true, className: "lg:hidden" },
   ];
   return (

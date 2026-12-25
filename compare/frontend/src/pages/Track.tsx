@@ -7,6 +7,7 @@ import Loading from "../components/Loading";
 import PlaybackBar from "../components/PlaybackBar";
 import { CityPulse, TimeBreakdown } from "../components/Compare";
 import { usePlayback } from "../lib/playback";
+import PhoneQR from "../components/PhoneQR";
 import { stageAt, stageIndex } from "../lib/sim";
 import { clock, mmss } from "../lib/format";
 import { LIGHT, StageBody, stageReason } from "../stages/StageViews";
@@ -140,6 +141,7 @@ function TrackInner({ run, orderId }: { run: Run; orderId: string }) {
                 {moving ? <Loader2 size={15} className="animate-spin" /> : <SkipForward size={15} />} {moving ? "Skip ahead" : nextLabel}
               </button>
             )}
+            <PhoneQR runId={run.runId} pb={pb} />
       </>} />
       <p className="mx-auto max-w-7xl px-6 text-sm text-neutral-500">Order <b className="text-fg">{order.id}</b> · {order.items.length} items · {run.orders.length - 1} other orders this hour</p>
 

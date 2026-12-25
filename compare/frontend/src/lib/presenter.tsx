@@ -42,7 +42,7 @@ export function PresenterKeys() {
     <>
       {toast && <div className="fade-up fixed bottom-6 left-1/2 z-[6000] -translate-x-1/2 rounded-full bg-fg px-4 py-2 text-sm font-semibold text-white shadow-lg">{toast}</div>}
       <button onClick={() => setHelp((h) => !h)} title="Keyboard shortcuts (?)"
-        className="fixed right-4 bottom-4 z-[5500] grid h-10 w-10 place-items-center rounded-full border border-fg/10 bg-panel/80 text-neutral-700 shadow-lg backdrop-blur hover:bg-panel">
+        className="presenter-btn fixed right-4 bottom-4 z-[5500] grid h-10 w-10 place-items-center rounded-full border border-fg/10 bg-panel/80 text-neutral-700 shadow-lg backdrop-blur hover:bg-panel">
         <Keyboard size={17} />
       </button>
       {help && (

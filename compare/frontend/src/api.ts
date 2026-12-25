@@ -1,4 +1,4 @@
-import type { Product, Run, StoreInfo } from "./types";
+import type { Disruption, Leg, Order, OrderRecord, Policy, Product, Run, StoreInfo } from "./types";
 
 export interface Catalog { categories: string[]; products: Product[]; stores: StoreInfo[]; bbox: [number, number, number, number]; slaMin: number; hotspots?: { lat: number; lng: number; radiusKm: number }[] }
 export interface RunRequest {
@@ -69,7 +69,17 @@ export const api = {
   stock: (rain: string) => fetch(`/api/stock?rain=${encodeURIComponent(rain)}`).then(j<StockPlan>),
   stockCheck: (rain: string) =>
     fetch("/api/stock/check", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rain }) }).then(j<StockCheck>),
+  share: () => fetch("/api/share").then(j<{ url: string | null; kind: "public" | "lan" }>),
+  mine: (runId: string, order?: string) => fetch(`/api/runs/${runId}/mine${order ? `?order=${encodeURIComponent(order)}` : ""}`).then(j<MyOrder>),
+  decide: (body: object) =>
+    fetch("/api/v1/decide", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then(j<Record<string, unknown>>),
 };
+
+/** One order and what the phone needs to follow it (GET /api/runs/{id}/mine). */
+export interface MyOrder {
+  runId: string; order: Order; records: Record<Policy, OrderRecord>; legs: Record<Policy, Leg[]>;
+  stores: StoreInfo[]; disruptions: Disruption[]; slaMin: number; end: number; routing: string;
+}
 
 const cache = new Map<string, Promise<Run>>();
 export function loadRun(id: string): Promise<Run> {

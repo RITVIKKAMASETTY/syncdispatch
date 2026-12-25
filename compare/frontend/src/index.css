@@ -299,3 +299,45 @@ html.presenter { font-size: 18px; }
 .range-hs { -webkit-appearance: none; appearance: none; height: 6px; border-radius: 9999px; background: var(--color-line); outline: none; }
 .range-hs::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; border-radius: 9999px; background: var(--color-hs); border: 3px solid #fff; box-shadow: 0 0 0 1px var(--color-hs); cursor: pointer; }
 .range-hs::-moz-range-thumb { width: 16px; height: 16px; border-radius: 9999px; background: var(--color-hs); border: 3px solid #fff; cursor: pointer; }
+/* landing: a slow colour field behind the hero race and the closing call, so the glass has colour to bend */
+.aurora { position: absolute; left: -6%; right: -6%; top: 330px; height: 720px; z-index: -1; pointer-events: none; filter: blur(70px) saturate(140%); opacity: .62; }
+.aurora > i { position: absolute; border-radius: 9999px; animation: drift 18s ease-in-out infinite alternate; }
+.aurora > i:nth-child(1) { width: 46%; height: 70%; left: 4%; top: 12%; background: #4f9bff; }
+.aurora > i:nth-child(2) { width: 40%; height: 64%; right: 6%; top: 6%; background: #8b7cff; animation-duration: 22s; animation-delay: -6s; }
+.aurora > i:nth-child(3) { width: 30%; height: 46%; left: 36%; top: 46%; background: #ffb35c; animation-duration: 26s; animation-delay: -11s; }
+@keyframes drift { 0% { transform: translate(0, 0) scale(1) } 50% { transform: translate(4%, -6%) scale(1.08) } 100% { transform: translate(-5%, 4%) scale(.95) } }
+.band-blue { background: radial-gradient(900px 500px at 85% -10%, rgba(139,124,255,.55), transparent 60%), radial-gradient(700px 500px at 0% 110%, rgba(41,151,255,.6), transparent 60%), linear-gradient(135deg, #0a1a3d 0%, #0b3a8c 55%, #0062c4 100%); }
+.cta-color { background: radial-gradient(600px 360px at 15% 0%, rgba(79,155,255,.45), transparent 60%), radial-gradient(600px 380px at 95% 100%, rgba(139,124,255,.42), transparent 60%), radial-gradient(500px 300px at 60% 50%, rgba(255,179,92,.28), transparent 60%), rgba(255,255,255,.55); }
+@media (prefers-reduced-motion: reduce) { .aurora > i { animation: none; } }
+
+/* QR code draws in */
+@keyframes qr-in { from { opacity: 0; transform: scale(.92); filter: blur(6px) } to { opacity: 1; transform: none; filter: none } }
+.qr-in { animation: qr-in .6s var(--ease-out) backwards; }
+
+/* ============================================================ phone tracking page */
+@keyframes phone-in { from { opacity: 0; transform: translateY(18px) scale(.98); filter: blur(8px) } to { opacity: 1; transform: none; filter: none } }
+.phone-in { animation: phone-in .7s var(--ease-out) backwards; }
+@keyframes swap-in { from { opacity: 0; transform: translateY(8px); filter: blur(4px) } to { opacity: 1; transform: none; filter: none } }
+.swap-in { animation: swap-in .5s var(--ease-out) backwards; }
+@keyframes pop-check { 0% { transform: scale(0) rotate(-30deg) } 60% { transform: scale(1.25) } 100% { transform: none } }
+.pop-check { animation: pop-check .45s var(--ease-spring) backwards; }
+@keyframes logo-breathe { 0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(0,113,227,.35) } 50% { transform: scale(1.06); box-shadow: 0 0 0 18px rgba(0,113,227,0) } }
+.phone-logo { animation: logo-breathe 1.6s ease-in-out infinite; }
+@keyframes veil { 0% { background: rgba(255,255,255,0) } 15% { background: rgba(255,255,255,.35) } 85% { background: rgba(255,255,255,.35) } 100% { background: rgba(255,255,255,0) } }
+.delivered-veil { animation: veil 2.6s ease both; backdrop-filter: blur(2px); }
+@keyframes delivered-pop { 0% { opacity: 0; transform: scale(.6) } 15% { opacity: 1; transform: scale(1.04) } 22% { transform: none } 85% { opacity: 1; transform: none } 100% { opacity: 0; transform: scale(.96) } }
+.delivered-pop { animation: delivered-pop 2.6s var(--ease-out) both; }
+.draw-circle { stroke-dasharray: 145; stroke-dashoffset: 145; animation: draw .6s .25s var(--ease-out) forwards; }
+.draw-check { stroke-dasharray: 40; stroke-dashoffset: 40; animation: draw .4s .7s var(--ease-out) forwards; }
+@keyframes draw { to { stroke-dashoffset: 0 } }
+@media (prefers-reduced-motion: reduce) { .draw-circle, .draw-check { stroke-dashoffset: 0; } }
+
+/* integration page: data flowing along the connectors */
+.flow-line > i { position: absolute; inset: 0; background: linear-gradient(90deg, transparent, var(--color-hs), transparent); animation: flow-x 1.6s linear infinite; }
+@media (max-width: 1023px) { .flow-line > i { background: linear-gradient(180deg, transparent, var(--color-hs), transparent); animation-name: flow-y; } }
+@keyframes flow-x { from { transform: translateX(-100%) } to { transform: translateX(100%) } }
+@keyframes flow-y { from { transform: translateY(-100%) } to { transform: translateY(100%) } }
+
+/* the phone page has its own bottom bar and no keyboard */
+body:has(.phone) .presenter-btn { display: none; }
+.phone-map .leaflet-tile-pane { filter: grayscale(.85) brightness(1.06) contrast(.9); }

@@ -5,6 +5,7 @@ import { BarChart3, Star } from "lucide-react";
 import { useRun } from "../components/useRun";
 import Loading from "../components/Loading";
 import OrdersTimeline from "../components/OrdersTimeline";
+import PhoneQR from "../components/PhoneQR";
 import DarkNav from "../components/DarkNav";
 import MapBase from "../components/MapBase";
 import PlaybackBar from "../components/PlaybackBar";
@@ -61,9 +62,12 @@ function OpsInner({ run }: { run: Run }) {
   return (
     <div className="dark-app min-h-full pb-8">
       <DarkNav runId={run.runId} right={
-        <Link to={`/results/${run.runId}`} className={`pill flex items-center gap-1.5 ${done ? "bg-hs text-panel" : "border border-line text-fg/80"}`}>
-          <BarChart3 size={15} /> {done ? "See results" : "Results"}
-        </Link>} />
+        <div className="flex items-center gap-2">
+          {run.judgeOrderId && <PhoneQR runId={run.runId} pb={pb} compact />}
+          <Link to={`/results/${run.runId}`} className={`pill flex items-center gap-1.5 ${done ? "bg-hs text-panel" : "border border-line text-fg/80"}`}>
+            <BarChart3 size={15} /> {done ? "See results" : "Results"}
+          </Link>
+        </div>} />
       <div className="grid grid-cols-1 gap-4 px-4 sm:px-6 lg:grid-cols-[320px_minmax(0,1fr)]">
         {/* left column */}
         <aside className="min-w-0 space-y-4">

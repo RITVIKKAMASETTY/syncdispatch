@@ -28,7 +28,7 @@ async def lifespan(_app):
     yield
 
 
-app = FastAPI(title="HyperSpeed Compare", lifespan=lifespan)
+app = FastAPI(title="HyperSpeed Compare", lifespan=lifespan, docs_url="/api/docs", openapi_url="/api/openapi.json", redoc_url=None)
 from fastapi.middleware.gzip import GZipMiddleware
 app.add_middleware(GZipMiddleware, minimum_size=2000)
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
@@ -254,3 +254,130 @@ def kpis_csv(run_id: str):
             w.writerow([k, v, h[k]])
     return Response(buf.getvalue(), media_type="text/csv",
                     headers={"Content-Disposition": f'attachment; filename="{run_id}-kpis.csv"'})
+
+
+# ---------------------------------------------------------------- phone tracking (QR)
+
+SHARE_FILE = __import__("pathlib").Path(__file__).resolve().parents[2] / ".share-url"
+
+
+def _lan_ip() -> str | None:
+    import socket
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.connect(("10.255.255.255", 1))   # UDP connect sends nothing; it only picks the outgoing interface
+            return s.getsockname()[0]
+    except OSError:
+        return None
+
+
+@app.get("/api/share")
+def share():
+    """Base URL a phone can open. A public tunnel (./share.sh) wins, then HS_PUBLIC_URL, then the laptop's Wi-Fi address."""
+    import os
+    if SHARE_FILE.exists():
+        url = SHARE_FILE.read_text().strip()
+        if url:
+            return {"url": url.rstrip("/"), "kind": "public"}
+    if os.environ.get("HS_PUBLIC_URL"):
+        return {"url": os.environ["HS_PUBLIC_URL"].rstrip("/"), "kind": "public"}
+    ip = _lan_ip()
+    return {"url": f"http://{ip}:5180" if ip else None, "kind": "lan"}
+
+
+@app.get("/api/runs/{run_id}/mine")
+def my_order(run_id: str, order: str | None = None):
+    """Only what the phone page needs for one order (the full run is ~1.5 MB)."""
+    import json
+    raw = db.load_run(run_id)
+    if raw is None:
+        raise HTTPException(404, "run not found")
+    r = json.loads(raw)
+    oid = order or r.get("judgeOrderId")
+    o = next((x for x in r["orders"] if x["id"] == oid), None)
+    if o is None:
+        raise HTTPException(404, "order not found in this run")
+    recs, legs = {}, {}
+    for pol, res in r["policies"].items():
+        rec = res["orders"][oid]
+        recs[pol] = rec
+        rider = rec.get("rider_id")
+        legs[pol] = [l for l in res["legs"] if l["rider"] == rider] if rider else []
+    end = max((rec.get("delivered_t") or 0) for rec in recs.values()) + 60
+    return {"runId": r["runId"], "order": o, "records": recs, "legs": legs, "stores": r["world"]["stores"],
+            "disruptions": r.get("disruptions") or [], "slaMin": r["assumptions"]["slaMin"], "end": end,
+            "routing": r["assumptions"]["routing"]}
+
+
+# ---------------------------------------------------------------- integration API (v1)
+
+class DecideRequest(BaseModel):
+    order_id: str | None = Field(None, max_length=40, description="Your own order id, echoed back")
+    items: list[Item] = Field(min_length=1, max_length=30)
+    lat: float
+    lng: float
+    city: str = Field("rush", description="'quiet': only this order; 'rush': 60 other orders in the same hour")
+    seed: int = Field(42, ge=0, le=10**9)
+
+
+def _hhmm(t: float) -> str:
+    m = int(19 * 60 + t // 60)
+    return f"{m // 60 % 24:02d}:{m % 60:02d}"
+
+
+@app.post("/api/v1/decide", tags=["integration"])
+def decide(req: DecideRequest):
+    """Send one order; get back every HyperSpeed decision for it (store, picking, batch, rider, route, ETA),
+    computed by the same engine as the rest of the app, plus Traditional's outcome for comparison.
+    The order is simulated on the scenario's city state (stock, riders, and other orders if city='rush')."""
+    import time
+    skus = {p["sku"] for p in PRODUCTS}
+    bad = [i.sku for i in req.items if i.sku not in skus]
+    if bad:
+        raise HTTPException(422, f"unknown sku: {', '.join(bad)}")
+    if req.city not in ("quiet", "rush"):
+        raise HTTPException(422, "city must be 'quiet' or 'rush'")
+    co = {"items": [i.model_dump() for i in req.items], "lat": req.lat, "lng": req.lng}
+    if min(haversine_km((co["lat"], co["lng"]), (s["lat"], s["lng"])) for s in STORES) > SERVICE_RADIUS_KM:
+        raise HTTPException(422, "delivery location is outside the service area")
+    snapped = snap(co["lat"], co["lng"])
+    if snapped:
+        co["lat"], co["lng"] = snapped
+    rush = req.city == "rush"
+    cfg = ScenarioConfig(seed=req.seed, order_count=MIN_BACKGROUND if rush else 0, window_min=60, riders=40,
+                         demand="peak", distribution="clustered", customer_order=co, disruptions=[],
+                         local_rush=DEFAULT_LOCAL_RUSH if rush else 0.0)
+    t0 = time.perf_counter()
+    r = run(cfg)
+    ms = round((time.perf_counter() - t0) * 1000)
+    oid = r["judgeOrderId"]
+    o = next(x for x in r["orders"] if x["id"] == oid)
+    names = {s["id"]: s["name"] for s in STORES}
+    h, tr = r["policies"]["HYPERSPEED"]["orders"][oid], r["policies"]["TRADITIONAL"]["orders"][oid]
+    st = h["stages"]
+    sa, pk, pa, ra, od = (st.get(k, {}) for k in ("STORE_ASSIGNED", "PICKING", "PACKED", "RIDER_ASSIGNED", "OUT_FOR_DELIVERY"))
+    mine = req.order_id or oid
+    rename = lambda x: mine if x == oid else x
+    mins = lambda rec: round((rec["delivered_t"] - o["created_t"]) / 60, 1) if rec.get("delivered_t") else None
+    return {
+        "orderId": mine,
+        "placedAt": _hhmm(o["created_t"]),
+        "city": req.city,
+        "decisions": {
+            "store": {"id": sa.get("chosen"), "name": names.get(sa.get("chosen")), "nearest": sa.get("nearest"),
+                      "reason": sa.get("reason"), "missing": sa.get("missing", []), "substitutions": sa.get("substitutions", []),
+                      "candidates": sa.get("candidates", [])},
+            "picking": {"sequence": pk.get("sequence"), "walkM": pk.get("walkM"), "listOrderWalkM": pk.get("otherMethodWalkM"),
+                        "picker": pk.get("picker"), "queueWaitMin": pk.get("queueWaitMin")},
+            "batch": {"id": pa.get("batchId"), "orders": [rename(b["orderId"]) for b in pa.get("batch", [])]},
+            "rider": {"id": ra.get("chosen"), "reachMin": ra.get("reachMin"), "crossStore": ra.get("crossStore"), "reason": ra.get("reason")},
+            "route": {"km": od.get("routeKm"), "stops": [rename(s["orderId"]) for s in od.get("stops", [])]},
+            "eta": {"promisedAt": _hhmm(h["eta_pred_t"]) if h.get("eta_pred_t") else None,
+                    "minutes": round((h["eta_pred_t"] - o["created_t"]) / 60, 1) if h.get("eta_pred_t") else None},
+        },
+        "outcome": {"hyperspeed": {"deliveredMin": mins(h), "store": h["store_id"], "rider": h["rider_id"]},
+                    "traditional": {"deliveredMin": mins(tr), "store": tr["store_id"], "rider": tr["rider_id"]}},
+        "events": [{"at": _hhmm(e["t"]), "type": e["type"], "text": e["text"].replace(oid, mine)}
+                   for e in r["policies"]["HYPERSPEED"]["events"] if e.get("orderId") == oid],
+        "engineMs": ms,
+    }
