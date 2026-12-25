@@ -57,13 +57,13 @@ export default function Shop() {
       </header>
 
       <main className="mx-auto max-w-7xl px-6 py-6">
-        <div className="relative mb-6 overflow-hidden rounded-[26px] bg-fg p-8 text-panel">
+        <div className="band-blue relative mb-6 overflow-hidden rounded-[28px] bg-fg p-8 text-panel shadow-[0_30px_70px_-34px_rgba(0,60,160,.6)]">
           {/* speed lines */}
           <div className="speed-lines pointer-events-none absolute inset-y-0 right-0 w-1/2" />
           <p className="relative text-sm text-panel/60">Evening essentials</p>
-          <h1 className="relative mt-1 text-3xl font-semibold">Groceries at your door. <span className="text-hs">Then see how it got there.</span></h1>
+          <h1 className="relative mt-1 text-3xl font-semibold">Groceries at your door. <span className="text-[#9cc7ff]">Then see how it got there.</span></h1>
           <p className="relative mt-2 max-w-2xl text-panel/60">After checkout you can follow your order through all 7 stages in both systems, side by side.</p>
-          <button onClick={demo} className="btn-depth shine relative mt-4 inline-flex items-center gap-2 rounded-full bg-hs px-5 py-2 text-sm font-semibold text-onhs">
+          <button onClick={demo} className="btn-depth shine relative mt-4 inline-flex items-center gap-2 rounded-full bg-white px-5 py-2 text-sm font-semibold text-[#1d1d1f]">
             Demo order: 4 items, pin in the evening rush
           </button>
         </div>
