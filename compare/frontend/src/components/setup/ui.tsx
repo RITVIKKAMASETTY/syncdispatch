@@ -6,7 +6,7 @@ export function Field({ label, hint, children, className = "" }: { label: string
   return (
     <label className={`block min-w-0 ${className}`}>
       <span className="text-[13px] font-medium text-fg/70">{label}</span>
-      {hint && <span className="ml-1.5 text-xs text-fg/45">{hint}</span>}
+      {hint && <span className="ml-1.5 text-xs text-fg/60">{hint}</span>}
       <span className="mt-1 block">{children}</span>
     </label>
   );
@@ -30,7 +30,7 @@ export function NumberInput({ value, onChange, min, max, step = 1, unit, classNa
         onBlur={() => { focused.current = false; setText(String(value)); }}
         onChange={(e) => { setText(e.target.value); commit(e.target.value); }}
         className={`setup-input num ${unit ? "pr-9" : ""}`} />
-      {unit && <span className="pointer-events-none absolute right-3 text-xs text-fg/45">{unit}</span>}
+      {unit && <span className="pointer-events-none absolute right-3 text-xs text-fg/60">{unit}</span>}
     </span>
   );
 }

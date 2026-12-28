@@ -65,7 +65,7 @@ function Chip({ d, t }: { d: Disruption; t: number }) {
   const now = d.t0 <= t && t < d.t1;
   const past = t >= d.t1;
   return (
-    <div title={d.detail} className={`flex max-w-md items-center gap-2 rounded-2xl border px-3 py-1.5 text-xs transition-colors ${now ? "" : "opacity-60"}`}
+    <div title={d.detail} className={`flex max-w-md items-center gap-2 rounded-2xl border px-3 py-1.5 text-xs transition-colors ${now ? "" : "opacity-80"}`}
       style={{ borderColor: now ? m.color : "#e3e6ea", background: now ? m.color + "1a" : "transparent" }}>
       <span className="relative grid h-6 w-6 shrink-0 place-items-center rounded-full text-panel" style={{ background: m.color }}>
         <Icon size={13} />
@@ -73,7 +73,7 @@ function Chip({ d, t }: { d: Disruption; t: number }) {
       </span>
       <span>
         <b>{d.label}</b>
-        <span className="text-fg/55"> · {minute(d.t0)}–{Math.round(d.t1 / 60)} · {now ? "happening now" : past ? "over" : "coming"}</span>
+        <span className="text-fg/80"> · {minute(d.t0)}–{Math.round(d.t1 / 60)} · {now ? "happening now" : past ? "over" : "coming"}</span>
         <span className={`block text-fg/60`}>{d.detail}</span>
       </span>
     </div>
@@ -130,7 +130,7 @@ export function DisruptionImpact({ run }: { run: Run }) {
                 <b>{d.label}</b><span className="text-xs text-fg/50">{mmss(d.t0)}–{mmss(d.t1)}</span></p>
               <p className="mt-1 text-xs text-fg/60">{d.detail}</p>
               <table className="mt-3 w-full text-xs">
-                <thead className="text-left text-fg/40"><tr><th className="py-1 font-normal" /><th className="font-normal">Traditional</th><th className="font-normal">SyncDispatch</th></tr></thead>
+                <thead className="text-left text-fg/60"><tr><th className="py-1 font-normal" /><th className="font-normal">Traditional</th><th className="font-normal">SyncDispatch</th></tr></thead>
                 <tbody>{rows.map(([l, a, b]) => <tr key={l} className="border-t border-line"><td className="py-1 text-fg/60">{l}</td><td className="num text-tr-soft">{a}</td><td className="num text-hs">{b}</td></tr>)}</tbody>
               </table>
               <p className="mt-3 rounded-xl bg-hs/10 px-3 py-2 text-xs text-hs">

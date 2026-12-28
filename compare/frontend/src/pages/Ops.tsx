@@ -245,7 +245,7 @@ function EventFeed({ run, t }: { run: Run; t: number }) {
             <p className="mt-0.5 text-fg/85">{e.text}</p>
           </div>
         ))}
-        {!shown.length && <p className="text-sm text-fg/40">Press play to start the evening.</p>}
+        {!shown.length && <p className="text-sm text-fg/60">Press play to start the evening.</p>}
       </div>
     </div>
   );
@@ -289,7 +289,7 @@ function OrdersTable({ run, t, onOpen }: { run: Run; t: number; onOpen: (id: str
       </div>
       <div className="max-h-[440px] overflow-auto">
       <table className="w-full text-sm">
-        <thead className="sticky top-0 bg-panel text-left text-fg/40"><tr>
+        <thead className="sticky top-0 bg-panel text-left text-fg/60"><tr>
           <th className="py-2 font-normal">Order</th><th className="font-normal">Placed</th><th className="font-normal">Items</th>
           <th className="font-normal">Traditional</th><th className="font-normal">SyncDispatch</th></tr></thead>
         <tbody>
@@ -305,7 +305,7 @@ function OrdersTable({ run, t, onOpen }: { run: Run; t: number; onOpen: (id: str
         </tbody>
       </table>
       </div>
-      {!rows.length && <p className="py-6 text-center text-fg/40">No orders yet at {clock(t)}.</p>}
+      {!rows.length && <p className="py-6 text-center text-fg/60">No orders yet at {clock(t)}.</p>}
     </div>
   );
 }

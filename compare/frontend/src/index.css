@@ -522,7 +522,7 @@ html.dark [class*="hover:bg-white/55"]:hover { background-color: #262b35; }
 html.dark [class*="bg-[#fff1dc]"] { background-color: #3a2a12; color: #f7c27d; }
 
 /* ---------- Shop page: bold grocery look in the site theme (HyperSpeed blue, white, cool grey) ---------- */
-.shop { background: #e6e8ec; color: #17191e; }
+.shop { background: var(--color-ink); color: var(--color-fg); }
 .shop-display { font-family: "Bricolage Grotesque", var(--font-display); font-weight: 800; letter-spacing: -0.035em; text-transform: uppercase; }
 .shop-serif { font-family: "Fraunces", Georgia, serif; font-style: italic; font-weight: 500; letter-spacing: -0.01em; }
 .shop-hero { background: radial-gradient(120% 90% at 85% 10%, #4a8af5 0%, #2468e8 45%, #1a50b8 100%); }
@@ -552,3 +552,20 @@ html.dark [class*="bg-[#fff1dc]"] { background-color: #3a2a12; color: #f7c27d; }
 .city-label b { font-size: 12.5px; }
 html.dark .city-label { background: rgba(26,29,37,.94); color: #eef0f4; }
 @media (max-width: 639px) { .city-label span { display: none; } }
+
+/* dark theme: tinted badges, notices and chart text that carry fixed colours */
+html.dark [class*="text-[#8a4b08]"] { color: #f7c57a; }
+html.dark [class*="text-[#9f1d35]"], html.dark [class*="text-[#b4233d]"] { color: #ff8f9c; }
+html.dark [class*="text-[#13744a]"] { color: #5fd69a; }
+html.dark [class*="text-[#7c4dff]"] { color: #b39bff; }
+html.dark :is([class~="bg-[#fff4e5]"], [class~="bg-[#fff1dc]"]) { background-color: #33270f; }
+html.dark [class~="bg-[#fdecee]"] { background-color: #38191f; }
+html.dark [class~="bg-[#e7f6ee]"] { background-color: #143024; }
+html.dark [class~="bg-[#eef3fd]"] { background-color: #1c2740; }
+html.dark [class*="hover:bg-[#fdecee]"]:hover { background-color: #38191f; }
+html.dark :is([class*="bg-white/8"], [class*="bg-white/9"]):not([class*="hover:bg-white"]) { background-color: rgba(35,40,51,.94); }
+html.dark [class~="bg-fg!"] { color: #12141a !important; }
+html.dark .recharts-cartesian-axis-tick-value, html.dark .recharts-cartesian-axis-tick-value tspan { fill: #a2a8b4; }
+html.dark .recharts-label, html.dark .recharts-label tspan { fill: #a2a8b4; }
+.recharts-legend-item-text { color: var(--color-muted) !important; }
+html.dark svg rect[fill="#17191e"] + text[fill="#fff"] { fill: #12141a; }

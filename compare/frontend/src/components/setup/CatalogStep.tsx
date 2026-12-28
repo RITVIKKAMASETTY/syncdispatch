@@ -64,7 +64,7 @@ export default function CatalogStep({ draft, edit, view }: { draft: WorkspaceIn;
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <label className="relative w-full max-w-xs">
-          <Search size={15} className="absolute top-1/2 left-3 -translate-y-1/2 text-fg/40" />
+          <Search size={15} className="absolute top-1/2 left-3 -translate-y-1/2 text-fg/60" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search SKU, name or category" aria-label="Search products" className="setup-input pl-9" />
         </label>
         <div className="flex flex-wrap gap-1.5">
@@ -99,7 +99,7 @@ export default function CatalogStep({ draft, edit, view }: { draft: WorkspaceIn;
                     <td className="px-2 py-1.5"><NumberInput label="Price" value={p.price} min={1} max={1_000_000} unit="₹" onChange={(v) => update(i, { price: v })} /></td>
                     <td className="px-2 py-1.5"><NumberInput label="Popularity" value={p.popularity} min={0.1} max={100} step={0.1} onChange={(v) => update(i, { popularity: v })} /></td>
                     <td className="px-2 py-1.5 text-xs text-fg/60">{ab ? `A${ab[0]} · bay ${ab[1] + 1}` : "saving…"}</td>
-                    <td className="pr-3"><button onClick={() => setCat((c) => c.filter((_, k) => k !== i))} aria-label={`Remove ${p.name}`} className="grid h-8 w-8 place-items-center rounded-full text-fg/40 hover:bg-[#fdecee] hover:text-[#b4233d]"><Trash2 size={15} /></button></td>
+                    <td className="pr-3"><button onClick={() => setCat((c) => c.filter((_, k) => k !== i))} aria-label={`Remove ${p.name}`} className="grid h-8 w-8 place-items-center rounded-full text-fg/60 hover:bg-[#fdecee] hover:text-[#b4233d]"><Trash2 size={15} /></button></td>
                   </tr>
                 );
               })}

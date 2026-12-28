@@ -79,10 +79,10 @@ function PlanInner({ plan, rain, setRain, loading }: { plan: DayPlan; rain: stri
                   <CartesianGrid stroke="#e3e6ea" vertical={false} />
                   <XAxis dataKey="hour" stroke="#5b616b" interval={1} fontSize={12} />
                   <YAxis stroke="#5b616b" />
-                  <Tooltip contentStyle={{ background: "#17191e", border: "1px solid #353941" }} cursor={{ fill: "#ffffff08" }}
+                  <Tooltip contentStyle={{ background: "var(--color-panel)", border: "1px solid var(--color-line)", color: "var(--color-fg)" }} cursor={{ fill: "#ffffff08" }}
                     formatter={(v, name) => (Array.isArray(v) ? [`${v[0]}–${v[1]}`, "Likely range"] : [v, name])} />
                   <Legend />
-                  <Bar dataKey="range" name="Likely range" fill="#ffffff22" barSize={14} radius={3} />
+                  <Bar dataKey="range" name="Likely range" fill="#8b95a855" barSize={14} radius={3} />
                   <Bar dataKey="Forecast" fill={HS} barSize={10} radius={[3, 3, 0, 0]} />
                   <Line dataKey="Same day last week" stroke={TR} dot={false} strokeWidth={2} />
                 </ComposedChart>
@@ -127,7 +127,7 @@ function PlanInner({ plan, rain, setRain, loading }: { plan: DayPlan; rain: stri
           <p className="text-lg">Staff per hour</p>
           <p className="mb-3 text-xs text-fg/50">Riders are sized for the high end of the likely range, using the simulator: the fewest riders at which SyncDispatch delivered {plan.staffing.targetOnTime}% of orders within 20 minutes at that volume, on dry or wet roads. Pickers: {plan.staffing.pickMinPerOrder} min of picking and packing per order, kept 75% busy.</p>
           <table className="num w-full min-w-[720px] text-sm">
-            <thead className="text-left text-fg/40">
+            <thead className="text-left text-fg/60">
               <tr><th className="py-1 font-normal">Hour</th><th className="font-normal">Orders (range)</th>
                 {plan.stores.map((s) => <th key={s.id} className="font-normal">{s.name}<span className="block text-[11px]">riders · pickers</span></th>)}
                 <th className="font-normal">Riders</th><th className="font-normal">Pickers</th></tr>
@@ -136,7 +136,7 @@ function PlanInner({ plan, rain, setRain, loading }: { plan: DayPlan; rain: stri
               {plan.hours.map((h) => (
                 <tr key={h.hour} className={`border-t border-line ${h.hour === plan.peakHour ? "bg-hs/10" : ""}`}>
                   <td className="py-1.5">{hh(h.hour)} {h.rain && <CloudRain size={13} className="inline text-sky-700" />} {h.note !== "ok" && <TriangleAlert size={13} className="inline text-amber-700" />}</td>
-                  <td>{Math.round(h.orders)} <span className="text-fg/40">({Math.round(h.stores.reduce((a, s) => a + s.low, 0))}–{Math.round(h.high)})</span></td>
+                  <td>{Math.round(h.orders)} <span className="text-fg/60">({Math.round(h.stores.reduce((a, s) => a + s.low, 0))}–{Math.round(h.high)})</span></td>
                   {h.stores.map((s) => <td key={s.store}>{s.riders} · {s.pickers}</td>)}
                   <td className="font-semibold text-hs">{h.riders}</td><td className="font-semibold">{h.pickers}</td>
                 </tr>
@@ -162,7 +162,7 @@ function Stat({ label, value, note, fmt }: { label: string; value: number; note:
     <div className="card p-5">
       <p className="text-sm text-fg/60">{label}</p>
       <p className="num mt-2 text-3xl font-semibold">{fmt ? fmt(value) : <CountUp value={value} duration={900} />}</p>
-      <p className="mt-1 text-xs text-fg/45">{note}</p>
+      <p className="mt-1 text-xs text-fg/60">{note}</p>
     </div>
   );
 }
@@ -194,7 +194,7 @@ function Check({ plan, rain }: { plan: DayPlan; rain: string }) {
         <div className="fade-up mt-4">
           <p className="mb-2 text-sm text-fg/60">{hh(res.hour)}–{hh(res.hour + 1)} · {res.orders} orders · {res.riders} riders{res.rain ? " · heavy rain" : ""} · target {res.targetOnTime}% on time</p>
           <table className="num w-full text-sm">
-            <thead className="text-left text-fg/40"><tr><th className="py-1 font-normal">Riders per store</th><th className="font-normal">SyncDispatch on time</th><th className="font-normal">SyncDispatch avg</th><th className="font-normal">Traditional on time</th><th className="font-normal">Traditional avg</th><th /></tr></thead>
+            <thead className="text-left text-fg/60"><tr><th className="py-1 font-normal">Riders per store</th><th className="font-normal">SyncDispatch on time</th><th className="font-normal">SyncDispatch avg</th><th className="font-normal">Traditional on time</th><th className="font-normal">Traditional avg</th><th /></tr></thead>
             <tbody>
               {res.runs.map((r) => {
                 const h = r.kpis.HYPERSPEED, t = r.kpis.TRADITIONAL;
@@ -211,7 +211,7 @@ function Check({ plan, rain }: { plan: DayPlan; rain: string }) {
               })}
             </tbody>
           </table>
-          <p className="mt-3 text-xs text-fg/45">One simulated hour; another day's orders would give somewhat different numbers.</p>
+          <p className="mt-3 text-xs text-fg/60">One simulated hour; another day's orders would give somewhat different numbers.</p>
         </div>
       )}
     </div>

@@ -50,7 +50,7 @@ export default function Race() {
           {trDone ? <>SyncDispatch arrived <span className="text-hs">{gap.toFixed(1)} min sooner</span>, on average.</>
             : hsDone ? <>SyncDispatch has delivered. Traditional is still on the way…</> : <>Both systems got the order at the same second.</>}
         </p>
-        <p className="text-xs text-fg/45">Shown at the measured averages: 100 orders, evening rush, 40 riders, 5 seeds</p>
+        <p className="text-xs text-fg/60">Shown at the measured averages: 100 orders, evening rush, 40 riders, 5 seeds</p>
       </div>
     </div>
   );
@@ -81,7 +81,7 @@ function Lane({ name, desc, color, total, sim, route }: { name: string; desc: st
         </span>
       </div>
       <p className="num mt-5 text-[clamp(44px,6vw,68px)] leading-none font-semibold tracking-[-0.04em]" style={{ color: done ? color : "#1d1d1f" }}>
-        {mmss(Math.min(sim, total))}<span className="ml-1.5 text-lg font-normal text-fg/40">min</span>
+        {mmss(Math.min(sim, total))}<span className="ml-1.5 text-lg font-normal text-fg/60">min</span>
       </p>
       <svg viewBox="0 0 440 96" className="mt-4 w-full" aria-hidden="true">
         <path d={route} fill="none" stroke="#e5e5ea" strokeWidth="10" strokeLinecap="round" />
@@ -95,7 +95,7 @@ function Lane({ name, desc, color, total, sim, route }: { name: string; desc: st
         {STAGES.map((s, i) => (
           <div key={s} className="min-w-0 flex-1">
             <div className="h-1.5 rounded-full transition-colors duration-300" style={{ background: i <= stage ? color : "#e5e5ea" }} />
-            <p className={`mt-1.5 truncate text-[10.5px] ${i === stage ? "font-semibold text-fg" : "text-fg/40"}`}>{s}</p>
+            <p className={`mt-1.5 truncate text-[10.5px] ${i === stage ? "font-semibold text-fg" : "text-fg/60"}`}>{s}</p>
           </div>
         ))}
       </div>

@@ -275,7 +275,7 @@ export default function Landing() {
       <section id="calculator" className="relative mx-auto max-w-7xl scroll-mt-24 px-5 pb-24 sm:px-8">
         <Reveal>
           <p className="text-sm font-medium text-hs">bring your own numbers</p>
-          <h2 className="mb-8 text-4xl leading-[1.08] font-semibold tracking-tight sm:text-5xl">Do the maths. <span className="text-fg/35">(We already did.)</span></h2>
+          <h2 className="mb-8 text-4xl leading-[1.08] font-semibold tracking-tight sm:text-5xl">Do the maths. <span className="text-fg/60">(We already did.)</span></h2>
           <Calculator />
         </Reveal>
       </section>
