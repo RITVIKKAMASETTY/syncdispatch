@@ -39,6 +39,11 @@ class Conflict(DomainError):
     http_status = 409
 
 
+class Forbidden(DomainError):
+    code = "FORBIDDEN"
+    http_status = 403
+
+
 class SafetyBlocked(DomainError):
     code = "SAFETY_BLOCKED"
     http_status = 409

@@ -135,6 +135,7 @@ Live stock, rider GPS and webhooks are planned, not built: stock is still simula
 |---|---|
 | [`compare/`](compare/README.md) | **The demo app described here**, with full results, methods and limits |
 | `backend/`, `frontend/`, `sim/` | The original platform: customer, store, rider and operations screens, and a city simulator ([manual](docs/platform-steps-1-6.md)) |
+| [`mcp_server/`](mcp_server/README.md) | MCP server: lets AI assistants (Claude, ChatGPT) read and act on the platform in `backend/` |
 | `map/`, `scripts/` | Road data build and project commands |
 | `docs/` | Architecture, assumptions, pilot plan and licences |
 

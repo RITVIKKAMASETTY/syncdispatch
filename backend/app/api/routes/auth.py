@@ -9,7 +9,7 @@ from app.adapters.db.models import Customer, Rider, Store
 from app.api.auth import issue_token
 from app.api.deps import get_ctx, get_session
 from app.api.schemas import DemoSubjects, LoginRequest, LoginResponse
-from app.domain.errors import NotFound
+from app.domain.errors import Forbidden, NotFound
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 NOTICE = "Demo login for a simulation with synthetic data. This is not production authentication."
@@ -30,6 +30,8 @@ def demo_subjects(session: Session = Depends(get_session)):
 @router.post("/demo-login", response_model=LoginResponse)
 def demo_login(body: LoginRequest, session: Session = Depends(get_session), ctx=Depends(get_ctx)):
     if body.role == "ops":
+        if not ctx.settings.demo_ops_login_enabled:
+            raise Forbidden("The operations demo login is turned off on this server.")
         name, sid = "Operations", "ops"
     else:
         model = {"customer": Customer, "store": Store, "rider": Rider}[body.role]
