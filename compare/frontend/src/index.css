@@ -544,3 +544,11 @@ html.dark [class*="bg-[#fff1dc]"] { background-color: #3a2a12; color: #f7c27d; }
 @keyframes shop-spin { to { transform: rotate(360deg); } }
 .shop-spin > svg { animation: shop-spin 22s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .shop-float, .shop-spin > svg { animation: none; } }
+
+/* store name plates floating over the 3D city */
+.city-label { position: absolute; left: 0; top: 0; z-index: 5; pointer-events: none; opacity: 0; padding: 4px 9px; border-radius: 9px; background: rgba(255,255,255,.94); color: #17191e;
+  box-shadow: 0 6px 16px -8px rgba(23,25,30,.5); font-size: 11px; line-height: 1.3; text-align: center; white-space: nowrap; }
+.city-label b, .city-label span { display: block; }
+.city-label b { font-size: 12.5px; }
+html.dark .city-label { background: rgba(26,29,37,.94); color: #eef0f4; }
+@media (max-width: 639px) { .city-label span { display: none; } }

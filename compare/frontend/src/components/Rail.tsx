@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router";
-import { ChartLine, Ellipsis, History, House, IndianRupee, Plug, ShoppingBasket, Store, TrendingUp } from "lucide-react";
+import { Building2, ChartLine, Ellipsis, History, House, IndianRupee, Plug, ShoppingBasket, Store, TrendingUp } from "lucide-react";
 import Logo from "./Logo";
 
 /** The main menu: a side bar on wide screens, a bottom tab bar with "More" on phones. */
@@ -8,6 +8,7 @@ const GROUPS = [
   [
     { to: "/", label: "HQ", tip: "Back to base", icon: House, end: true },
     { to: "/shop", label: "Snacks", tip: "Raid the snack aisle", icon: ShoppingBasket },
+    { to: "/city", label: "3D city", tip: "Change the weather, watch the city react", icon: Building2, wide: true },
   ],
   [
     { to: "/plan", label: "Forecast", tip: "Peek at tomorrow", icon: ChartLine },
@@ -25,6 +26,7 @@ const GROUPS = [
 
 /** What sits behind "More" on phones. */
 const MORE = [
+  { to: "/city", label: "3D city", icon: Building2 },
   { to: "/learn", label: "ETA brain", icon: TrendingUp },
   { to: "/bill", label: "The bill", icon: IndianRupee },
   { to: "/integrate", label: "Integrate", icon: Plug },

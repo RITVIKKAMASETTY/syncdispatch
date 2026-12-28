@@ -5,7 +5,7 @@ import { api } from "../api";
 import Calculator from "../components/Calculator";
 import DarkNav from "../components/DarkNav";
 import WordSwap from "../components/WordSwap";
-import { Beyond, BreakTheCity, Engine, Numbers, Truth } from "../components/Showcase";
+import { CityTeaser, Beyond, BreakTheCity, Engine, Numbers, Truth } from "../components/Showcase";
 import { Reveal, reducedMotion, useInView, CountUp } from "../lib/motion";
 import { useDemoOrder } from "../lib/demo";
 
@@ -233,6 +233,9 @@ export default function Landing() {
           <Link to="/shop?bulk=1" className="rise mt-5 inline-block text-[15px] text-hs underline-offset-4 hover:underline" style={delay(540)}>
             or throw 100 orders at it at once
           </Link>
+          <Link to="/city" className="rise mt-2 block w-fit text-[15px] text-hs underline-offset-4 hover:underline" style={delay(600)}>
+            or make it rain on the 3D city
+          </Link>
         </div>
 
       </Hero>
@@ -245,6 +248,8 @@ export default function Landing() {
       </div>
 
       <Numbers />
+
+      <CityTeaser />
 
       <Race />
 

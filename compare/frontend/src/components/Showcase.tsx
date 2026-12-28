@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
-import { ArrowRight, Bike, Boxes, ChartLine, Clock, CloudRain, Footprints, Layers, PackageX, Route, Store, TrendingUp, Users, type LucideIcon } from "lucide-react";
+import { ArrowRight, Bike, Boxes, ChartLine, Clock, CloudRain, Footprints, Layers, PackageX, Route, Store, Sun, TrendingUp, Users, type LucideIcon } from "lucide-react";
 import { CountUp, Reveal, useInView } from "../lib/motion";
 
 /* Every number here is from compare/README.md. The two small drawings are illustrations and say so. */
@@ -12,6 +12,31 @@ function Heading({ eyebrow, title, children }: { eyebrow: string; title: ReactNo
       <h2 className="text-4xl leading-[1.08] font-semibold tracking-tight sm:text-5xl">{title}</h2>
       <p className="mt-4 text-lg text-fg/70">{children}</p>
     </Reveal>
+  );
+}
+
+/* ------------------------------------------------------------------ the 3D city */
+
+/** Two stills of the same minute from /city, dry and raining. The live scene only loads on its own page. */
+export function CityTeaser() {
+  const [rain, setRain] = useState(false);
+  return (
+    <section className="mx-auto max-w-7xl px-5 pt-24 sm:px-8">
+      <Heading eyebrow="you control the weather" title={<>A whole city.<br />Your <span className="hl">bad ideas.</span></>}>
+        Watch every order move through a 3D Bengaluru. Then make it rain, send riders home or empty the shelves, and see both systems re-plan.
+      </Heading>
+      <Reveal>
+        <div className="card relative overflow-hidden">
+          <img src="/city/clear.jpg" alt="3D model city on a dry evening, with riders, stores and waiting customers" loading="lazy" width={1448} height={898} className="block aspect-[4/3] w-full object-cover sm:aspect-[16/9]" />
+          <img src="/city/rain.jpg" alt="The same minute in heavy rain, with dark clouds and wet roads" loading="lazy" width={1448} height={898}
+            className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-1000 ${rain ? "opacity-100" : "opacity-0"}`} />
+          <div className="absolute inset-x-4 bottom-4 flex flex-wrap justify-between gap-2">
+            <button onClick={() => setRain(!rain)} aria-pressed={rain} className="btn-soft">{rain ? <Sun size={18} /> : <CloudRain size={18} />} {rain ? "Clear the sky" : "Make it rain"}</button>
+            <Link to="/city" className="btn-soft !border-hs !bg-hs !text-white hover:!bg-hs-dim">Open the live city <ArrowRight size={18} /></Link>
+          </div>
+        </div>
+      </Reveal>
+    </section>
   );
 }
 

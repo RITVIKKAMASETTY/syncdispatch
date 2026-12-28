@@ -33,7 +33,7 @@ export interface OrderRecord {
 }
 
 export interface Leg { rider: string; kind: string; t0: number; t1: number; from: [number, number]; to: [number, number]; orders: string[]; path?: [number, number][] }
-export interface SimEvent { t: number; policy: Policy; orderId: string | null; type: string; text: string }
+export interface SimEvent { t: number; policy: Policy; orderId: string | null; type: string; text: string; meta?: { store?: string; rider?: string; orders?: string[] } }
 export interface Kpis { [k: string]: number | Record<string, number> }
 export interface PolicyResult {
   policy: Policy; orders: Record<string, OrderRecord>; events: SimEvent[]; legs: Leg[];

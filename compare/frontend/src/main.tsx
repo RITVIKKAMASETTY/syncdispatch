@@ -9,7 +9,7 @@ import { PresenterKeys } from "./lib/presenter";
 
 const TITLES: [RegExp, string][] = [
   [/^\/$/, "SyncDispatch · two delivery systems, one order"], [/^\/shop\/checkout/, "Checkout · SyncDispatch"], [/^\/shop/, "Shop · SyncDispatch"],
-  [/^\/track\//, "Your order · SyncDispatch"], [/^\/ops\/.+/, "Dashboard · SyncDispatch"], [/^\/ops/, "Runs · SyncDispatch"], [/^\/plan\/stock/, "Stock for tomorrow · SyncDispatch"], [/^\/plan/, "Plan tomorrow · SyncDispatch"], [/^\/learn/, "ETA learning · SyncDispatch"], [/^\/bill/, "Pricing for companies · SyncDispatch"], [/^\/results\//, "Results · SyncDispatch"], [/^\/m\//, "Your order, live · SyncDispatch"], [/^\/integrate/, "Integrate · SyncDispatch"], [/^\/setup/, "Set up your stores · SyncDispatch"],
+  [/^\/city/, "Live 3D city · SyncDispatch"], [/^\/track\//, "Your order · SyncDispatch"], [/^\/ops\/.+/, "Dashboard · SyncDispatch"], [/^\/ops/, "Runs · SyncDispatch"], [/^\/plan\/stock/, "Stock for tomorrow · SyncDispatch"], [/^\/plan/, "Plan tomorrow · SyncDispatch"], [/^\/learn/, "ETA learning · SyncDispatch"], [/^\/bill/, "Pricing for companies · SyncDispatch"], [/^\/results\//, "Results · SyncDispatch"], [/^\/m\//, "Your order, live · SyncDispatch"], [/^\/integrate/, "Integrate · SyncDispatch"], [/^\/setup/, "Set up your stores · SyncDispatch"],
 ];
 
 // Each page loads its own code on first visit (maps and charts are only fetched where used).
@@ -43,6 +43,7 @@ const router = createBrowserRouter([{
     { path: "/track/:runId", lazy: page(() => import("./pages/Track")) },
     { path: "/ops", lazy: page(() => import("./pages/Runs")) },
     { path: "/ops/:runId", lazy: page(() => import("./pages/Ops")) },
+    { path: "/city", lazy: page(() => import("./pages/City")) },
     { path: "/plan", lazy: page(() => import("./pages/Plan")) },
     { path: "/learn", lazy: page(() => import("./pages/Learn")) },
     { path: "/plan/stock", lazy: page(() => import("./pages/StockPlan")) },
