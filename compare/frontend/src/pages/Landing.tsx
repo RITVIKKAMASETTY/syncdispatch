@@ -5,6 +5,7 @@ import { api } from "../api";
 import Calculator from "../components/Calculator";
 import DarkNav from "../components/DarkNav";
 import WordSwap from "../components/WordSwap";
+import { Beyond, BreakTheCity, Engine, Numbers, Truth } from "../components/Showcase";
 import { Reveal, reducedMotion, useInView, CountUp } from "../lib/motion";
 import { useDemoOrder } from "../lib/demo";
 
@@ -243,7 +244,13 @@ export default function Landing() {
         </div>
       </div>
 
+      <Numbers />
+
       <Race />
+
+      <Engine />
+      <BreakTheCity />
+      <Beyond />
 
       {/* ------------------------------------------------ receipts */}
       <section className="relative mx-auto grid max-w-6xl items-center gap-12 px-5 py-24 sm:px-8 lg:grid-cols-2">
@@ -267,6 +274,8 @@ export default function Landing() {
           <Calculator />
         </Reveal>
       </section>
+
+      <Truth />
 
       {/* ------------------------------------------------ CTA */}
       <section className="relative mx-3 overflow-hidden rounded-[18px] bg-hs bg-linear-to-b from-[#4488f7] to-[#2468e8] px-5 py-20 text-center text-white sm:px-8">

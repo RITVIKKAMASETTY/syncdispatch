@@ -1,32 +1,39 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
-import { Zap } from "lucide-react";
 import GlassNav from "./GlassNav";
+import Logo from "./Logo";
+import { Quip, ScrollScooter } from "./NavFun";
 
 /** The one header every page uses: name on the left, pages in the middle, that page's buttons on the right. */
 export default function DarkNav({ runId, right }: { runId?: string; right?: ReactNode }) {
+  // On wide screens the Rail is the menu, so only the current run's tabs show here.
+  const menu = (to: string, label: string, end?: boolean) => ({ to, label, end, className: "lg:hidden" });
   const links = [
-    { to: "/shop", label: "Shop" },
+    menu("/shop", "Snack aisle"),
     ...(runId ? [
       { to: `/ops/${runId}`, label: "Dashboard" },
       { to: `/track/${runId}`, label: "Track order" },
       { to: `/results/${runId}`, label: "Results" },
     ] : []),
-    { to: "/plan", label: "Plan tomorrow" },
-    { to: "/learn", label: "ETA learning" },
-    { to: "/bill", label: "Pricing", className: "lg:hidden" }, // on wide screens these two are in the Rail
+    menu("/plan", "Crystal ball"),
+    menu("/learn", "ETA brain"),
+    menu("/bill", "The bill"),
     { to: "/integrate", label: "Integrate" },
     { to: "/setup", label: "Set up" },
-    { to: "/ops", label: "Runs", end: true, className: "lg:hidden" },
+    menu("/ops", "Replays", true),
   ];
   return (
     <header className="sticky-glass flex flex-wrap items-center gap-x-6 px-4 sm:px-6 print:hidden">
       <Link to="/" className="flex h-14 items-center gap-2">
-        <span className="grid h-8 w-8 place-items-center rounded-full bg-white text-hs shadow-sm lg:hidden"><Zap size={15} fill="currentColor" /></span>
+        <Logo size={32} className="lg:hidden" />
         <span className="text-[16px] font-semibold tracking-tight">HyperSpeed</span>
       </Link>
       <GlassNav links={links} className="order-last w-full lg:order-none lg:w-auto" />
-      <div className="ml-auto flex flex-wrap items-center justify-end gap-2 py-2">{right}</div>
+      <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2 py-2">
+        {!runId && <Quip />}
+        {right}
+      </div>
+      <ScrollScooter />
     </header>
   );
 }

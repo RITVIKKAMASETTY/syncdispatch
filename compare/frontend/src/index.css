@@ -211,11 +211,14 @@ html.presenter { font-size: 18px; }
 /* icon rail on wide screens */
 .rail { display: none; }
 @media (min-width: 1024px) {
-  .rail { position: fixed; z-index: 1001; top: 12px; bottom: 12px; left: 12px; width: 72px; display: flex; flex-direction: column; align-items: center; padding: 14px 0;
+  .rail { position: fixed; z-index: 1001; top: 12px; bottom: 12px; left: 12px; width: 72px; display: flex; flex-direction: column; align-items: center; padding: 14px 0; overflow-y: auto; scrollbar-width: none;
     border-radius: 18px; background: linear-gradient(180deg, #f8f9fa, #f3f4f6); border: 1.5px solid #fff; box-shadow: var(--shadow-soft); }
   #root { padding-left: 84px; }
 }
 @media print { #root { padding-left: 0; } }
+.rail-group { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 12px 0; width: 46px; }
+.rail-group + .rail-group { border-top: 1px solid var(--color-line); }
+.rail-group .rail-link { width: 64px; }
 .rail-link { display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 12px; font-weight: 500; color: var(--color-muted); }
 .rail-link > span { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 9999px; background: #fff; border: 1px solid #fff; box-shadow: var(--shadow-soft); transition: background .2s, border-color .2s, color .2s; }
 .rail-link:hover { color: var(--color-fg); }
@@ -354,3 +357,115 @@ body:has(.phone) .presenter-btn { display: none; }
 /* a row that scrolls sideways on a phone without showing a bar */
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* landing showcase */
+.lift { transition: transform .35s ease, box-shadow .35s ease; }
+.lift:hover { transform: translateY(-4px); box-shadow: 0 2px 4px rgba(23,25,30,.05), 0 22px 36px -22px rgba(23,25,30,.35); }
+.match-old { stroke: var(--color-tr); stroke-width: 2; stroke-dasharray: 5 6; opacity: .55; }
+.match-new { stroke: var(--color-hs); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.draw-in .match-new { animation: draw 1.6s ease-in-out forwards; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .lift { transition: none; } .match-new { stroke-dashoffset: 0; } .draw-in .match-new { animation: none; } }
+
+/* ===================================================================== dark theme */
+html.dark {
+  color-scheme: dark;
+  --color-ink: #0f1116; --color-cream: #0f1116; --color-panel: #171a21; --color-panel2: #262b35; --color-line: #2e333f;
+  --color-fg: #eef0f4; --color-muted: #a2a8b4; --color-hs: #4b86f5; --color-hs-dim: #8ab4ff; --color-tr: #f0932f; --color-tr-soft: #f5b36c;
+  --color-neutral-50: #1f232c; --color-neutral-100: #262b35; --color-neutral-200: #2e333f; --color-neutral-300: #3c4251;
+  --color-neutral-400: #7d8492; --color-neutral-500: #9aa1ad; --color-neutral-600: #b8bec9; --color-neutral-700: #d2d7df;
+  --color-neutral-800: #e3e6ec; --color-neutral-900: #eef0f4;
+  --color-amber-50: #2e2511; --color-amber-100: #3a2e12; --color-amber-600: #f0b54a; --color-amber-700: #f4c160; --color-amber-800: #f7d08a;
+  --color-red-50: #33191b; --color-red-100: #421e21; --color-red-600: #ff7b72; --color-red-700: #ff8f87;
+  --color-green-700: #4cd07d; --color-violet-50: #241c3d;
+  --shadow-soft: 0 1px 2px rgba(0,0,0,.4), 0 10px 24px -14px rgba(0,0,0,.7);
+}
+html.dark body { background-color: #0f1116; }
+html.dark :is(.card, .card-light, .glass, .sticky-glass, .rail, .track) { background: linear-gradient(180deg, #1a1d25, #161920); border-color: #2a2f3a; }
+html.dark :is(.bg-white, .tile, .pill, .btn-soft, .rail-link > span, .lane, .racer > b, .sticker) { background-color: #232833; border-color: #2e333f; }
+html.dark .sticker { background-image: none; }
+html.dark .btn-soft:hover { background-color: #2c3240; }
+html.dark :is(.pill, .btn-soft).bg-hs, html.dark .btn-soft.\!bg-hs { background-color: var(--color-hs); }
+html.dark .btn-black, html.dark .btn-black:hover { color: #12141a; }
+html.dark .bg-fg { background-color: #e8eaf0; color: #12141a; }
+html.dark .bg-fg.text-white { color: #12141a; }
+html.dark .bg-hs.text-panel { color: #fff; }
+html.dark .bg-fg { --color-muted: #4a4f58; --color-hs: #1a50b8; }
+html.dark :is([class*="bg-fg/40"], [class*="bg-fg/30"]) { background-color: rgba(0,0,0,.6); }
+/* pale tints set inline: orange (Traditional) and blue (HyperSpeed) */
+html.dark [style*="253, 240, 223"] { background: #2f2314 !important; } html.dark [style*="230, 239, 254"] { background: #172542 !important; }
+html.dark [aria-label^="3D map"] { background: #171a21 !important; }
+html.dark :is(.nav-lens, .rail-link.active > span) { background: linear-gradient(180deg, #27334d, #1f2a42); border-color: #3b5a94; }
+html.dark .lane { background-image: repeating-linear-gradient(90deg, #3c4251 0 26px, transparent 26px 52px); background-size: 100% 2px; background-position: 0 50%; background-repeat: no-repeat; }
+html.dark .bubble { border-color: #2e333f; } html.dark .bubble-tr { background: #2f2314; } html.dark .bubble-hs { background: #172542; }
+html.dark [class*="bg-[#fdf0df]"] { background-color: #2f2314; }
+html.dark [class*="bg-[#eceef1]"] { background-color: #262b35; }
+html.dark [class*="text-[#9a4f05]"] { color: #f5b36c; }
+html.dark [class*="text-[#1a50b8]"] { color: #8ab4ff; }
+html.dark [class*="border-[#e6e8ec]"] { border-color: #2e333f; }
+/* the receipt stays a sheet of paper */
+html.dark .receipt { background: #eef0f3; color: #17191e; --color-neutral-300: #cdd1d8; --color-tr: #e07b12; }
+/* landing story at night */
+html.dark .hero-sky { background: linear-gradient(180deg, #111a33 0%, #1a2036 70%); border-color: #2a2f3a; }
+html.dark .hero-read { background: linear-gradient(90deg, rgba(15,17,22,.96) 0%, rgba(15,17,22,.84) 32%, rgba(15,17,22,0) 56%); }
+@media (max-width: 1023px) { html.dark .hero-read { background: linear-gradient(180deg, #0f1116 0%, rgba(15,17,22,.92) 52%, rgba(15,17,22,0) 66%); } }
+html.dark .scene-pop { filter: brightness(.62) saturate(1.1); }
+/* drawings and charts that carry their own colours */
+html.dark [fill="#17191e"], html.dark [fill="#353941"] { fill: #e3e6ec; }
+html.dark [fill="#5b616b"], html.dark [fill="#4a4f58"] { fill: #a2a8b4; }
+html.dark svg [fill="#fff"]:not([stroke="#fff"]):is(rect) { fill: #232833; }
+html.dark [fill="#e3e6ea"], html.dark [fill="#e4e7ec"], html.dark [fill="#e6e8ec"] { fill: #2e333f; }
+html.dark [fill="#fdf0df"] { fill: #2f2314; } html.dark [fill="#e6effe"] { fill: #172542; }
+html.dark [stroke="#e3e6ea"], html.dark [stroke="#cdd1d8"] { stroke: #2e333f; }
+html.dark [stroke="#17191e"] { stroke: #e3e6ec; }
+html.dark .recharts-default-tooltip { background: #232833 !important; border-color: #2e333f !important; color: #eef0f4; }
+html.dark .recharts-rectangle.recharts-tooltip-cursor { fill: rgba(255,255,255,.06); }
+/* maps */
+html.dark :is(.leaflet-tile-pane, .maplibregl-canvas) { filter: invert(1) hue-rotate(180deg) brightness(.92) contrast(.9); }
+html.dark :is(.leaflet-container, .light-map.leaflet-container) { background: #171a21; }
+html.dark :is(.maplibregl-ctrl-group, .map3d-tip .maplibregl-popup-content, .maplibregl-ctrl-attrib) { background: #232833 !important; color: #eef0f4; border-color: #2e333f; }
+html.dark .maplibregl-ctrl-group button span { filter: invert(1); }
+html.dark .leaflet-control-attribution, html.dark .dark-tiles .leaflet-control-attribution { background: #232833cc !important; color: #a2a8b4; }
+html.dark .leaflet-control-attribution a, html.dark .maplibregl-ctrl-attrib a { color: #eef0f4 !important; }
+/* switching spreads out from the button */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-new(root) { animation: theme-spread .6s ease-in-out; }
+@keyframes theme-spread { from { clip-path: circle(0 at var(--tx, 50%) var(--ty, 0)) } to { clip-path: circle(160% at var(--tx, 50%) var(--ty, 0)) } }
+
+/* header extras */
+/* the sun and moon hang in the sky at the top right, beside the header rather than in it */
+.sticky-glass { margin-right: 92px; }
+.sky { position: fixed; z-index: 1002; top: 0; right: 0; width: 104px; height: 80px; cursor: pointer;
+  background: radial-gradient(closest-side at 58% 46%, #b4d2fb 0%, rgba(190,216,250,.75) 45%, rgba(230,232,236,0) 100%); }
+html.dark .sky { background: radial-gradient(closest-side at 58% 46%, #1d2850 0%, rgba(24,33,66,.8) 50%, rgba(15,17,22,0) 100%); }
+.sky:focus-visible { border-radius: 24px; }
+.sky svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.sky-sun, .sky-moon { transition: transform .9s var(--ease-out), opacity .6s; }
+.sky-moon { opacity: 0; transform: translate(-6px, 30px) scale(.6); }
+.sky-stars { opacity: 0; transition: opacity .8s; }
+.sky:hover .sky-sun, .sky:hover .sky-moon { filter: brightness(1.08); }
+.sun-pulse { transform-origin: 68px 38px; animation: sun-pulse 4s ease-in-out infinite; }
+@keyframes sun-pulse { 50% { transform: scale(1.12); } }
+.cloud { fill: url(#cloud-day); animation: drift 9s ease-in-out infinite alternate; }
+.cloud-front { opacity: .95; }
+.cloud-back { opacity: .8; animation-duration: 13s; animation-direction: alternate-reverse; }
+@keyframes drift { from { transform: translateX(-7px) } to { transform: translateX(8px) } }
+html.dark .sky-sun { opacity: 0; transform: translate(6px, 34px) scale(.6); }
+html.dark .sky-moon { opacity: 1; transform: none; }
+html.dark .cloud { fill: url(#cloud-night); }
+html.dark .cloud-front { opacity: .85; }
+html.dark .sky-stars { opacity: 1; }
+.sky-stars circle { animation: twinkle 2.6s ease-in-out infinite; }
+@keyframes twinkle { 50% { opacity: .25; } }
+@media (max-width: 640px) { .sticky-glass { margin-right: 72px; } .sky { width: 80px; height: 62px; } }
+@media print { .sticky-glass { margin-right: 12px; } }
+html.dark .pill.bg-fg { background-color: #e8eaf0; color: #12141a; }
+.quip { max-width: 30rem; }
+.quip:hover { border-color: var(--color-hs); }
+.scooter-track { position: absolute; left: 20px; right: 20px; bottom: -1px; height: 0; z-index: 1; }
+.scooter-line { position: absolute; left: 0; bottom: 0; height: 2px; border-radius: 2px; background: var(--color-hs); }
+.scooter { position: absolute; bottom: 1px; translate: -80% 0; color: var(--color-hs); }
+.rail-link:hover > span { animation: wiggle .45s ease-in-out; }
+@keyframes wiggle { 0%, 100% { rotate: 0deg } 30% { rotate: -12deg } 65% { rotate: 10deg } }
+@media (prefers-reduced-motion: reduce) { ::view-transition-new(root) { animation: none; } }
+
