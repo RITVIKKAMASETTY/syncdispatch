@@ -128,7 +128,7 @@ function ResultsInner({ run }: { run: Run }) {
 
   return (
     <div className="dark-app min-h-full pb-12">
-      <DarkNav runId={run.runId} right={
+      <DarkNav tight runId={run.runId} right={
         <div className="flex gap-2">
           <a href={api.csvUrl(run.runId)} className="pill flex items-center gap-1.5 border border-line"><Download size={15} /> CSV</a>
           <Link to={`/ops/${run.runId}`} className="pill flex items-center gap-1.5 bg-hs text-panel"><PlayCircle size={15} /> Replay</Link>

@@ -135,6 +135,7 @@ function TrackInner({ run, orderId }: { run: Run; orderId: string }) {
   return (
     <div className="min-h-full bg-cream pb-10">
       <DarkNav runId={run.runId} right={<>
+            <span className="hidden items-center gap-2 sm:flex">
             {guided && (
               <button onClick={next} title={moving ? "Skip the animation (→)" : "Next stage (→, Space, clicker)"}
                 className={`pill btn-depth flex items-center gap-1.5 bg-hs font-semibold text-onhs ${moving ? "opacity-80" : "shine"}`}>
@@ -142,6 +143,7 @@ function TrackInner({ run, orderId }: { run: Run; orderId: string }) {
               </button>
             )}
             <PhoneQR runId={run.runId} pb={pb} />
+            </span>
       </>} />
       <p className="mx-auto max-w-7xl px-6 text-sm text-neutral-500">Order <b className="text-fg">{order.id}</b> · {order.items.length} items · {run.orders.length - 1} other orders this hour</p>
 
@@ -311,16 +313,16 @@ function ProgressRow({ policy, rec, t, created, view, onPick }: {
   const cur = stageIndex(stageAt(rec, t));
   const c = LIGHT[policy];
   return (
-    <div className="mb-7 flex items-center gap-3">
+    <div className="mb-7 flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
       <span className={`w-28 text-sm font-semibold ${c.text}`}>{c.name}</span>
-      <div className="flex flex-1 items-center">
+      <div className="flex w-full min-w-0 flex-1 items-center">
         {STAGES.map((s, i) => {
           const done = i <= cur;
           const at = rec.stage_t[s];
           return (
             <div key={s} className="flex flex-1 items-center last:flex-none">
               <button onClick={() => onPick(s)} title={STAGE_LABEL[s]} className="relative flex flex-col items-center">
-                <span key={done ? "done" : "todo"} className={`relative grid h-7 w-7 place-items-center rounded-full border-2 text-[11px] font-bold transition-[box-shadow,transform] duration-300 ${done ? "node-flip" : ""} ${view === s ? "scale-110 ring-2 ring-fg/20 ring-offset-2" : ""}`}
+                <span key={done ? "done" : "todo"} className={`relative grid h-6 w-6 place-items-center rounded-full border-2 text-[11px] sm:h-7 sm:w-7 font-bold transition-[box-shadow,transform] duration-300 ${done ? "node-flip" : ""} ${view === s ? "scale-110 ring-2 ring-fg/20 ring-offset-2" : ""}`}
                   style={{ background: done ? c.main : "#fff", borderColor: done ? c.main : "#cdd1d8", color: done ? "#fff" : "#a3a8b1",
                     boxShadow: done ? `0 4px 12px -4px ${c.main}` : undefined }}>
                   {i + 1}

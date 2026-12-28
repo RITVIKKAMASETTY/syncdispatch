@@ -61,9 +61,9 @@ function OpsInner({ run }: { run: Run }) {
 
   return (
     <div className="dark-app min-h-full pb-8">
-      <DarkNav runId={run.runId} right={
+      <DarkNav tight runId={run.runId} right={
         <div className="flex items-center gap-2">
-          {run.judgeOrderId && <PhoneQR runId={run.runId} pb={pb} compact />}
+          {run.judgeOrderId && <span className="hidden sm:block"><PhoneQR runId={run.runId} pb={pb} compact /></span>}
           <Link to={`/results/${run.runId}`} className={`pill flex items-center gap-1.5 ${done ? "bg-hs text-panel" : "border border-line text-fg/80"}`}>
             <BarChart3 size={15} /> {done ? "See results" : "Results"}
           </Link>

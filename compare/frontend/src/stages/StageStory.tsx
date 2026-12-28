@@ -105,7 +105,7 @@ export default function StageStory({ run, recs, order, stage, t, moving }: {
     <section className="flip-up card-light overflow-hidden">
       <div className="flex flex-wrap items-center gap-3 border-b px-5 py-3">
         <span className="node-flip grid h-9 w-9 place-items-center rounded-full bg-fg text-sm font-bold text-hs">{i + 1}</span>
-        <div className="flex-1">
+        <div className="min-w-[70%] flex-1">
           <h2 className="text-lg font-semibold">Stage {i + 1} of 7 · {STAGE_LABEL[stage]}</h2>
           <p className="text-sm text-neutral-600">{WHAT[stage]}</p>
         </div>

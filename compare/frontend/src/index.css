@@ -457,7 +457,6 @@ html.dark .cloud-front { opacity: .85; }
 html.dark .sky-stars { opacity: 1; }
 .sky-stars circle { animation: twinkle 2.6s ease-in-out infinite; }
 @keyframes twinkle { 50% { opacity: .25; } }
-@media (max-width: 640px) { .sticky-glass { margin-right: 72px; } .sky { width: 80px; height: 62px; } }
 @media print { .sticky-glass { margin-right: 12px; } }
 html.dark .pill.bg-fg { background-color: #e8eaf0; color: #12141a; }
 .quip { max-width: 30rem; }
@@ -469,3 +468,55 @@ html.dark .pill.bg-fg { background-color: #e8eaf0; color: #12141a; }
 @keyframes wiggle { 0%, 100% { rotate: 0deg } 30% { rotate: -12deg } 65% { rotate: 10deg } }
 @media (prefers-reduced-motion: reduce) { ::view-transition-new(root) { animation: none; } }
 
+
+/* ===================================================================== phones and tablets */
+.rail-more, .more-sheet, .more-shade { display: none; }
+@media (max-width: 1023px) {
+  #root:has(.rail) { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
+
+  /* top: one full-width app bar; the sun or moon sits in the space kept free at its right end */
+  .sticky-glass { top: 0; margin: 0 0 8px; border-radius: 0; border-width: 0 0 1px; border-color: var(--color-line); gap: 0 10px; padding: 0 12px; box-shadow: 0 6px 16px -14px rgba(23,25,30,.45); }
+  .sticky-glass::after { display: none; }
+  .header-actions { flex-wrap: nowrap; margin-right: 60px; min-height: 56px; }
+  .header-actions .pill { padding: 7px 12px; white-space: nowrap; }
+  /* the current order's tabs: a second row, split evenly */
+  .sticky-glass nav a[href] { flex: 1 1 0; justify-content: center; padding-inline: 6px; min-height: 40px; }
+  .sticky-glass nav a.hidden { display: none; }
+  .sticky-glass .nav-lens { height: 32px; margin-top: -16px; }
+  .sky { width: 68px; height: 56px; top: 0; right: 4px; }
+
+  /* bottom: tabs docked to the edge of the screen */
+  .rail { display: block; position: fixed; z-index: 1500; left: 0; right: 0; bottom: 0; padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+    background: #fff; border-top: 1px solid var(--color-line); box-shadow: 0 -6px 16px -14px rgba(23,25,30,.45); }
+  html.dark .rail { background: #171a21; }
+  .rail > a { display: none; }
+  .rail nav { margin: 0; flex-direction: row; justify-content: space-around; }
+  .rail .rail-group { display: contents; }
+  .rail .rail-link { flex: 1; width: auto; gap: 2px; font-size: 11px; font-weight: 600; }
+  .rail .rail-link > span, html.dark .rail .rail-link > span { width: 52px; height: 28px; box-shadow: none; background: transparent; border-color: transparent; }
+  .rail .rail-link.active { color: var(--color-hs); }
+  .rail .rail-link.active > span { background: #e6effe; }
+  html.dark .rail .rail-link.active > span { background: #1f2a42; }
+  .rail .rail-wide { display: none; }
+  .rail-more { display: flex; }
+  .more-shade { display: block; position: fixed; inset: 0; z-index: -1; background: rgba(10,12,18,.4); }
+  .more-sheet { display: grid; position: absolute; right: 8px; bottom: calc(100% + 8px); min-width: 220px; padding: 8px; font-weight: 600; }
+  .presenter-btn { display: none; }
+}
+@media print { .sticky-glass { margin-right: 12px; } }
+
+/* eight entries in the side bar: tighten them on shorter screens so none is pushed off */
+@media (min-width: 1024px) and (max-height: 820px) {
+  .rail { padding: 8px 0; }
+  .rail nav { margin-top: 4px; }
+  .rail-group { gap: 4px; padding: 5px 0; }
+  .rail .rail-link { gap: 1px; font-size: 11px; }
+  .rail .rail-link > span { width: 32px; height: 32px; }
+}
+
+/* dark theme on the company pages */
+html.dark .setup-input { background: #232833; color: var(--color-fg); }
+html.dark .tint-card { background: linear-gradient(180deg, #1a1d25, #161920) !important; }
+html.dark [class*="bg-white/80"] { background-color: #262b35; }
+html.dark [class*="hover:bg-white/55"]:hover { background-color: #262b35; }
+html.dark [class*="bg-[#fff1dc]"] { background-color: #3a2a12; color: #f7c27d; }

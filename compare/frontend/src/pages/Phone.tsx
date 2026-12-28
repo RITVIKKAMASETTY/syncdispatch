@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router";
 import { Marker, Polyline } from "react-leaflet";
-import { Bike, Check, ClipboardList, MapPin, Package, Pause, Play, ShoppingBasket, Store, Wifi, Zap } from "lucide-react";
+import { Bike, Check, ClipboardList, MapPin, Package, Pause, Play, ShoppingBasket, Store, Wifi } from "lucide-react";
 import { api, type MyOrder } from "../api";
+import Logo from "../components/Logo";
 import MapBase from "../components/MapBase";
 import { COLOR, homeIcon, riderIcon, storeIcon } from "../components/markers";
 import { clock } from "../lib/format";
@@ -32,7 +33,7 @@ function Splash({ text, sub }: { text: string; sub?: string }) {
   return (
     <div className="grid min-h-[100svh] place-items-center p-8 text-center">
       <div>
-        <span className="phone-logo mx-auto grid h-16 w-16 place-items-center rounded-[22px] bg-fg text-white"><Zap size={28} fill="currentColor" /></span>
+        <Logo size={64} className="phone-logo mx-auto" />
         <p className="mt-5 text-lg font-semibold">{text}</p>
         {sub && <p className="mt-1 text-sm text-fg/50">{sub}</p>}
       </div>
@@ -102,7 +103,7 @@ function Live({ data }: { data: MyOrder }) {
       {/* header */}
       <header className="sticky top-2 z-[1000] flex items-center justify-between">
         <div className="glass flex items-center gap-2 rounded-full py-1.5 pr-3.5 pl-1.5">
-          <span className="grid h-7 w-7 place-items-center rounded-full bg-fg text-white"><Zap size={13} fill="currentColor" /></span>
+          <Logo size={28} />
           <span className="text-sm font-semibold tracking-tight">HyperSpeed</span>
         </div>
         <div className="glass flex rounded-full p-0.5 text-xs font-medium" role="group" aria-label="Which system">
@@ -210,7 +211,7 @@ function Live({ data }: { data: MyOrder }) {
       <div className="fixed inset-x-0 bottom-3 z-[1000] mx-auto max-w-md px-4">
         <div className="glass flex items-center gap-3 rounded-full py-2 pr-4 pl-2">
           <button onClick={() => { if (!pb.playing && (pb.t >= pb.end || pb.t < o.created_t - 60)) pb.seek(o.created_t - 20); pb.setPlaying(!pb.playing); }} aria-label={pb.playing ? "Pause" : "Play"}
-            className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-fg text-white">{pb.playing ? <Pause size={16} fill="currentColor" /> : <Play size={16} fill="currentColor" className="ml-0.5" />}</button>
+            className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-hs text-white">{pb.playing ? <Pause size={16} fill="currentColor" /> : <Play size={16} fill="currentColor" className="ml-0.5" />}</button>
           <div className="min-w-0 flex-1">
             <div className="h-1.5 overflow-hidden rounded-full bg-fg/10"><div className="h-full rounded-full transition-[width] duration-200" style={{ width: `${Math.max(0, Math.min(100, (100 * (t - o.created_t)) / Math.max(1, data.end - o.created_t)))}%`, background: color }} /></div>
             <p className="mt-1 flex justify-between text-[11px] text-fg/55">

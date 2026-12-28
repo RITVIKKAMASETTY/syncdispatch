@@ -23,8 +23,7 @@ function Root() {
   return (
     <>
       <PresenterKeys />
-      <Rail />
-      <ThemeToggle />
+      {!pathname.startsWith("/m/") && <><Rail /><ThemeToggle /></>}
       <div className="zig-top" aria-hidden="true" />
       <div className={`route-progress ${loading ? "on" : ""}`} />
       <div key={pathname} className="page-enter h-full">

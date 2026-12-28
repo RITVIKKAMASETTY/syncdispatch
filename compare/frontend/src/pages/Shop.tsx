@@ -31,9 +31,9 @@ export default function Shop() {
 
   return (
     <div className="min-h-full bg-cream">
-      <DarkNav right={<>
+      <DarkNav tight right={<>
           <button onClick={() => setParams({ bulk: "1" })} className="rounded-full border border-neutral-300 px-4 py-2 text-sm font-semibold hover:bg-neutral-50">
-            Simulate 100 orders
+            <span><span className="hidden sm:inline">Simulate </span>100 orders</span>
           </button>
           <button onClick={() => setOpen(true)} className="relative flex items-center gap-2 rounded-full bg-fg px-4 py-2 text-sm font-semibold text-panel">
             <ShoppingCart size={16} /> Cart

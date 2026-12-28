@@ -115,7 +115,7 @@ function Rollout() {
       <div className="mt-10 grid gap-4 md:grid-cols-3">
         {steps.map((s, i) => (
           <Reveal key={s.t} delay={i * 100} className="h-full">
-            <div className="card h-full p-6" style={{ background: s.tint }}>
+            <div className="card tint-card h-full p-6" style={{ background: s.tint }}>
               <div className="flex items-center justify-between">
                 <span className="grid h-10 w-10 place-items-center rounded-full bg-fg text-white">{s.icon}</span>
                 <span className="text-xs font-medium text-fg/50">{s.w}</span>
