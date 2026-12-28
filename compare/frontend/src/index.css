@@ -520,3 +520,27 @@ html.dark .tint-card { background: linear-gradient(180deg, #1a1d25, #161920) !im
 html.dark [class*="bg-white/80"] { background-color: #262b35; }
 html.dark [class*="hover:bg-white/55"]:hover { background-color: #262b35; }
 html.dark [class*="bg-[#fff1dc]"] { background-color: #3a2a12; color: #f7c27d; }
+
+/* ---------- Shop page: bold grocery look in the site theme (HyperSpeed blue, white, cool grey) ---------- */
+.shop { background: #e6e8ec; color: #17191e; }
+.shop-display { font-family: "Bricolage Grotesque", var(--font-display); font-weight: 800; letter-spacing: -0.035em; text-transform: uppercase; }
+.shop-serif { font-family: "Fraunces", Georgia, serif; font-style: italic; font-weight: 500; letter-spacing: -0.01em; }
+.shop-hero { background: radial-gradient(120% 90% at 85% 10%, #4a8af5 0%, #2468e8 45%, #1a50b8 100%); }
+/* wavy bottom edge, like a scalloped sticker */
+.shop-hero::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 26px;
+  background: radial-gradient(circle at 22px 30px, #e6e8ec 21px, transparent 22px) repeat-x; background-size: 44px 30px; }
+.shop-rays { background: repeating-conic-gradient(from 0deg at 78% 45%, rgba(255,255,255,.06) 0deg 7deg, transparent 7deg 18deg);
+  mask-image: radial-gradient(70% 80% at 78% 45%, #000 20%, transparent 75%); }
+.shop-card.card-light { background: #fff; border: 1.5px solid #fff; border-radius: 26px; box-shadow: var(--shadow-soft);
+  transition: transform .35s var(--ease-out), box-shadow .35s var(--ease-out); }
+.shop-card.card-light:hover { transform: translateY(-4px); box-shadow: 0 1px 2px rgba(23,25,30,.05), 0 24px 36px -22px rgba(23,25,30,.35); }
+.shop-card.is-in { box-shadow: 0 0 0 2.5px #2468e8, 0 18px 34px -22px rgba(36,104,232,.6); }
+.shop-add { transition: transform .2s var(--ease-out), background-color .2s, box-shadow .2s; box-shadow: 0 6px 14px -8px rgba(36,104,232,.9); }
+.shop-add:hover { transform: translateY(-1px) scale(1.04); background-color: #1a50b8; }
+.shop-add:active { transform: scale(.96); }
+.shop-noscroll { scrollbar-width: none; } .shop-noscroll::-webkit-scrollbar { display: none; }
+@keyframes shop-float { 0%, 100% { transform: translateY(0) rotate(var(--r, 0deg)); } 50% { transform: translateY(-10px) rotate(var(--r, 0deg)); } }
+.shop-float { animation: shop-float 6s ease-in-out infinite; transform: rotate(var(--r, 0deg)); }
+@keyframes shop-spin { to { transform: rotate(360deg); } }
+.shop-spin > svg { animation: shop-spin 22s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .shop-float, .shop-spin > svg { animation: none; } }
