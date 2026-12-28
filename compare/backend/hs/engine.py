@@ -182,7 +182,7 @@ class Env:
         self.push(t + HS_RESTOCK_DELAY_S, "TRANSFER", (sid, sku, units, src))
         self.transfers += 1
         self.emit(t, "TRANSFER_PLANNED", None, f"{units} × {W.product_by_sku[sku]['name']} sent from "
-                  f"{STORE_NAME[src]} to {STORE_NAME[sid]}; arrives in {HS_RESTOCK_DELAY_S // 60} min.", store=sid)
+                  f"{STORE_NAME[src]} to {STORE_NAME[sid]}; arrives in {HS_RESTOCK_DELAY_S // 60} min.", store=sid, src=src, sku=sku)
 
     def on_transfer(self, t: float, data):
         sid, sku, units, src = data

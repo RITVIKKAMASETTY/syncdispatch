@@ -9,6 +9,47 @@ export interface RunRequest {
 }
 export interface RunSummary { runId: string; createdAt: number; judgeOrderId: string | null; config: Run["config"]; comparison: Run["comparison"]; kpis: Record<string, Record<string, number>> }
 
+export type ConditionCase = "normal" | "rush" | "rain" | "riders" | "stockout";
+export interface CondStages { queue: number; pick: number; rider: number; ride: number }
+export interface CondWindow {
+  orders: number; delivered: number; cancelled: number; avgMin: number; p90Min: number; onTimePct: number; late: number; etaErrMin: number;
+  stages: CondStages;
+  decisions: { storeNotNearest: number; crossStoreRiders: number; batchedOrders: number; substitutions: number; missingItems: number };
+}
+export interface CondPolicy {
+  window: CondWindow;
+  events: { transfers: number; restocks: number; repositions: number; batches: number };
+  log: { t: number; type: string; text: string }[];
+  timeline: { t: number; type: string; text: string }[];
+  series: { min: number; waiting: number; open: number }[];
+  buckets: { from: number; orders: number; avg: number }[];
+  hour: { avgMin: number; onTimePct: number; costPerOrder: number; etaErrMin: number; km: number; completePct: number; riderSpread: number; busiestRider: number };
+}
+export interface CondDecision {
+  store: string; nearest: string; storeId: string; nearestId: string; storeKm: number | null; riderFrom: [number, number]; riderHome: string | null; storeReason: string; rider: string; riderReason: string; crossStore: boolean; batch: number; walkM: number;
+  missing: string[]; substitutions: { from: string; to: string }[]; etaMin: number | null; totalMin: number; stages: CondStages;
+}
+export interface ReplayPolicy {
+  legs: { r: string; k: string; t0: number; t1: number; a: [number, number]; b: [number, number] }[];
+  orders: { id: string; s: string | null; p: number | null; o: number | null; d: number | null; x: boolean; b: string | null }[];
+  captions: { t: number; k: "disruption" | "transfer" | "batch" | "cross" | "store"; text: string; src?: string; dst?: string }[];
+  stockOut: { t: number; s: string; n: number }[];
+}
+export interface Condition {
+  case: ConditionCase; label: string; seed: number; window: [number, number]; routing: string; rainRouting: string | null;
+  setup: { orders: number; riders: number; demand: string; distribution: string; stores: { id: string; name: string; pickers: number; riders: number }[] };
+  disruptions: Disruption[];
+  policies: Record<Policy, CondPolicy>;
+  example: ({ orderId: string; placedMin: number; zone: string; lat: number; lng: number; items: string[] } & Record<Policy, CondDecision>) | null;
+  spread: { hsFaster: number; hsSlower: number; same: number };
+  diffs: number[]; arrivals: number[]; storePos: { id: string; name: string; lat: number; lng: number }[];
+  replay: {
+    orders: { id: string; lat: number; lng: number; c: number; due: number }[];
+    riders: { id: string; home: string; lat: number; lng: number }[];
+    end: number;
+  } & Record<Policy, ReplayPolicy>;
+}
+
 async function j<T>(r: Response): Promise<T> {
   if (!r.ok) {
     let msg = r.statusText;
@@ -66,6 +107,7 @@ export const api = {
     fetch("/api/plan/check", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rain }) }).then(j<PlanCheck>),
   planHistoryUrl: "/api/plan/history.csv",
   learning: () => fetch("/api/eta/learning").then(j<Learning>),
+  condition: (c: ConditionCase, seed: number) => fetch(`/api/conditions/${c}?seed=${seed}`).then(j<Condition>),
   stock: (rain: string) => fetch(`/api/stock?rain=${encodeURIComponent(rain)}`).then(j<StockPlan>),
   stockCheck: (rain: string) =>
     fetch("/api/stock/check", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rain }) }).then(j<StockCheck>),

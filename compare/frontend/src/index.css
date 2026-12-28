@@ -544,3 +544,7 @@ html.dark [class*="bg-[#fff1dc]"] { background-color: #3a2a12; color: #f7c27d; }
 @keyframes shop-spin { to { transform: rotate(360deg); } }
 .shop-spin > svg { animation: shop-spin 22s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .shop-float, .shop-spin > svg { animation: none; } }
+
+/* the full-screen story has no side rail */
+#root:has(.story-page) { padding-left: 0; }
+body:has(.story-page) .presenter-btn { display: none; }
