@@ -10,7 +10,7 @@ import * as THREE from "three";
  */
 
 const INK = "#2a3342";
-/** Site palette: blue = HyperSpeed (stores' awnings, scooters); everything else stays quiet. */
+/** Site palette: blue = SyncDispatch (stores' awnings, scooters); everything else stays quiet. */
 const C = { brand: "#2f7ef7", slate: "#6b7c99", cream: "#f6f7f9", yellow: "#e8cd86", red: "#cf4a34", green: "#a7b99c", brown: "#cfa97d", crust: "#9a7f60", white: "#ffffff", road: "#6a717c", wall: "#eef0f3" };
 const LOOP = 15;
 const GROUND = -1.8;

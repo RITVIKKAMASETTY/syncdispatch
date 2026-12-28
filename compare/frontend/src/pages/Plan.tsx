@@ -125,7 +125,7 @@ function PlanInner({ plan, rain, setRain, loading }: { plan: DayPlan; rain: stri
 
         <Reveal className="card overflow-x-auto p-5">
           <p className="text-lg">Staff per hour</p>
-          <p className="mb-3 text-xs text-fg/50">Riders are sized for the high end of the likely range, using the simulator: the fewest riders at which HyperSpeed delivered {plan.staffing.targetOnTime}% of orders within 20 minutes at that volume, on dry or wet roads. Pickers: {plan.staffing.pickMinPerOrder} min of picking and packing per order, kept 75% busy.</p>
+          <p className="mb-3 text-xs text-fg/50">Riders are sized for the high end of the likely range, using the simulator: the fewest riders at which SyncDispatch delivered {plan.staffing.targetOnTime}% of orders within 20 minutes at that volume, on dry or wet roads. Pickers: {plan.staffing.pickMinPerOrder} min of picking and packing per order, kept 75% busy.</p>
           <table className="num w-full min-w-[720px] text-sm">
             <thead className="text-left text-fg/40">
               <tr><th className="py-1 font-normal">Hour</th><th className="font-normal">Orders (range)</th>
@@ -194,7 +194,7 @@ function Check({ plan, rain }: { plan: DayPlan; rain: string }) {
         <div className="fade-up mt-4">
           <p className="mb-2 text-sm text-fg/60">{hh(res.hour)}–{hh(res.hour + 1)} · {res.orders} orders · {res.riders} riders{res.rain ? " · heavy rain" : ""} · target {res.targetOnTime}% on time</p>
           <table className="num w-full text-sm">
-            <thead className="text-left text-fg/40"><tr><th className="py-1 font-normal">Riders per store</th><th className="font-normal">HyperSpeed on time</th><th className="font-normal">HyperSpeed avg</th><th className="font-normal">Traditional on time</th><th className="font-normal">Traditional avg</th><th /></tr></thead>
+            <thead className="text-left text-fg/40"><tr><th className="py-1 font-normal">Riders per store</th><th className="font-normal">SyncDispatch on time</th><th className="font-normal">SyncDispatch avg</th><th className="font-normal">Traditional on time</th><th className="font-normal">Traditional avg</th><th /></tr></thead>
             <tbody>
               {res.runs.map((r) => {
                 const h = r.kpis.HYPERSPEED, t = r.kpis.TRADITIONAL;

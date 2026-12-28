@@ -2,7 +2,7 @@
 @import "leaflet/dist/leaflet.css";
 
 @theme {
-  /* One theme: cool grey shell, soft light panels, white tiles, round controls. Blue is always HyperSpeed, orange always Traditional, violet always the customer. */
+  /* One theme: cool grey shell, soft light panels, white tiles, round controls. Blue is always SyncDispatch, orange always Traditional, violet always the customer. */
   --font-sans: "Urbanist", system-ui, sans-serif;
   --font-display: "Urbanist", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
@@ -392,7 +392,7 @@ html.dark .bg-fg.text-white { color: #12141a; }
 html.dark .bg-hs.text-panel { color: #fff; }
 html.dark .bg-fg { --color-muted: #4a4f58; --color-hs: #1a50b8; }
 html.dark :is([class*="bg-fg/40"], [class*="bg-fg/30"]) { background-color: rgba(0,0,0,.6); }
-/* pale tints set inline: orange (Traditional) and blue (HyperSpeed) */
+/* pale tints set inline: orange (Traditional) and blue (SyncDispatch) */
 html.dark [style*="253, 240, 223"] { background: #2f2314 !important; } html.dark [style*="230, 239, 254"] { background: #172542 !important; }
 html.dark [aria-label^="3D map"] { background: #171a21 !important; }
 html.dark :is(.nav-lens, .rail-link.active > span) { background: linear-gradient(180deg, #27334d, #1f2a42); border-color: #3b5a94; }

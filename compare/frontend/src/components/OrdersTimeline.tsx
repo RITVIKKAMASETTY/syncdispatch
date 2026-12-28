@@ -6,7 +6,7 @@ const COLS = 12;
 const hhmm = (s: number) => clock(s).slice(0, 5);
 
 /**
- * "Orders tonight": one row per order, a yellow bar for Traditional and a blue bar for HyperSpeed, each from
+ * "Orders tonight": one row per order, a yellow bar for Traditional and a blue bar for SyncDispatch, each from
  * the moment the order was placed to the moment it reached the door. Bars grow with playback; striped bands are disruptions.
  */
 export default function OrdersTimeline({ run, t, start, end, onOpen }: { run: Run; t: number; start: number; end: number; onOpen?: (id: string) => void }) {
@@ -43,7 +43,7 @@ export default function OrdersTimeline({ run, t, start, end, onOpen }: { run: Ru
         </div>
         <div className="flex flex-wrap items-center gap-3 text-xs text-fg/60">
           <span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-[3px]" style={{ background: TR }} />Traditional</span>
-          <span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-[3px]" style={{ background: HS }} />HyperSpeed</span>
+          <span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-[3px]" style={{ background: HS }} />SyncDispatch</span>
           {!!run.disruptions?.length && <span className="flex items-center gap-1.5"><i className="h-2.5 w-2.5 rounded-[3px] bg-[repeating-linear-gradient(45deg,#cdd1d8_0_3px,#eceef1_3px_6px)]" />Disruption</span>}
         </div>
       </div>
@@ -73,7 +73,7 @@ export default function OrdersTimeline({ run, t, start, end, onOpen }: { run: Ru
                       style={{ left: x(d.t0), width: w(d.t0, d.t1) }} />
                   ))}
                   <div className="absolute inset-x-0 top-[3px] h-[16px]">{bar(o.created_t, T[o.id]?.delivered_t ?? null, TR, "#17191e", `Traditional · ${o.id}`)}</div>
-                  <div className="absolute inset-x-0 bottom-[3px] h-[16px]">{bar(o.created_t, H[o.id]?.delivered_t ?? null, HS, "#ffffff", `HyperSpeed · ${o.id}`)}</div>
+                  <div className="absolute inset-x-0 bottom-[3px] h-[16px]">{bar(o.created_t, H[o.id]?.delivered_t ?? null, HS, "#ffffff", `SyncDispatch · ${o.id}`)}</div>
                   <span className="absolute inset-y-[-3px] w-[2px] rounded-full bg-hs" style={{ left: x(t) }} />
                 </div>
               </div>

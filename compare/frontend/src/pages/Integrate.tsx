@@ -31,7 +31,7 @@ export default function Integrate() {
             Plugs into what<br /><span className="text-fg/30">you already run.</span>
           </h1>
           <p className="hero-in mx-auto mt-5 max-w-2xl text-[clamp(16px,1.5vw,19px)] text-fg/60" style={{ "--d": "160ms" } as React.CSSProperties}>
-            No new app for customers, pickers or riders. HyperSpeed sits behind your order system as one API: an order goes in,
+            No new app for customers, pickers or riders. SyncDispatch sits behind your order system as one API: an order goes in,
             five decisions come back, and your existing store and rider apps carry them out.
           </p>
           <div className="hero-in mt-8 flex flex-wrap justify-center gap-3" style={{ "--d": "240ms" } as React.CSSProperties}>
@@ -74,7 +74,7 @@ function Architecture() {
     <Reveal>
       <section className="mt-16">
         <h2 className="text-center text-[clamp(26px,3.6vw,40px)] font-semibold tracking-[-0.04em]">Where it sits</h2>
-        <p className="mt-2 text-center text-sm text-fg/55">Your systems stay. HyperSpeed only decides; your apps still do the work.</p>
+        <p className="mt-2 text-center text-sm text-fg/55">Your systems stay. SyncDispatch only decides; your apps still do the work.</p>
         <div className="glass mt-8 grid items-center gap-3 rounded-[36px] p-5 sm:p-7 lg:grid-cols-[1fr_auto_1.1fr_auto_1fr]">
           <div className="space-y-3">
             <p className="px-1 text-xs font-semibold tracking-wide text-fg/45 uppercase">Your systems, unchanged</p>
@@ -83,7 +83,7 @@ function Architecture() {
           </div>
           <Flow label="order + stock + rider GPS" />
           <div className="space-y-3">
-            <Node tone="hs" icon={<Zap size={18} fill="currentColor" />} t="HyperSpeed decision API" d="POST /api/v1/decide · one call per order" />
+            <Node tone="hs" icon={<Zap size={18} fill="currentColor" />} t="SyncDispatch decision API" d="POST /api/v1/decide · one call per order" />
             <div className="grid grid-cols-5 gap-1.5 text-center text-[10.5px] font-medium text-fg/60">
               {["Store", "Pick list", "Batch", "Rider", "ETA"].map((x) => <span key={x} className="rounded-full bg-white/80 px-1 py-1 shadow-[0_0_0_1px_rgba(0,0,0,.05)]">{x}</span>)}
             </div>
@@ -105,7 +105,7 @@ function Architecture() {
 
 function Rollout() {
   const steps = [
-    { icon: <Eye size={18} />, n: "1", t: "Shadow", w: "Week 1", d: "We get a read-only copy of orders, stock and rider positions. HyperSpeed decides in parallel and nothing changes in your operation. You get a side-by-side report.", tint: "linear-gradient(160deg,#e3efff,#f6f9ff 70%)" },
+    { icon: <Eye size={18} />, n: "1", t: "Shadow", w: "Week 1", d: "We get a read-only copy of orders, stock and rider positions. SyncDispatch decides in parallel and nothing changes in your operation. You get a side-by-side report.", tint: "linear-gradient(160deg,#e3efff,#f6f9ff 70%)" },
     { icon: <ShieldCheck size={18} />, n: "2", t: "Advisory", w: "Week 2", d: "Decisions show up as suggestions in your dispatcher and store screens. People accept or override, and every override is logged for review.", tint: "linear-gradient(160deg,#ece9ff,#f8f7ff 70%)" },
     { icon: <Play size={18} />, n: "3", t: "Autopilot", w: "Weeks 3–4, then store by store", d: "Decisions go straight to the rider and picker apps: the picking walk and ETA first, then store choice and riders. Each store can switch back to its old rules with one setting.", tint: "linear-gradient(160deg,#e2f6ec,#f6fbf8 70%)" },
   ];

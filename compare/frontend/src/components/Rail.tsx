@@ -37,7 +37,7 @@ export default function Rail() {
   useEffect(() => setMore(false), [pathname]);
   return (
     <aside className="rail print:hidden">
-      <Link to="/" aria-label="HyperSpeed home" className="shrink-0 rounded-[13px] shadow-sm"><Logo size={44} /></Link>
+      <Link to="/" aria-label="SyncDispatch home" className="shrink-0 rounded-[13px] shadow-sm"><Logo size={44} /></Link>
       <nav aria-label="Main" className="mt-4 flex w-full flex-col items-center">
         {GROUPS.map((group) => (
           <div key={group[0].to} className="rail-group">

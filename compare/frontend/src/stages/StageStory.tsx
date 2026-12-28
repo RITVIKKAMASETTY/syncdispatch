@@ -7,10 +7,10 @@ import type { Disruption } from "../types";
 
 function during(run: Run, d: Disruption): string {
   const store = run.world.stores.find((s) => s.id === d.store)?.name ?? d.store;
-  if (d.type === "rain") return "Roads are wet (max 20 km/h), so every ride takes longer. HyperSpeed's estimates and choices use wet-road times; Traditional's ETA formula does not.";
-  if (d.type === "riders") return `${d.riders?.length ?? 0} riders based at ${store} are offline. Traditional can only use the riders left there; HyperSpeed can borrow riders from other stores.`;
+  if (d.type === "rain") return "Roads are wet (max 20 km/h), so every ride takes longer. SyncDispatch's estimates and choices use wet-road times; Traditional's ETA formula does not.";
+  if (d.type === "riders") return `${d.riders?.length ?? 0} riders based at ${store} are offline. Traditional can only use the riders left there; SyncDispatch can borrow riders from other stores.`;
   const names = (d.skus ?? []).map((k) => run.world.products.find((p) => p.sku === k)?.name ?? k).join(", ");
-  return `Supplier truck late at ${store}: ${names} out. Traditional sends whole orders to the next store with everything; HyperSpeed weighs that against queues, moves stock between stores and offers substitutes.`;
+  return `Supplier truck late at ${store}: ${names} out. Traditional sends whole orders to the next store with everything; SyncDispatch weighs that against queues, moves stock between stores and offers substitutes.`;
 }
 
 const storeName = (run: Run, id: string | null | undefined) => run.world.stores.find((s) => s.id === id)?.name ?? id ?? "";
@@ -113,7 +113,7 @@ export default function StageStory({ run, recs, order, stage, t, moving }: {
           <span className="flex items-center gap-1.5 rounded-full bg-neutral-100 px-3 py-1.5 text-xs font-semibold"><Loader2 size={13} className="animate-spin" /> clock running…</span>
         ) : both ? (
           <span className={`fade-up rounded-full px-3 py-1.5 text-sm font-semibold ${Math.abs(gap) < 0.1 ? "bg-neutral-100" : gap > 0 ? "bg-hs text-onhs" : "bg-[#fdf0df] text-[#9a4f05]"}`}>
-            {Math.abs(gap) < 0.1 ? "Level at this stage" : gap > 0 ? `HyperSpeed ${gap.toFixed(1)} min ahead` : `Traditional ${(-gap).toFixed(1)} min ahead`}
+            {Math.abs(gap) < 0.1 ? "Level at this stage" : gap > 0 ? `SyncDispatch ${gap.toFixed(1)} min ahead` : `Traditional ${(-gap).toFixed(1)} min ahead`}
           </span>
         ) : null}
       </div>

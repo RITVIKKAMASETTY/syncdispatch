@@ -195,7 +195,7 @@ function Check({ rain, date }: { rain: string; date: string }) {
           <p className="mb-2 text-sm text-fg/60">7–10 pm · {res.orders} orders · {res.riders} riders{res.rain ? " · heavy rain" : ""}</p>
           <table className="num w-full min-w-[560px] text-sm">
             <thead className="text-left text-fg/40">
-              <tr><th className="py-1 font-normal" /><th className="font-normal" colSpan={2}>Traditional</th><th className="font-normal" colSpan={2}>HyperSpeed</th></tr>
+              <tr><th className="py-1 font-normal" /><th className="font-normal" colSpan={2}>Traditional</th><th className="font-normal" colSpan={2}>SyncDispatch</th></tr>
               <tr><th /><th className="font-normal">Same mix</th><th className="font-normal">Plan</th><th className="font-normal">Same mix</th><th className="font-normal">Plan</th></tr>
             </thead>
             <tbody>
@@ -213,7 +213,7 @@ function Check({ rain, date }: { rain: string; date: string }) {
           <p className="mt-3 text-xs text-fg/45">
             Watch: <Link to={`/ops/${res.runs[0].runId}`} className="underline">same mix</Link> · <Link to={`/ops/${res.runs[1].runId}`} className="underline">plan</Link>.
             When the nearest store lacks an item, Traditional sends the whole order to a store that has everything, so poor stock shows up as slower delivery rather than missing items.
-            HyperSpeed moves stock between stores during the evening, so it needs a good plan less. One simulated evening; another day would differ somewhat.
+            SyncDispatch moves stock between stores during the evening, so it needs a good plan less. One simulated evening; another day would differ somewhat.
           </p>
         </div>
       )}

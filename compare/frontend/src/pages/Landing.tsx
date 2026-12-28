@@ -133,7 +133,7 @@ function Race() {
     window.addEventListener("resize", on);
     return () => { window.removeEventListener("scroll", on); window.removeEventListener("resize", on); cancelAnimationFrame(raf); };
   }, []);
-  // HyperSpeed finishes the track; Traditional (20.0 vs 16.5 min) is ~82% of the way when it does
+  // SyncDispatch finishes the track; Traditional (20.0 vs 16.5 min) is ~82% of the way when it does
   const hs = Math.min(1, p * 1.15), tr = hs * (16.5 / 20.0);
   const stage = Math.min(RACE.length - 1, Math.floor(hs * RACE.length * 0.999));
   const done = hs >= 1;
@@ -149,7 +149,7 @@ function Race() {
             <div className="track">
               {RACE.map((_, i) => <span key={i} className={`flag ${i <= stage ? "on" : ""}`} style={{ left: `${((i + 1) / RACE.length) * 100}%` }}>{i + 1}</span>)}
               <div className="lane"><div className="racer racer-tr" style={{ left: `max(150px, ${tr * 100}%)` }}><b>Traditional</b><span><Bike size={22} /></span></div></div>
-              <div className="lane"><div className="racer racer-hs" style={{ left: `max(150px, ${hs * 100}%)` }}><b>HyperSpeed</b><span><Bike size={22} /></span></div></div>
+              <div className="lane"><div className="racer racer-hs" style={{ left: `max(150px, ${hs * 100}%)` }}><b>SyncDispatch</b><span><Bike size={22} /></span></div></div>
             </div>
           </div>
 
@@ -159,10 +159,10 @@ function Race() {
               <p className="text-lg font-semibold">{RACE[stage].t}</p>
             </div>
             <div key={`a${stage}`} className="bubble bubble-tr pop-in"><p className="text-sm font-semibold text-tr-soft">Traditional</p><p className="mt-1 text-lg">{RACE[stage].a}</p></div>
-            <div key={`b${stage}`} className="bubble bubble-hs pop-in" style={{ animationDelay: "80ms" }}><p className="text-sm font-semibold text-hs">HyperSpeed</p><p className="mt-1 text-lg">{RACE[stage].b}</p></div>
+            <div key={`b${stage}`} className="bubble bubble-hs pop-in" style={{ animationDelay: "80ms" }}><p className="text-sm font-semibold text-hs">SyncDispatch</p><p className="mt-1 text-lg">{RACE[stage].b}</p></div>
           </div>
           <p className={`mt-6 text-lg transition-opacity duration-500 ${done ? "opacity-100" : "opacity-0"}`}>
-            HyperSpeed wins by <b className="hl">3.5 minutes</b> on average. Traditional is still looking for parking.
+            SyncDispatch wins by <b className="hl">3.5 minutes</b> on average. Traditional is still looking for parking.
           </p>
         </div>
       </div>
@@ -174,7 +174,7 @@ function Receipt() {
   const [ref, inView] = useInView<HTMLDivElement>();
   return (
     <div ref={ref} className={`receipt mx-auto w-full max-w-md ${inView ? "print-in" : "opacity-0"}`}>
-      <p className="text-center text-lg font-semibold tracking-[.3em]">HYPERSPEED</p>
+      <p className="text-center text-lg font-semibold tracking-[.3em]">SYNCDISPATCH</p>
       <p className="text-center text-xs">EVENING PEAK · 100 ORDERS · 40 RIDERS<br />AVERAGE OF 5 RUNS</p>
       <div className="my-4 border-t border-dashed border-neutral-300" />
       <div className="grid grid-cols-[1fr_auto_auto] gap-x-4 gap-y-2 text-sm">
@@ -261,7 +261,7 @@ export default function Landing() {
             We ran the same 100 orders through both systems on real Bengaluru roads, five times over. No cherry-picking: when Traditional wins an order,
             the simulator shows it.
           </p>
-          <p className="mt-3 max-w-md text-sm text-fg/50">Over 30 random pins in an evening rush, HyperSpeed was faster for 27, median 13.6 min sooner.</p>
+          <p className="mt-3 max-w-md text-sm text-fg/50">Over 30 random pins in an evening rush, SyncDispatch was faster for 27, median 13.6 min sooner.</p>
         </Reveal>
         <Receipt />
       </section>

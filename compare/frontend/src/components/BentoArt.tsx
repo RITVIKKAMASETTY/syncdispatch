@@ -1,9 +1,9 @@
-/** Small diagrams for the landing bento grid. Orange = Traditional, blue = HyperSpeed. */
+/** Small diagrams for the landing bento grid. Orange = Traditional, blue = SyncDispatch. */
 import { HS, TR } from "../theme";
 
 const INK = "#1d1d1f", LINE = "#e5e5ea";
 
-/** Three stores: the nearest has a long queue, HyperSpeed sends the order to one with room. */
+/** Three stores: the nearest has a long queue, SyncDispatch sends the order to one with room. */
 export function StoreArt() {
   const stores = [
     { x: 70, q: 9, name: "Nearest", tag: "Long queue" },
@@ -76,7 +76,7 @@ export function MatchArt() {
 
 /** Checkout promise vs real arrival: average error, measured. */
 export function EtaArt() {
-  const rows = [{ l: "Traditional", v: 6.8, c: TR }, { l: "HyperSpeed", v: 1.4, c: HS }];
+  const rows = [{ l: "Traditional", v: 6.8, c: TR }, { l: "SyncDispatch", v: 1.4, c: HS }];
   return (
     <div className="space-y-4">
       {rows.map((r) => (

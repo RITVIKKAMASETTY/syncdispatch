@@ -121,20 +121,20 @@ export function DisruptionImpact({ run }: { run: Run }) {
             ["ETA error", `${tr.eta.toFixed(1)} min`, `${hs.eta.toFixed(1)} min`],
             ["Items removed at checkout", `${tr.removed}`, `${hs.removed}`],
           ];
-          const reactions = d.type === "rain" ? `HyperSpeed re-planned with wet-road times; its ETA stayed within ${hs.eta.toFixed(1)} min while Traditional's fixed formula was off by ${tr.eta.toFixed(1)} min.`
-            : d.type === "riders" ? `HyperSpeed covered with ${hs.cross} cross-store rider assignment${hs.cross === 1 ? "" : "s"}; Traditional's orders at that store waited for the riders left.`
-              : `HyperSpeed moved stock between stores ${hs.transfers}× and substituted in ${hs.subs} order${hs.subs === 1 ? "" : "s"}; Traditional waited for the late supplier truck.`;
+          const reactions = d.type === "rain" ? `SyncDispatch re-planned with wet-road times; its ETA stayed within ${hs.eta.toFixed(1)} min while Traditional's fixed formula was off by ${tr.eta.toFixed(1)} min.`
+            : d.type === "riders" ? `SyncDispatch covered with ${hs.cross} cross-store rider assignment${hs.cross === 1 ? "" : "s"}; Traditional's orders at that store waited for the riders left.`
+              : `SyncDispatch moved stock between stores ${hs.transfers}× and substituted in ${hs.subs} order${hs.subs === 1 ? "" : "s"}; Traditional waited for the late supplier truck.`;
           return (
             <div key={i} className="rise rounded-2xl border border-line p-4 transition-colors hover:border-panel/25" style={{ "--d": `${i * 100}ms` } as React.CSSProperties}>
               <p className="flex items-center gap-2"><span className="grid h-7 w-7 place-items-center rounded-full text-panel" style={{ background: m.color }}><Icon size={15} /></span>
                 <b>{d.label}</b><span className="text-xs text-fg/50">{mmss(d.t0)}–{mmss(d.t1)}</span></p>
               <p className="mt-1 text-xs text-fg/60">{d.detail}</p>
               <table className="mt-3 w-full text-xs">
-                <thead className="text-left text-fg/40"><tr><th className="py-1 font-normal" /><th className="font-normal">Traditional</th><th className="font-normal">HyperSpeed</th></tr></thead>
+                <thead className="text-left text-fg/40"><tr><th className="py-1 font-normal" /><th className="font-normal">Traditional</th><th className="font-normal">SyncDispatch</th></tr></thead>
                 <tbody>{rows.map(([l, a, b]) => <tr key={l} className="border-t border-line"><td className="py-1 text-fg/60">{l}</td><td className="num text-tr-soft">{a}</td><td className="num text-hs">{b}</td></tr>)}</tbody>
               </table>
               <p className="mt-3 rounded-xl bg-hs/10 px-3 py-2 text-xs text-hs">
-                {gain >= 0.05 ? `${gain.toFixed(1)} min faster with HyperSpeed. ` : gain <= -0.05 ? `Traditional ${(-gain).toFixed(1)} min faster here. ` : ""}{reactions}
+                {gain >= 0.05 ? `${gain.toFixed(1)} min faster with SyncDispatch. ` : gain <= -0.05 ? `Traditional ${(-gain).toFixed(1)} min faster here. ` : ""}{reactions}
               </p>
             </div>
           );

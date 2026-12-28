@@ -4,7 +4,7 @@ import { useCart } from "./cart";
 /**
  * One-click demo order for presentations: a 4-item basket and a pin inside the evening rush
  * area near Ulsoor. Checked over 12 random seeds with the checkout settings ("Rush near you",
- * 40 riders): HyperSpeed was faster in all 12, median 18 min sooner. Every demo still runs a
+ * 40 riders): SyncDispatch was faster in all 12, median 18 min sooner. Every demo still runs a
  * fresh random seed, so the numbers on screen are a new simulation each time.
  */
 export const DEMO = {

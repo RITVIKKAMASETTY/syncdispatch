@@ -3,7 +3,7 @@
  * Used by /bill and the landing-page calculator so both always show the same numbers.
  */
 
-/** Measured delivery cost per order, Traditional → HyperSpeed (compare/README.md: clustered customers,
+/** Measured delivery cost per order, Traditional → SyncDispatch (compare/README.md: clustered customers,
  * 40 riders, average of 5 seeds). No saving was measured for quiet hours, so they count as zero. */
 export const SAVING_PER_ORDER = {
   rush: { before: 102, after: 86 },     // evening peak

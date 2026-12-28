@@ -4,7 +4,7 @@ import { CountUp, Tilt } from "../lib/motion";
 import { STORE_TIERS, storeFee } from "../lib/pricing";
 
 /**
- * Traditional vs HyperSpeed calculator. Every per-order figure is measured in this simulator
+ * Traditional vs SyncDispatch calculator. Every per-order figure is measured in this simulator
  * (compare/README.md: clustered customers, 40 riders, average of 5 seeds; disruptions at evening peak).
  * The calculator only multiplies those per-order averages by your order volume.
  */
@@ -71,7 +71,7 @@ export default function Calculator() {
         {/* ------------------------------------------------ inputs */}
         <div>
           <p className="text-xs font-semibold tracking-[.2em] text-hs uppercase">Savings calculator</p>
-          <h2 className="mt-2 text-3xl leading-tight font-semibold tracking-tight sm:text-4xl">Your numbers, <span className="text-tr-soft">Traditional</span> vs <span className="text-hs">HyperSpeed</span></h2>
+          <h2 className="mt-2 text-3xl leading-tight font-semibold tracking-tight sm:text-4xl">Your numbers, <span className="text-tr-soft">Traditional</span> vs <span className="text-hs">SyncDispatch</span></h2>
 
           <div className="mt-6 flex flex-wrap gap-2">
             {PRESETS.map((p) => (
@@ -118,12 +118,12 @@ export default function Calculator() {
           </div>
 
           <Tilt className="mt-5 overflow-hidden rounded-[16px] bg-hs p-6 text-white" max={6} glare>
-            <p className="pop-sm text-sm font-medium text-white/80">Delivery cost saved with HyperSpeed · {period.label.toLowerCase()}</p>
+            <p className="pop-sm text-sm font-medium text-white/80">Delivery cost saved with SyncDispatch · {period.label.toLowerCase()}</p>
             <p className="pop num mt-1 text-5xl font-bold tracking-tight sm:text-6xl">
               <Money value={r.saved} />
             </p>
             <div className="pop-sm mt-4 grid grid-cols-3 gap-3 border-t border-white/25 pt-4 text-sm">
-              <div><p className="text-white/75">HyperSpeed fee</p><p className="num font-semibold">{inr(r.fee)}</p></div>
+              <div><p className="text-white/75">SyncDispatch fee</p><p className="num font-semibold">{inr(r.fee)}</p></div>
               <div><p className="text-white/75">You keep</p><p className="num font-semibold">{inr(r.net)}</p></div>
               <div><p className="text-white/75">Return on fee</p><p className="num font-semibold">{r.roi.toFixed(1)}×</p></div>
             </div>
@@ -165,7 +165,7 @@ function Versus({ icon, label, a, b, fmt, sub }: { icon: ReactNode; label: strin
         <p className="text-[11px] text-hs">{sub}</p>
       </div>
       <Bar color="ember" pct={(a / max) * 100} value={fmt(a)} name="Traditional" />
-      <Bar color="lime" pct={(b / max) * 100} value={fmt(b)} name="HyperSpeed" />
+      <Bar color="lime" pct={(b / max) * 100} value={fmt(b)} name="SyncDispatch" />
     </div>
   );
 }

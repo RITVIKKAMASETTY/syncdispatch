@@ -43,12 +43,12 @@ export default function Race() {
     <div className="glass rounded-[36px] p-2.5">
       <div className="grid gap-2.5 md:grid-cols-2">
         <Lane name="Traditional" desc="Nearest store · first free rider · one trip per order" color={TR} total={TR_MIN} sim={sim} route={ROUTE.TRADITIONAL} />
-        <Lane name="HyperSpeed" desc="Stock- and queue-aware store · batching · joint dispatch" color={HS} total={HS_MIN} sim={sim} route={ROUTE.HYPERSPEED} />
+        <Lane name="SyncDispatch" desc="Stock- and queue-aware store · batching · joint dispatch" color={HS} total={HS_MIN} sim={sim} route={ROUTE.HYPERSPEED} />
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-3 pb-1.5 text-sm">
         <p className={`font-medium transition-all duration-500 ${hsDone ? "opacity-100" : "opacity-40"}`}>
-          {trDone ? <>HyperSpeed arrived <span className="text-hs">{gap.toFixed(1)} min sooner</span>, on average.</>
-            : hsDone ? <>HyperSpeed has delivered. Traditional is still on the way…</> : <>Both systems got the order at the same second.</>}
+          {trDone ? <>SyncDispatch arrived <span className="text-hs">{gap.toFixed(1)} min sooner</span>, on average.</>
+            : hsDone ? <>SyncDispatch has delivered. Traditional is still on the way…</> : <>Both systems got the order at the same second.</>}
         </p>
         <p className="text-xs text-fg/45">Shown at the measured averages: 100 orders, evening rush, 40 riders, 5 seeds</p>
       </div>
@@ -76,7 +76,7 @@ function Lane({ name, desc, color, total, sim, route }: { name: string; desc: st
           <p className="mt-0.5 text-xs text-fg/50">{desc}</p>
         </div>
         <span className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium transition-all duration-500 ${done ? "scale-100 opacity-100" : "scale-90 opacity-0"}`}
-          style={{ background: color + "1f", color: name === "HyperSpeed" ? "#0058b0" : "#b25000" }}>
+          style={{ background: color + "1f", color: name === "SyncDispatch" ? "#0058b0" : "#b25000" }}>
           <Check size={13} strokeWidth={2.5} /> Delivered
         </span>
       </div>

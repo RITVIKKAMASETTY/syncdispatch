@@ -19,7 +19,7 @@ export default function DarkNav({ runId, right, tight }: { runId?: string; right
       <Link to="/" className="flex h-14 items-center gap-2">
         <Logo size={32} className="lg:hidden" />
         {/* `tight`: several buttons on this page, so narrow phones show the mark alone */}
-        <span className={`text-[16px] font-semibold tracking-tight ${tight ? "max-[429px]:sr-only" : ""}`}>HyperSpeed</span>
+        <span className={`text-[16px] font-semibold tracking-tight ${tight ? "max-[429px]:sr-only" : ""}`}>SyncDispatch</span>
       </Link>
       <GlassNav links={links} className="order-last w-full lg:order-none lg:w-auto" />
       <div className="header-actions ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2 py-2">

@@ -26,7 +26,7 @@ function useMapMode(): ["3d" | "2d", (m: "3d" | "2d") => void] {
   return [mode, (m) => { localStorage.setItem(MODE_KEY, m); setMode(m); }];
 }
 
-const NAME: Record<Policy, string> = { TRADITIONAL: "Traditional", HYPERSPEED: "HyperSpeed" };
+const NAME: Record<Policy, string> = { TRADITIONAL: "Traditional", HYPERSPEED: "SyncDispatch" };
 // greys while waiting, then distinct hues; yellow and blue are kept for the two systems
 const STAGE_COLORS = ["#c3c7ce", "#959ba5", "#30b0c7", "#10b981", "#a78bfa", "#7c3aed", "#2468e8"];
 
@@ -118,7 +118,7 @@ function OpsInner({ run }: { run: Run }) {
             </div>
           </div>
           <p className="px-2 text-xs text-fg/55">
-            <b className="text-fg/80">How to read the maps:</b> the same evening runs twice, Traditional on the left and HyperSpeed on the right.
+            <b className="text-fg/80">How to read the maps:</b> the same evening runs twice, Traditional on the left and SyncDispatch on the right.
             Small dots are customers waiting, coloured by stage (legend on the left). The number on each store is how many orders are inside it (queued, being picked or packed).
             Coloured riders are moving, with the road still to drive drawn as a line; grey riders are idle, and dark riders ringed in amber are offline (rider shortage). A blue streaked map means it is raining. Your order is the violet pin.
           </p>
@@ -142,7 +142,7 @@ function Kpi({ title, a, b, decimals = 0, unit, hint }: { title: string; a: numb
         <span className="text-xs opacity-50">→</span>
         <span className={`num pop text-2xl font-semibold text-hs`}><CountUp value={b} decimals={decimals} duration={450} /></span>
       </div>
-      <p className="mt-0.5 text-[11px] opacity-50">{unit} · Trad → HS</p>
+      <p className="mt-0.5 text-[11px] opacity-50">{unit} · Trad → SD</p>
       <p className="mt-1 text-[11px] leading-tight opacity-60">{hint}</p>
     </Tilt>
   );
@@ -235,7 +235,7 @@ function EventFeed({ run, t }: { run: Run; t: number }) {
   return (
     <div className="card p-5">
       <p className="text-lg">Decisions & events</p>
-      <p className="mb-3 text-xs text-fg/50">Disruptions and how each system answers them, moves only HyperSpeed makes (store switches, batches, rider repositioning, stock transfers, early restocks), and cancellations. Newest first.</p>
+      <p className="mb-3 text-xs text-fg/50">Disruptions and how each system answers them, moves only SyncDispatch makes (store switches, batches, rider repositioning, stock transfers, early restocks), and cancellations. Newest first.</p>
       <div className="space-y-2.5">
         {shown.map((e) => (
           <div key={`${e.policy}-${e.t}-${e.type}-${e.text}`} className="feed-in text-xs">
@@ -291,7 +291,7 @@ function OrdersTable({ run, t, onOpen }: { run: Run; t: number; onOpen: (id: str
       <table className="w-full text-sm">
         <thead className="sticky top-0 bg-panel text-left text-fg/40"><tr>
           <th className="py-2 font-normal">Order</th><th className="font-normal">Placed</th><th className="font-normal">Items</th>
-          <th className="font-normal">Traditional</th><th className="font-normal">HyperSpeed</th></tr></thead>
+          <th className="font-normal">Traditional</th><th className="font-normal">SyncDispatch</th></tr></thead>
         <tbody>
           {rows.map((o) => (
             <tr key={o.id} onClick={() => onOpen(o.id)} className={`border-t border-line ${o.judge ? "cursor-pointer bg-fg/5" : ""}`}>

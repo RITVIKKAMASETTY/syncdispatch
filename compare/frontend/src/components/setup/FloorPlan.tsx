@@ -8,7 +8,7 @@ const PAD = 26;
 
 /**
  * Top-down floor plan of one store format, in metres: aisles of bays coloured by category, the
- * pick/pack station on the front cross-aisle, and optional picking walks (HyperSpeed vs list order).
+ * pick/pack station on the front cross-aisle, and optional picking walks (SyncDispatch vs list order).
  */
 export default function FloorPlan({ g, placement, products, colors, walks, stops, className = "" }: {
   g: Geometry; placement: Record<string, [number, number]>; products: Item[]; colors: Record<string, string>;

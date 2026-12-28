@@ -4,7 +4,7 @@ import { reducedMotion } from "../lib/motion";
 /**
  * Decorative 3D isometric city for the landing page, in plain CSS 3D (no WebGL):
  * three dark stores as extruded blocks, houses, roads, your pin, and two riders driving to it.
- * The yellow (Traditional) rider comes from the nearest store the long way; the blue (HyperSpeed)
+ * The yellow (Traditional) rider comes from the nearest store the long way; the blue (SyncDispatch)
  * rider from a store with a free rider. Illustrative only: no numbers are shown.
  */
 const SIZE = 360;
@@ -86,7 +86,7 @@ export default function CityScene() {
         <span className="flex items-center gap-1.5 rounded-full border border-line bg-panel/70 px-3 py-1.5 text-fg/80 backdrop-blur">
           <span className="h-2.5 w-2.5 rounded-full bg-tr" /> Traditional rider</span>
         <span className="flex items-center gap-1.5 rounded-full border border-line bg-panel/70 px-3 py-1.5 text-fg/80 backdrop-blur">
-          <span className="h-2.5 w-2.5 rounded-full bg-hs" /> HyperSpeed rider</span>
+          <span className="h-2.5 w-2.5 rounded-full bg-hs" /> SyncDispatch rider</span>
         <span className="flex items-center gap-1.5 rounded-full border border-line bg-panel/70 px-3 py-1.5 text-fg/80 backdrop-blur">
           <span className="h-2.5 w-2.5 rounded-full bg-[#7c4dff]" /> You</span>
       </div>

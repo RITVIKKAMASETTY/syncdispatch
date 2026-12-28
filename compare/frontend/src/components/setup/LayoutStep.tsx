@@ -96,7 +96,7 @@ export default function LayoutStep({ draft, edit, view }: { draft: WorkspaceIn; 
       <div>
         <h2 className="text-2xl font-semibold tracking-tight">How is each store laid out?</h2>
         <p className="mt-1 text-sm text-fg/60">
-          Describe a store format once and use it for every store built the same way. HyperSpeed plans each picker's walk on this floor.
+          Describe a store format once and use it for every store built the same way. SyncDispatch plans each picker's walk on this floor.
         </p>
       </div>
 
@@ -128,7 +128,7 @@ export default function LayoutStep({ draft, edit, view }: { draft: WorkspaceIn; 
 
           <div>
             <p className="text-[13px] font-medium text-fg/70">Which aisles hold each category</p>
-            <p className="text-xs text-fg/45">Leave a category on Auto and HyperSpeed places it, with popular items nearest the packing station.</p>
+            <p className="text-xs text-fg/45">Leave a category on Auto and SyncDispatch places it, with popular items nearest the packing station.</p>
             <ul className="mt-3 space-y-2.5">
               {cats.map((c) => {
                 const mine = L.category_aisles[c] ?? [];
@@ -186,7 +186,7 @@ export default function LayoutStep({ draft, edit, view }: { draft: WorkspaceIn; 
           {hs && lo && (
             <div className="num mt-3 grid grid-cols-2 gap-3 text-sm">
               <div className="rounded-2xl bg-hs/[0.07] p-3">
-                <p className="flex items-center gap-1.5 text-xs font-medium text-hs"><i className="inline-block h-[3px] w-4 rounded bg-hs" /> HyperSpeed walk</p>
+                <p className="flex items-center gap-1.5 text-xs font-medium text-hs"><i className="inline-block h-[3px] w-4 rounded bg-hs" /> SyncDispatch walk</p>
                 <p className="mt-1 text-xl font-semibold">{Math.round(hs.walk_m)} m</p>
                 <p className="text-xs text-fg/55">pick {(hs.pick_s / 60).toFixed(1)} min{saved > 0 ? ` · ${saved}% shorter` : ""}</p>
               </div>

@@ -50,7 +50,7 @@ export function TimeBreakdown({ recs, order, t }: { recs: Record<Policy, OrderRe
       <table className="mt-4 w-full text-xs">
         <thead className="text-neutral-500"><tr className="text-left">
           <th className="py-1 font-medium">Step</th><th className="text-right font-medium">Traditional</th>
-          <th className="text-right font-medium">HyperSpeed</th><th className="text-right font-medium">Saved</th></tr></thead>
+          <th className="text-right font-medium">SyncDispatch</th><th className="text-right font-medium">Saved</th></tr></thead>
         <tbody>
           {SEGMENTS.map((s, i) => {
             const a = d.TRADITIONAL[i], b = d.HYPERSPEED[i];
@@ -108,7 +108,7 @@ export function CityPulse({ run, order, t }: { run: Run; order: Order; t: number
       </div>
       <table className="w-full text-xs">
         <thead className="text-neutral-500"><tr className="text-left">
-          <th className="py-1 font-medium">Right now</th><th className="text-right font-medium">Traditional</th><th className="text-right font-medium">HyperSpeed</th></tr></thead>
+          <th className="py-1 font-medium">Right now</th><th className="text-right font-medium">Traditional</th><th className="text-right font-medium">SyncDispatch</th></tr></thead>
         <tbody>
           {([["Orders placed so far", "placed"], ["Queued for a picker", "waitingPicker"], ["Being picked", "picking"],
             ["Packed, waiting for a rider", "waitingRider"], ["With a rider", "road"]] as const).map(([label, k]) => (
@@ -132,7 +132,7 @@ export function CityPulse({ run, order, t }: { run: Run; order: Order; t: number
           ))}
         </div>
         <p className="mt-2 text-xs">
-          {gain >= 0.05 ? <>HyperSpeed delivers the rush <b>{gain.toFixed(1)} min faster</b> on average.</>
+          {gain >= 0.05 ? <>SyncDispatch delivers the rush <b>{gain.toFixed(1)} min faster</b> on average.</>
             : gain <= -0.05 ? <>Traditional was {(-gain).toFixed(1)} min faster for these orders.</> : <>Both systems are level for these orders.</>}
         </p>
       </div>

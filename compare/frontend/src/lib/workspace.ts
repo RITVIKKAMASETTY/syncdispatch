@@ -104,6 +104,6 @@ export const newLayout = (n: number): LayoutIn => ({
   id: `format-${n}`, name: `Format ${n}`, aisles: 6, bays: 8, aisle_gap: 3, bay_gap: 1.8, pack: "left", category_aisles: {}, place: {},
 });
 
-/** Category colours for floor plans. They leave out the colours the whole app reserves (blue for HyperSpeed,
+/** Category colours for floor plans. They leave out the colours the whole app reserves (blue for SyncDispatch,
  * orange for Traditional, violet for the customer), so a shelf never looks like part of a walk. */
 export const CAT_COLORS = ["#1f9d6b", "#d4405a", "#0e9bb0", "#7a8c12", "#5b6472", "#7c4a2d", "#c2417f", "#0f766e", "#a8823c", "#9f1d35", "#3f6212", "#64748b"];

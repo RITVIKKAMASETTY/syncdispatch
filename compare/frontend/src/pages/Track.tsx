@@ -124,7 +124,7 @@ function TrackInner({ run, orderId }: { run: Run; orderId: string }) {
   }, []);
   const toFree = () => { cancelAnimationFrame(anim.current); setMoving(false); setGuided(false); };
 
-  // live ETA: latest HyperSpeed estimate published before now
+  // live ETA: latest SyncDispatch estimate published before now
   const hs = recs.HYPERSPEED;
   const etaNow = [...hs.eta_updates].reverse().find(([at]) => at <= pb.t)?.[1] ?? hs.eta_pred_t ?? 0;
   const hsDone = hs.delivered_t !== null && hs.delivered_t <= pb.t;
@@ -154,7 +154,7 @@ function TrackInner({ run, orderId }: { run: Run; orderId: string }) {
             <p className="text-sm text-muted">Your order · placed at {clock(order.created_t)}</p>
             <div className="mt-1 flex items-end gap-6">
               <div>
-                <p className="text-xs text-neutral-500">{hsDone ? "Delivered at" : "Estimated arrival (HyperSpeed)"}</p>
+                <p className="text-xs text-neutral-500">{hsDone ? "Delivered at" : "Estimated arrival (SyncDispatch)"}</p>
                 <p className="num pop-sm text-4xl font-semibold text-hs drop-">{hsDone ? clock(hs.delivered_t!) : clock(etaNow)}</p>
               </div>
               <div className="pb-1 text-sm text-muted">
@@ -273,10 +273,10 @@ function Verdict({ run, recs, order }: { run: Run; recs: Record<Policy, Run["pol
         <div className="min-w-[220px] flex-1">
           <p className="text-sm text-muted">Same order · same city · same moment</p>
           <p className="text-3xl font-semibold">
-            {won ? <>HyperSpeed delivered <span className="text-hs"><CountUp value={gap} decimals={1} duration={1200} /> min sooner</span></>
+            {won ? <>SyncDispatch delivered <span className="text-hs"><CountUp value={gap} decimals={1} duration={1200} /> min sooner</span></>
               : Math.abs(gap) <= 0.5 ? "Both arrived at about the same time" : <>Traditional was <CountUp value={-gap} decimals={1} /> min quicker this time</>}
           </p>
-          {!won && Math.abs(gap) > 0.5 && <p className="mt-1 text-sm text-muted">It happens: see stages 2 and 5 for why. Over many orders HyperSpeed is faster on average (Results).</p>}
+          {!won && Math.abs(gap) > 0.5 && <p className="mt-1 text-sm text-muted">It happens: see stages 2 and 5 for why. Over many orders SyncDispatch is faster on average (Results).</p>}
         </div>
         {POLICIES.map((p) => {
           const m = mins(p), late = m > promise;
@@ -351,26 +351,26 @@ function gainText(recs: Record<Policy, Run["policies"]["HYPERSPEED"]["orders"][s
     const cost = tr.cost - hs.cost;
     if (d < 0 && tr.missing.length > hs.missing.length)
       return {
-        title: `HyperSpeed kept your full order; Traditional was ${(-d).toFixed(1)} min quicker but had to remove ${tr.missing.length} item${tr.missing.length > 1 ? "s" : ""}`,
-        sub: `Removed at checkout by Traditional: ${tr.missing.join(", ")}. HyperSpeed found the items or a close substitute (see stage 2).`,
+        title: `SyncDispatch kept your full order; Traditional was ${(-d).toFixed(1)} min quicker but had to remove ${tr.missing.length} item${tr.missing.length > 1 ? "s" : ""}`,
+        sub: `Removed at checkout by Traditional: ${tr.missing.join(", ")}. SyncDispatch found the items or a close substitute (see stage 2).`,
       };
     return {
-      title: d >= 0 ? `Arrived ${d.toFixed(1)} min sooner with HyperSpeed` : `HyperSpeed was ${(-d).toFixed(1)} min slower this time`,
+      title: d >= 0 ? `Arrived ${d.toFixed(1)} min sooner with SyncDispatch` : `SyncDispatch was ${(-d).toFixed(1)} min slower this time`,
       sub: [
         Math.abs(cost) < 1 ? "About the same delivery cost" : cost > 0 ? `Delivery cost ₹${cost.toFixed(0)} lower` : `Delivery cost ₹${(-cost).toFixed(0)} higher`,
-        hs.missing.length ? `HyperSpeed removed ${hs.missing.length} item(s) at checkout` : "all items delivered",
+        hs.missing.length ? `SyncDispatch removed ${hs.missing.length} item(s) at checkout` : "all items delivered",
         tr.missing.length ? `Traditional removed ${tr.missing.length} item(s) at checkout` : "",
       ].filter(Boolean).join(" · "),
     };
   }
-  if (hs.status === "DELIVERED" && hs.delivered_t! <= t) return { title: "Delivered by HyperSpeed", sub: "Traditional is still on its way." };
+  if (hs.status === "DELIVERED" && hs.delivered_t! <= t) return { title: "Delivered by SyncDispatch", sub: "Traditional is still on its way." };
   const ti = stageIndex(stageAt(tr, t)), hi = stageIndex(stageAt(hs, t));
   if (ti < 0 && hi < 0) return { title: "Order received", sub: "Both systems start at the same moment." };
   const common = STAGES[Math.min(ti, hi)];
   const lead = ((tr.stage_t[common] ?? 0) - (hs.stage_t[common] ?? 0)) / 60;
-  const where = `HyperSpeed: ${STAGE_LABEL[STAGES[hi]]} · Traditional: ${STAGE_LABEL[STAGES[ti]]}`;
-  if (hi > ti) return { title: `HyperSpeed is ${hi - ti} stage${hi - ti > 1 ? "s" : ""} ahead`, sub: where };
+  const where = `SyncDispatch: ${STAGE_LABEL[STAGES[hi]]} · Traditional: ${STAGE_LABEL[STAGES[ti]]}`;
+  if (hi > ti) return { title: `SyncDispatch is ${hi - ti} stage${hi - ti > 1 ? "s" : ""} ahead`, sub: where };
   if (ti > hi) return { title: `Traditional is ${ti - hi} stage${ti - hi > 1 ? "s" : ""} ahead`, sub: where };
   if (Math.abs(lead) < 0.1) return { title: "Level so far", sub: where };
-  return { title: lead > 0 ? `HyperSpeed ${lead.toFixed(1)} min ahead` : `Traditional ${(-lead).toFixed(1)} min ahead`, sub: `Both at “${STAGE_LABEL[common]}”` };
+  return { title: lead > 0 ? `SyncDispatch ${lead.toFixed(1)} min ahead` : `Traditional ${(-lead).toFixed(1)} min ahead`, sub: `Both at “${STAGE_LABEL[common]}”` };
 }

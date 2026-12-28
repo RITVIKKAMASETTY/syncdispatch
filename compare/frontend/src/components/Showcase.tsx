@@ -184,7 +184,7 @@ export function BreakTheCity() {
               <div key={m.t} className="space-y-3">
                 <p className="font-semibold">{m.t}</p>
                 <Bar name="Traditional" value={c.trad[m.k]} max={m.max} unit={m.unit} />
-                <Bar name="HyperSpeed" value={c.hs[m.k]} max={m.max} unit={m.unit} hs />
+                <Bar name="SyncDispatch" value={c.hs[m.k]} max={m.max} unit={m.unit} hs />
               </div>
             ))}
           </div>

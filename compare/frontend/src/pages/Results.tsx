@@ -13,7 +13,7 @@ import { CountUp, Reveal, Tilt, useInView } from "../lib/motion";
 const TR = "#e07b12", HS = "#2468e8";
 
 const HINTS: Record<string, string> = {
-  "Average delivery": "order placed → bag at the door, all orders, Traditional → HyperSpeed",
+  "Average delivery": "order placed → bag at the door, all orders, Traditional → SyncDispatch",
   "On-time delivery": "share of orders delivered within the 20-min promise",
   "Cost per order": "rider + picker pay and fuel, divided by delivered orders",
   "ETA error (MAE)": "how far the arrival time shown at checkout was off, on average",
@@ -41,7 +41,7 @@ function ResultsInner({ run }: { run: Run }) {
   }, [run]);
 
   const storeLoad = run.world.stores.map((s) => ({
-    store: s.name, Traditional: (t.storeLoad as unknown as K)[s.id], HyperSpeed: (h.storeLoad as unknown as K)[s.id],
+    store: s.name, Traditional: (t.storeLoad as unknown as K)[s.id], SyncDispatch: (h.storeLoad as unknown as K)[s.id],
   }));
 
   const distribution = useMemo(() => {
@@ -59,13 +59,13 @@ function ResultsInner({ run }: { run: Run }) {
       return c;
     };
     const a = count("TRADITIONAL"), b = count("HYPERSPEED");
-    return lab.map((l, i) => ({ bucket: l, Traditional: a[i], HyperSpeed: b[i] }));
+    return lab.map((l, i) => ({ bucket: l, Traditional: a[i], SyncDispatch: b[i] }));
   }, [run]);
 
   const riderBars = useMemo(() => {
     const per = (p: "TRADITIONAL" | "HYPERSPEED") => run.policies[p].riders.map((r) => r.deliveries).sort((x, y) => y - x);
     const a = per("TRADITIONAL"), b = per("HYPERSPEED");
-    return a.map((_, i) => ({ rank: i + 1, Traditional: a[i], HyperSpeed: b[i] }));
+    return a.map((_, i) => ({ rank: i + 1, Traditional: a[i], SyncDispatch: b[i] }));
   }, [run]);
 
   const rows: [string, string, boolean, (v: number) => string][] = [
@@ -90,7 +90,7 @@ function ResultsInner({ run }: { run: Run }) {
     ["msPerOrder", "Decision compute per order", true, (v) => `${v} ms`],
   ];
 
-  // [title, Traditional, HyperSpeed, decimals, prefix, suffix, % change, word]
+  // [title, Traditional, SyncDispatch, decimals, prefix, suffix, % change, word]
   const big: [string, number, number, number, string, string, number | null, string][] = [
     ["Average delivery", t.avgDeliveryMin, h.avgDeliveryMin, 2, "", " min", cmp.deliveryTimeImprovementPct, "faster"],
     ["On-time delivery", t.onTimeRate, h.onTimeRate, 1, "", "%", cmp.onTimeRelativeImprovementPct, "relative gain"],
@@ -102,20 +102,20 @@ function ResultsInner({ run }: { run: Run }) {
     let best = { gap: 0, min: 0, tr: 0, hs: 0 };
     for (const r of timeline) if (r.hsDelivered - r.tradDelivered > best.gap) best = { gap: r.hsDelivered - r.tradDelivered, min: r.min, tr: r.tradDelivered, hs: r.hsDelivered };
     const last = timeline[timeline.length - 1];
-    const over20 = (k: "Traditional" | "HyperSpeed") => distribution.slice(3).reduce((a, b) => a + b[k], 0);
-    const share = (k: "Traditional" | "HyperSpeed") => {
+    const over20 = (k: "Traditional" | "SyncDispatch") => distribution.slice(3).reduce((a, b) => a + b[k], 0);
+    const share = (k: "Traditional" | "SyncDispatch") => {
       const tot = storeLoad.reduce((a, b) => a + (b[k] ?? 0), 0) || 1;
       const top = storeLoad.reduce((a, b) => ((b[k] ?? 0) > (a[k] ?? 0) ? b : a));
       return { name: top.store, pct: Math.round((100 * (top[k] ?? 0)) / tot) };
     };
-    const riders = (k: "Traditional" | "HyperSpeed") => ({ max: Math.max(...riderBars.map((r) => r[k])), idle: riderBars.filter((r) => r[k] === 0).length });
-    const st = share("Traditional"), sh = share("HyperSpeed"), rt = riders("Traditional"), rh = riders("HyperSpeed");
+    const riders = (k: "Traditional" | "SyncDispatch") => ({ max: Math.max(...riderBars.map((r) => r[k])), idle: riderBars.filter((r) => r[k] === 0).length });
+    const st = share("Traditional"), sh = share("SyncDispatch"), rt = riders("Traditional"), rh = riders("SyncDispatch");
     return {
-      delivered: best.gap > 0 ? `At minute ${best.min}, HyperSpeed had delivered ${best.gap} more orders (${best.hs} vs ${best.tr}). Same orders, just earlier.` : "Both lines overlap: in this run neither system delivered noticeably earlier.",
-      breaches: `Late orders by the end: Traditional ${last.tradBreaches}, HyperSpeed ${last.hsBreaches}.`,
-      distribution: `Orders that took over 20 min: Traditional ${over20("Traditional")}, HyperSpeed ${over20("HyperSpeed")}.`,
-      stores: `Traditional's busiest store (${st.name}) took ${st.pct}% of all orders; HyperSpeed's busiest (${sh.name}) took ${sh.pct}%.`,
-      riders: `Busiest rider: ${rt.max} trips (Traditional) vs ${rh.max} (HyperSpeed). Riders never used: ${rt.idle} vs ${rh.idle}.`,
+      delivered: best.gap > 0 ? `At minute ${best.min}, SyncDispatch had delivered ${best.gap} more orders (${best.hs} vs ${best.tr}). Same orders, just earlier.` : "Both lines overlap: in this run neither system delivered noticeably earlier.",
+      breaches: `Late orders by the end: Traditional ${last.tradBreaches}, SyncDispatch ${last.hsBreaches}.`,
+      distribution: `Orders that took over 20 min: Traditional ${over20("Traditional")}, SyncDispatch ${over20("SyncDispatch")}.`,
+      stores: `Traditional's busiest store (${st.name}) took ${st.pct}% of all orders; SyncDispatch's busiest (${sh.name}) took ${sh.pct}%.`,
+      riders: `Busiest rider: ${rt.max} trips (Traditional) vs ${rh.max} (SyncDispatch). Riders never used: ${rt.idle} vs ${rh.idle}.`,
     };
   })();
 
@@ -176,7 +176,7 @@ function ResultsInner({ run }: { run: Run }) {
               <Tooltip contentStyle={{ background: "#17191e", border: "1px solid #353941" }} labelFormatter={(v) => `minute ${v}`} />
               <Legend />
               <Line dataKey="tradDelivered" name="Traditional" stroke={TR} strokeDasharray="6 5" dot={false} strokeWidth={2} />
-              <Line dataKey="hsDelivered" name="HyperSpeed" stroke={HS} dot={false} strokeWidth={2.5} />
+              <Line dataKey="hsDelivered" name="SyncDispatch" stroke={HS} dot={false} strokeWidth={2.5} />
             </LineChart>
           </Chart>
           <Chart title="Late orders over time (cumulative)" how="Running total of orders that missed the 20-minute promise. Flatter and lower is better; a steep climb means the system is falling behind the rush." takeaway={take.breaches}>
@@ -187,7 +187,7 @@ function ResultsInner({ run }: { run: Run }) {
               <Tooltip contentStyle={{ background: "#17191e", border: "1px solid #353941" }} labelFormatter={(v) => `minute ${v}`} />
               <Legend />
               <Line dataKey="tradBreaches" name="Traditional" stroke={TR} strokeDasharray="6 5" dot={false} strokeWidth={2} />
-              <Line dataKey="hsBreaches" name="HyperSpeed" stroke={HS} dot={false} strokeWidth={2.5} />
+              <Line dataKey="hsBreaches" name="SyncDispatch" stroke={HS} dot={false} strokeWidth={2.5} />
             </LineChart>
           </Chart>
           <Chart title="How long orders took" how="Each pair of bars counts orders by delivery time (minutes). Bars bunched to the left mean fast deliveries; bars on the right are customers who waited too long." takeaway={take.distribution}>
@@ -196,16 +196,16 @@ function ResultsInner({ run }: { run: Run }) {
               <XAxis dataKey="bucket" stroke="#5b616b" /><YAxis stroke="#5b616b" />
               <Tooltip contentStyle={{ background: "#17191e", border: "1px solid #353941" }} cursor={{ fill: "#ffffff08" }} />
               <Legend />
-              <Bar dataKey="Traditional" fill={TR} radius={[4, 4, 0, 0]} /><Bar dataKey="HyperSpeed" fill={HS} radius={[4, 4, 0, 0]} />
+              <Bar dataKey="Traditional" fill={TR} radius={[4, 4, 0, 0]} /><Bar dataKey="SyncDispatch" fill={HS} radius={[4, 4, 0, 0]} />
             </BarChart>
           </Chart>
-          <Chart title="Orders sent to each store" how="How many orders each dark store packed. Traditional always uses the nearest store, so the store in the busy area gets swamped; HyperSpeed shifts some orders to stores with spare pickers and stock." takeaway={take.stores}>
+          <Chart title="Orders sent to each store" how="How many orders each dark store packed. Traditional always uses the nearest store, so the store in the busy area gets swamped; SyncDispatch shifts some orders to stores with spare pickers and stock." takeaway={take.stores}>
             <BarChart data={storeLoad}>
               <CartesianGrid stroke="#e3e6ea" vertical={false} />
               <XAxis dataKey="store" stroke="#5b616b" /><YAxis stroke="#5b616b" />
               <Tooltip contentStyle={{ background: "#17191e", border: "1px solid #353941" }} cursor={{ fill: "#ffffff08" }} />
               <Legend />
-              <Bar dataKey="Traditional" fill={TR} radius={[4, 4, 0, 0]} /><Bar dataKey="HyperSpeed" fill={HS} radius={[4, 4, 0, 0]} />
+              <Bar dataKey="Traditional" fill={TR} radius={[4, 4, 0, 0]} /><Bar dataKey="SyncDispatch" fill={HS} radius={[4, 4, 0, 0]} />
             </BarChart>
           </Chart>
           <Chart title="Trips per rider (busiest first)" how="One bar per rider, sorted from busiest to least busy. A steep left edge and a long zero tail mean a few riders were overloaded while others stood idle at quiet stores." takeaway={take.riders}>
@@ -214,13 +214,13 @@ function ResultsInner({ run }: { run: Run }) {
               <XAxis dataKey="rank" stroke="#5b616b" /><YAxis stroke="#5b616b" />
               <Tooltip contentStyle={{ background: "#17191e", border: "1px solid #353941" }} cursor={{ fill: "#ffffff08" }} />
               <Legend />
-              <Bar dataKey="Traditional" fill={TR} /><Bar dataKey="HyperSpeed" fill={HS} />
+              <Bar dataKey="Traditional" fill={TR} /><Bar dataKey="SyncDispatch" fill={HS} />
             </BarChart>
           </Chart>
           <Reveal className="card p-5">
             <p className="mb-3 text-lg">All metrics</p>
             <table className="w-full text-sm">
-              <thead className="text-left text-fg/40"><tr><th className="py-1 font-normal">Metric</th><th className="font-normal">Traditional</th><th className="font-normal">HyperSpeed</th></tr></thead>
+              <thead className="text-left text-fg/40"><tr><th className="py-1 font-normal">Metric</th><th className="font-normal">Traditional</th><th className="font-normal">SyncDispatch</th></tr></thead>
               <tbody>
                 {rows.map(([k, label, lower, f]) => {
                   const better = lower ? h[k] < t[k] : h[k] > t[k];
@@ -243,7 +243,7 @@ function ResultsInner({ run }: { run: Run }) {
           <p>Central Bengaluru road network (OpenStreetMap), 3 dark stores with 4 pickers each, customers at real road points; customers, baskets and stock are synthetic (seed {run.config.seed}).
             Travel: {run.assumptions.routing === "osrm" ? `OSRM two-wheeler road times × ${String(run.assumptions.trafficFactor)} evening traffic` : "straight-line fallback (OSRM was not reachable)"}, with per-customer variation identical in both systems, capped at 28 km/h.
             Riders and pickers are paid for the whole run; cost = rider hours × ₹110 + picker hours × ₹90 + ₹3.5/km. On-time uses all orders as the denominator, so cancellations count as late.
-            HyperSpeed ETA uses a LightGBM model trained on simulated seeds 100–249 and tested on 250–279; demo seeds are separate. Simulated gains do not by themselves prove real-world performance.</p>
+            SyncDispatch ETA uses a LightGBM model trained on simulated seeds 100–249 and tested on 250–279; demo seeds are separate. Simulated gains do not by themselves prove real-world performance.</p>
         </Reveal>
       </main>
     </div>

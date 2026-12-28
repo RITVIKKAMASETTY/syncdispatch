@@ -46,13 +46,13 @@ export default function ConnectStep({ draft, view, login, onKey, onTested }: {
 
   const body = { order_id: "ORDER-1001", items: top.map((p) => ({ sku: p.sku, qty: 1 })), lat: pin?.[0] ?? 12.97, lng: pin?.[1] ?? 77.6, city };
   const url = `${location.origin}/api/v1/decide`;
-  const keyText = show ? login.key : "$HYPERSPEED_KEY";
+  const keyText = show ? login.key : "$SYNCDISPATCH_KEY";
   const json = JSON.stringify(body, null, 2);
   const snippet = tab === "curl"
     ? `curl -X POST ${url} \\\n  -H "Authorization: Bearer ${keyText}" \\\n  -H "Content-Type: application/json" \\\n  -d '${JSON.stringify(body)}'`
     : tab === "js"
-      ? `// at checkout, before you show the delivery time\nconst res = await fetch("${url}", {\n  method: "POST",\n  headers: { Authorization: \`Bearer ${show ? login.key : "${process.env.HYPERSPEED_KEY}"}\`, "Content-Type": "application/json" },\n  body: JSON.stringify(${json.replace(/\n/g, "\n  ")}),\n});\nconst { decisions } = await res.json();\nshowPromise(decisions.eta.promisedAt);     // e.g. "19:51"\nsendToStore(decisions.store.id, decisions.picking.sequence);`
-      : `import os, requests\n\nres = requests.post(\n    "${url}",\n    headers={"Authorization": f"Bearer ${show ? login.key : "{os.environ['HYPERSPEED_KEY']}"}"},\n    json=${json.replace(/\n/g, "\n    ")},\n    timeout=5,\n)\ndecisions = res.json()["decisions"]\nprint(decisions["store"]["name"], decisions["eta"]["promisedAt"])`;
+      ? `// at checkout, before you show the delivery time\nconst res = await fetch("${url}", {\n  method: "POST",\n  headers: { Authorization: \`Bearer ${show ? login.key : "${process.env.SYNCDISPATCH_KEY}"}\`, "Content-Type": "application/json" },\n  body: JSON.stringify(${json.replace(/\n/g, "\n  ")}),\n});\nconst { decisions } = await res.json();\nshowPromise(decisions.eta.promisedAt);     // e.g. "19:51"\nsendToStore(decisions.store.id, decisions.picking.sequence);`
+      : `import os, requests\n\nres = requests.post(\n    "${url}",\n    headers={"Authorization": f"Bearer ${show ? login.key : "{os.environ['SYNCDISPATCH_KEY']}"}"},\n    json=${json.replace(/\n/g, "\n    ")},\n    timeout=5,\n)\ndecisions = res.json()["decisions"]\nprint(decisions["store"]["name"], decisions["eta"]["promisedAt"])`;
 
   const send = useCallback(async () => {
     setBusy(true); setErr(null);
@@ -80,7 +80,7 @@ export default function ConnectStep({ draft, view, login, onKey, onTested }: {
     <div className="space-y-6">
       <div>
         <h2 className="text-2xl font-semibold tracking-tight">Connect your apps</h2>
-        <p className="mt-1 text-sm text-fg/60">One call per order. Your apps keep doing the work; they just use HyperSpeed's answer.</p>
+        <p className="mt-1 text-sm text-fg/60">One call per order. Your apps keep doing the work; they just use SyncDispatch's answer.</p>
       </div>
 
       <div className="card p-5 sm:p-6">
@@ -133,14 +133,14 @@ export default function ConnectStep({ draft, view, login, onKey, onTested }: {
             </div>
           </div>
           <pre className="mt-3 max-h-80 overflow-auto rounded-2xl bg-[#17191e] p-4 text-[12px] leading-relaxed break-all whitespace-pre-wrap text-[#e7e9ee]">{snippet}</pre>
-          <p className="mt-2 text-xs text-fg/50">{show ? "Shown with your real key: don't paste this anywhere public." : <>Uses <code>HYPERSPEED_KEY</code> from your environment. Press Show above to fill in your key.</>}</p>
+          <p className="mt-2 text-xs text-fg/50">{show ? "Shown with your real key: don't paste this anywhere public." : <>Uses <code>SYNCDISPATCH_KEY</code> from your environment. Press Show above to fill in your key.</>}</p>
         </div>
       </div>
 
       {d && (
         <div className="card rise p-5 sm:p-6">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <p className="text-lg font-semibold">What HyperSpeed decided for {res.orderId}</p>
+            <p className="text-lg font-semibold">What SyncDispatch decided for {res.orderId}</p>
             <p className="num text-xs text-fg/50">{res.engineMs} ms · placed {res.placedAt} · {res.city === "rush" ? "busy hour" : "only this order"}</p>
           </div>
           <div className="mt-4 grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
@@ -183,7 +183,7 @@ export default function ConnectStep({ draft, view, login, onKey, onTested }: {
             </tbody>
           </table>
         </div>
-        <p className="px-5 py-4 text-xs text-fg/50 sm:px-6">Full reference: <a href="/api/docs" target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-fg">API docs</a>. If HyperSpeed doesn't answer within your timeout, keep your current rules for that order.</p>
+        <p className="px-5 py-4 text-xs text-fg/50 sm:px-6">Full reference: <a href="/api/docs" target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-fg">API docs</a>. If SyncDispatch doesn't answer within your timeout, keep your current rules for that order.</p>
       </div>
     </div>
   );

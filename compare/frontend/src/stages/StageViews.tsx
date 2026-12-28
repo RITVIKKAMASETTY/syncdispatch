@@ -11,7 +11,7 @@ import type { Order, OrderRecord, Policy, Run, Stage } from "../types";
 /** Colours that read well on the light customer theme. */
 export const LIGHT: Record<Policy, { main: string; soft: string; text: string; name: string }> = {
   TRADITIONAL: { main: "#e07b12", soft: "#fdf0df", text: "text-[#9a4f05]", name: "Traditional" },
-  HYPERSPEED: { main: "#1a50b8", soft: "#e6effe", text: "text-[#1a50b8]", name: "HyperSpeed" },
+  HYPERSPEED: { main: "#1a50b8", soft: "#e6effe", text: "text-[#1a50b8]", name: "SyncDispatch" },
 };
 
 export interface StageCtx { run: Run; policy: Policy; rec: OrderRecord; order: Order; t: number }

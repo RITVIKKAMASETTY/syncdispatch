@@ -105,7 +105,7 @@ await step("catalogue CSV import", async () => {
 await step("layout preview and edit", async () => {
   await page.getByRole("button", { name: /Next: Store layout/ }).click();
   await page.locator("svg .walk-draw").first().waitFor({ timeout: 10000 });
-  const walk = async () => (await page.getByText("HyperSpeed walk").locator("xpath=..").textContent());
+  const walk = async () => (await page.getByText("SyncDispatch walk").locator("xpath=..").textContent());
   const before = await walk();
   await page.getByLabel("Aisles", { exact: true }).fill("4");
   await page.getByLabel("Bays per aisle", { exact: true }).fill("10");
@@ -131,7 +131,7 @@ await step("test order on our own stores", async () => {
   if (!["Koramangala", "Indiranagar", "Store 3"].includes(body.decisions?.store?.name)) throw new Error("store is not one of ours");
   log("     pick order:", body.decisions.picking.sequence.join(" > "), "| skus:", body.decisions.picking.skus.join(", "), "| format:", body.decisions.picking.storeFormat);
   if (!body.decisions.picking.skus.every((s) => /^[A-Z]{3}-/.test(s))) throw new Error("picking used SKUs outside our catalogue");
-  await page.getByText("What HyperSpeed decided for").waitFor();
+  await page.getByText("What SyncDispatch decided for").waitFor();
   await shot("05-connect");
 });
 

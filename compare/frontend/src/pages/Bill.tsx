@@ -30,8 +30,8 @@ const PLANS = [
 ];
 
 const FAQ = [
-  ["What counts as a store?", "Each dark store HyperSpeed makes decisions for. Stores still on your old system are not billed."],
-  ["How is the saving measured?", "During the pilot and on the savings plan, some hours stay on your current rules. We compare delivery cost per order between those hours and HyperSpeed's, in the same stores and week."],
+  ["What counts as a store?", "Each dark store SyncDispatch makes decisions for. Stores still on your old system are not billed."],
+  ["How is the saving measured?", "During the pilot and on the savings plan, some hours stay on your current rules. We compare delivery cost per order between those hours and SyncDispatch's, in the same stores and week."],
   ["What if it saves nothing?", "On the savings plan you pay nothing for that month. On the per-store plan you can cancel at the end of any month."],
   ["Why are quiet hours counted as zero?", "When nothing is congested, both systems behave alike in our simulation, so we do not claim a saving there."],
   ["Can we switch plans?", "Yes, at the start of any month. The calculator shows which one costs you less."],
@@ -39,7 +39,7 @@ const FAQ = [
 
 const STEPS = [
   ["Your system sends", "New orders, stock levels and rider locations."],
-  ["HyperSpeed decides", "Store, picking order, batch, rider and arrival time."],
+  ["SyncDispatch decides", "Store, picking order, batch, rider and arrival time."],
   ["Your system delivers", "Your app, payments, inventory and riders stay as they are. If we don't answer in time, your own rules take over."],
 ];
 
@@ -68,7 +68,7 @@ export default function Bill() {
       <main className="mx-auto max-w-6xl px-6 pb-16">
         <section className="rise pt-6 print:hidden">
           <h1 className="max-w-3xl text-balance text-4xl leading-tight font-semibold tracking-tight md:text-5xl">Pay per store, or only from what you save</h1>
-          <p className="mt-4 max-w-2xl text-lg text-fg/65">HyperSpeed plugs into the ordering and rider apps you already use. Start with a free pilot that measures your saving, then pick the plan that costs you less.</p>
+          <p className="mt-4 max-w-2xl text-lg text-fg/65">SyncDispatch plugs into the ordering and rider apps you already use. Start with a free pilot that measures your saving, then pick the plan that costs you less.</p>
         </section>
 
         <section className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4 print:hidden">
@@ -214,7 +214,7 @@ function Invoice({ plan, stores, orders, saved }: { plan: PlanId; stores: number
         <button onClick={() => window.print()} className="pill flex items-center gap-1.5 border border-neutral-300 hover:bg-neutral-50 print:hidden"><Printer size={15} /> Print</button>
       </div>
       <dl className="mt-6 grid grid-cols-2 gap-4 text-sm">
-        <div><dt className="text-neutral-500">From</dt><dd className="font-medium">HyperSpeed</dd></div>
+        <div><dt className="text-neutral-500">From</dt><dd className="font-medium">SyncDispatch</dd></div>
         <div><dt className="text-neutral-500">Billed to</dt><dd className="font-medium">Your company</dd></div>
       </dl>
       <dl className="num mt-6 space-y-3 border-t border-neutral-300 pt-4 text-sm">
@@ -235,7 +235,7 @@ function Invoice({ plan, stores, orders, saved }: { plan: PlanId; stores: number
               <dt><span className="font-medium">Measured saving</span><span className="block text-neutral-500">{num(orders)} orders, {num(stores)} stores</span></dt>
               <dd>{rs(saved)}</dd>
             </div>
-            <div className="flex justify-between gap-4"><dt className="font-medium">HyperSpeed share</dt><dd>{pct(SAVINGS_SHARE)}</dd></div>
+            <div className="flex justify-between gap-4"><dt className="font-medium">SyncDispatch share</dt><dd>{pct(SAVINGS_SHARE)}</dd></div>
           </>
         )}
         <div className="flex justify-between border-t border-neutral-200 pt-3"><dt>Subtotal</dt><dd>{rs(sub)}</dd></div>

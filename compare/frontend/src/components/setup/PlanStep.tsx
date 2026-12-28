@@ -29,10 +29,10 @@ export default function PlanStep({ draft, view, tested }: { draft: WorkspaceIn; 
   const toggle = (id: string) => setPilot((p) => (p.includes(id) ? p.filter((x) => x !== id) : p.length < PILOT_STORES ? [...p, id] : p));
 
   const phases = [
-    { w: 0, len: 7, name: "Shadow", who: "Your engineers", what: `Your order system calls HyperSpeed for every order at ${names(chosen)}, and keeps using its own rules. Each day you see both: cost per order, on-time rate, walk metres.` },
-    { w: 1, len: 7, name: "Advisory", who: "Store leads", what: "Pickers see HyperSpeed's walking order and store leads see its rider suggestion. They can follow it or not; we measure both." },
-    { w: 2, len: 7, name: "Autopilot: picking and ETA", who: "Pickers, checkout", what: "Pick lists follow HyperSpeed's route, and checkout shows its delivery promise. Lowest risk: nobody's job changes." },
-    { w: 3, len: 9, name: "Autopilot: store choice and riders", who: "Dispatch", what: `HyperSpeed picks the store and the rider. Day ${PILOT_DAYS}: review the measured saving per order and pick a plan.` },
+    { w: 0, len: 7, name: "Shadow", who: "Your engineers", what: `Your order system calls SyncDispatch for every order at ${names(chosen)}, and keeps using its own rules. Each day you see both: cost per order, on-time rate, walk metres.` },
+    { w: 1, len: 7, name: "Advisory", who: "Store leads", what: "Pickers see SyncDispatch's walking order and store leads see its rider suggestion. They can follow it or not; we measure both." },
+    { w: 2, len: 7, name: "Autopilot: picking and ETA", who: "Pickers, checkout", what: "Pick lists follow SyncDispatch's route, and checkout shows its delivery promise. Lowest risk: nobody's job changes." },
+    { w: 3, len: 9, name: "Autopilot: store choice and riders", who: "Dispatch", what: `SyncDispatch picks the store and the rider. Day ${PILOT_DAYS}: review the measured saving per order and pick a plan.` },
   ];
   const after = add(begin, PILOT_DAYS);
 
@@ -47,7 +47,7 @@ export default function PlanStep({ draft, view, tested }: { draft: WorkspaceIn; 
       </div>
 
       <div className="hidden print:block">
-        <p className="text-xl font-semibold">{draft.name}: HyperSpeed go-live plan</p>
+        <p className="text-xl font-semibold">{draft.name}: SyncDispatch go-live plan</p>
         <p className="text-sm text-neutral-500">Prepared {day(new Date())}. Proposed prices; no customer has tested them yet.</p>
       </div>
 

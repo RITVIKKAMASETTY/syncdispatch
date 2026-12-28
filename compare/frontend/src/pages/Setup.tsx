@@ -77,7 +77,7 @@ export default function Setup() {
       if (off) return;
       if (gone(e)) forgetLogin();
       setOpenErr(gone(e) ? { msg: "The setup saved in this browser can't be opened with its key any more. Open it with your newest key, or start a new one.", canRetry: false }
-        : { msg: `Couldn't reach HyperSpeed. ${e.message}`, canRetry: true });
+        : { msg: `Couldn't reach SyncDispatch. ${e.message}`, canRetry: true });
     }).finally(() => { if (!off) setOpening(false); });
     return () => { off = true; };
   }, [begin, boot]);
@@ -308,7 +308,7 @@ function Start({ onOpen, onCreate, notice, onRetry }: {
           Set up your stores.<br /><span className="text-fg/30">Go live in a month.</span>
         </h1>
         <p className="hero-in mt-5 max-w-xl text-[17px] text-fg/60" style={{ "--d": "160ms" } as React.CSSProperties}>
-          Add your dark stores, your products and how your shelves are laid out. HyperSpeed then makes its decisions on your own setup,
+          Add your dark stores, your products and how your shelves are laid out. SyncDispatch then makes its decisions on your own setup,
           behind one API key. Your current systems keep running while you try it.
         </p>
         <ol className="mt-8 space-y-3.5">

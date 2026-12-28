@@ -8,8 +8,8 @@ import { ThemeToggle } from "./components/NavFun";
 import { PresenterKeys } from "./lib/presenter";
 
 const TITLES: [RegExp, string][] = [
-  [/^\/$/, "HyperSpeed · two delivery systems, one order"], [/^\/shop\/checkout/, "Checkout · HyperSpeed"], [/^\/shop/, "Shop · HyperSpeed"],
-  [/^\/track\//, "Your order · HyperSpeed"], [/^\/ops\/.+/, "Dashboard · HyperSpeed"], [/^\/ops/, "Runs · HyperSpeed"], [/^\/plan\/stock/, "Stock for tomorrow · HyperSpeed"], [/^\/plan/, "Plan tomorrow · HyperSpeed"], [/^\/learn/, "ETA learning · HyperSpeed"], [/^\/bill/, "Pricing for companies · HyperSpeed"], [/^\/results\//, "Results · HyperSpeed"], [/^\/m\//, "Your order, live · HyperSpeed"], [/^\/integrate/, "Integrate · HyperSpeed"], [/^\/setup/, "Set up your stores · HyperSpeed"],
+  [/^\/$/, "SyncDispatch · two delivery systems, one order"], [/^\/shop\/checkout/, "Checkout · SyncDispatch"], [/^\/shop/, "Shop · SyncDispatch"],
+  [/^\/track\//, "Your order · SyncDispatch"], [/^\/ops\/.+/, "Dashboard · SyncDispatch"], [/^\/ops/, "Runs · SyncDispatch"], [/^\/plan\/stock/, "Stock for tomorrow · SyncDispatch"], [/^\/plan/, "Plan tomorrow · SyncDispatch"], [/^\/learn/, "ETA learning · SyncDispatch"], [/^\/bill/, "Pricing for companies · SyncDispatch"], [/^\/results\//, "Results · SyncDispatch"], [/^\/m\//, "Your order, live · SyncDispatch"], [/^\/integrate/, "Integrate · SyncDispatch"], [/^\/setup/, "Set up your stores · SyncDispatch"],
 ];
 
 // Each page loads its own code on first visit (maps and charts are only fetched where used).
@@ -19,7 +19,7 @@ const page = (load: () => Promise<{ default: React.ComponentType }>) => async ()
 function Root() {
   const { pathname } = useLocation();
   const loading = useNavigation().state !== "idle";
-  useEffect(() => { document.title = TITLES.find(([re]) => re.test(pathname))?.[1] ?? "HyperSpeed"; }, [pathname]);
+  useEffect(() => { document.title = TITLES.find(([re]) => re.test(pathname))?.[1] ?? "SyncDispatch"; }, [pathname]);
   return (
     <>
       <PresenterKeys />

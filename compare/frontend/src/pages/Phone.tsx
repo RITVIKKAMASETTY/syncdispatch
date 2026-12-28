@@ -11,7 +11,7 @@ import { usePlayback } from "../lib/playback";
 import { along, legPath, remaining, stageAt, stageIndex } from "../lib/sim";
 import { STAGES, type Policy, type Stage } from "../types";
 
-const NAME: Record<Policy, string> = { TRADITIONAL: "Traditional", HYPERSPEED: "HyperSpeed" };
+const NAME: Record<Policy, string> = { TRADITIONAL: "Traditional", HYPERSPEED: "SyncDispatch" };
 const ICON: Record<Stage, typeof Check> = {
   PLACED: ClipboardList, STORE_ASSIGNED: Store, PICKING: ShoppingBasket, PACKED: Package,
   RIDER_ASSIGNED: Bike, OUT_FOR_DELIVERY: MapPin, DELIVERED: Check,
@@ -104,7 +104,7 @@ function Live({ data }: { data: MyOrder }) {
       <header className="sticky top-2 z-[1000] flex items-center justify-between">
         <div className="glass flex items-center gap-2 rounded-full py-1.5 pr-3.5 pl-1.5">
           <Logo size={28} />
-          <span className="text-sm font-semibold tracking-tight">HyperSpeed</span>
+          <span className="text-sm font-semibold tracking-tight">SyncDispatch</span>
         </div>
         <div className="glass flex rounded-full p-0.5 text-xs font-medium" role="group" aria-label="Which system">
           {(["HYPERSPEED", "TRADITIONAL"] as Policy[]).map((p) => (
@@ -160,7 +160,7 @@ function Live({ data }: { data: MyOrder }) {
         <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: COLOR[other] }} />
         <p key={`${otherSt}-${done}`} className="swap-in text-sm">
           {done && otherDone && Math.abs(gap) > 30
-            ? gap > 0 ? <><b>HyperSpeed arrived {(gap / 60).toFixed(1)} min sooner</b> than Traditional for this order.</> : <><b>Traditional arrived {(-gap / 60).toFixed(1)} min sooner</b> for this order. It happens; over many orders HyperSpeed is faster on average.</>
+            ? gap > 0 ? <><b>SyncDispatch arrived {(gap / 60).toFixed(1)} min sooner</b> than Traditional for this order.</> : <><b>Traditional arrived {(-gap / 60).toFixed(1)} min sooner</b> for this order. It happens; over many orders SyncDispatch is faster on average.</>
             : <><span className="text-fg/55">Same order in {NAME[other]}:</span> <b>{otherSt ? STAGE_TEXT[otherSt as Stage | "CANCELLED"] : "not placed yet"}</b></>}
         </p>
       </section>
