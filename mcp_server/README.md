@@ -12,6 +12,114 @@ Every answer comes from the real backend: the PostgreSQL database, the live disp
 
 > **All data is synthetic.** The platform runs a seeded, simulated city (central Bengaluru, 3 stores, 30 riders, 20 demo customers). None of it is real customers or real operations. Every response includes a `data_notice` that says so.
 
+## Quick setup (new laptop, macOS)
+
+Do steps 1 to 6 once per laptop. Run every command from the repository root unless a step says otherwise.
+
+**1. Install the tools.** You need Homebrew.
+```bash
+brew install colima docker docker-compose python@3.12 node
+colima start
+```
+
+**2. Get the code.**
+```bash
+git clone https://github.com/RITVIKKAMASETTY/syncdispatch.git
+cd syncdispatch
+git switch mcp
+```
+
+**3. Install dependencies.** This creates `.venv` and a `.env` file with random local secrets.
+```bash
+python3 scripts/dev.py setup
+.venv/bin/pip install -r mcp_server/requirements.txt
+```
+
+**4. Build the road data.** This downloads about 560 MB and can take 10 to 20 minutes.
+```bash
+python3 scripts/map.py fetch --yes
+python3 scripts/map.py clip
+python3 scripts/map.py build
+python3 scripts/map.py points
+python3 scripts/map.py matrix
+python3 scripts/map.py verify
+```
+
+**5. Create your tokens.**
+```bash
+cd mcp_server
+../.venv/bin/python -m syncdispatch_mcp service-token
+../.venv/bin/python -m syncdispatch_mcp token me
+cd ..
+```
+
+Open `.env` in the repository root, find the lines starting `SERVICE_TOKENS=`, `SYNCDISPATCH_SERVICE_TOKEN=` and `MCP_CLIENT_TOKENS=`, and fill them in from what the two commands printed:
+- `service-token` printed the full `SYNCDISPATCH_SERVICE_TOKEN=` and `SERVICE_TOKENS=` lines. Copy both lines in as they are.
+- `token me` printed a `token` line and an `add to MCP_CLIENT_TOKENS` line. Put the value from the second line after `MCP_CLIENT_TOKENS=`. Keep the `token` value (`sdm_…`): you need it in step 6.
+
+Every laptop makes its own tokens. Don't copy someone else's `.env`.
+
+**6. Connect Claude Code (VS Code extension or CLI).** Create `.mcp.json` in the repository root, using your `sdm_…` token from step 5:
+```json
+{"mcpServers": {"syncdispatch": {"type": "http", "url": "http://127.0.0.1:8765/mcp",
+  "headers": {"Authorization": "Bearer sdm_PASTE_YOUR_TOKEN"}}}}
+```
+`.env` and `.mcp.json` are git-ignored, so your tokens are never committed.
+
+### Every time you use it
+
+In terminal 1, start the backend:
+```bash
+python3 scripts/dev.py up
+```
+
+In terminal 2, start the MCP server:
+```bash
+cd mcp_server && ../.venv/bin/python -m syncdispatch_mcp http
+```
+
+Then:
+1. In VS Code, run **Developer: Reload Window** and open a new Claude Code chat.
+2. Approve the `syncdispatch` server if Claude Code asks.
+3. Check that `/mcp` shows it as connected.
+4. Ask "Show me the pending orders".
+
+After a laptop restart, run `colima start` first.
+
+To create test activity (riders on duty, new orders):
+```bash
+.venv/bin/python mcp_server/scripts/demo_activity.py --riders 4 --orders 3
+```
+
+### Demo mode: auto-dispatch off
+
+Normally the backend's automatic dispatcher offers every new order to a rider within about a second. That leaves nothing for the assistant to recommend or assign. For a demo where Claude does the dispatching, start the backend in terminal 1 with this instead of `dev.py up`:
+```bash
+python3 mcp_server/scripts/demo_backend.py
+```
+
+It runs the API, the website and every worker except the automatic dispatcher. Orders then wait until you assign them through Claude. Stop it with Ctrl+C and use `dev.py up` again for normal mode.
+
+A demo run:
+1. Create orders: `demo_activity.py --riders 4 --orders 3`.
+2. Ask "Show me the pending orders".
+3. Ask "Optimise routes for my pending orders".
+4. Ask "Recommend the best rider for order …".
+5. Ask "Assign that rider". Claude shows a preview; reply "yes" to confirm.
+6. The offer appears on the rider screen at http://localhost:5173/rider.
+
+### Troubleshooting
+
+| What you see | Fix |
+|---|---|
+| `/mcp` shows `ECONNREFUSED` | The MCP server isn't running. Start terminal 2, then click **Reconnect**. |
+| `BACKEND_UNREACHABLE` | The backend isn't running. Start terminal 1. |
+| `BACKEND_AUTH_FAILED` | `SERVICE_TOKENS` and `SYNCDISPATCH_SERVICE_TOKEN` in `.env` don't match. Redo step 5, then restart both terminals. |
+| `401` from the MCP server | The token in `.mcp.json` isn't in `MCP_CLIENT_TOKENS`. |
+| Recommend finds no rider | No rider is idle. Run `demo_activity.py --riders 4 --orders 0`, or use demo mode. |
+| `vite: command not found` | Run `cd frontend && npm ci`. |
+| claude.ai in the browser doesn't see the server | Expected: a web app can't reach `127.0.0.1` on your laptop. Use Claude Code or the Claude desktop app. |
+
 ## Architecture
 
 ```
@@ -202,9 +310,10 @@ claude mcp add --transport http syncdispatch http://127.0.0.1:8765/mcp --header 
 ```
 
 **Claude Desktop or another client launching stdio** (no network port):
+Add this to `~/Library/Application Support/Claude/claude_desktop_config.json`, then quit and reopen the app. The backend still has to be running.
 ```json
-{"mcpServers": {"syncdispatch": {"command": "/path/to/syncdispatch/.venv/bin/python",
-  "args": ["-m", "syncdispatch_mcp", "stdio"], "cwd": "/path/to/syncdispatch/mcp_server"}}}
+{"mcpServers": {"syncdispatch": {"command": "/bin/sh",
+  "args": ["-c", "cd /path/to/syncdispatch/mcp_server && exec ../.venv/bin/python -m syncdispatch_mcp stdio"]}}}
 ```
 
 **Python, with the official SDK:**
