@@ -54,6 +54,12 @@ flowchart LR
 
 Both systems get the same orders, stock, riders and roads. Traditional is a simple baseline, not a copy of any real company's system. [Where its rules come from](compare/README.md#is-the-comparison-fair)
 
+### Architecture
+
+![Architecture: the customer interface calls the FastAPI backend, which generates one scenario and runs it through the Traditional and SyncDispatch simulations; the results are compared, stored and sent to the operations dashboard](docs/images/architecture.png)
+
+*"HyperSpeed" in the diagram is SyncDispatch's earlier name. The demo app in `compare/` stores its runs in SQLite; the original platform in `backend/` uses PostgreSQL. The Blinkit and Zepto logos stand for the kind of service being modelled: Traditional is our own simple baseline, not their systems.*
+
 ## Take the tour
 
 The screenshots below were taken without the road data installed, so travel is a straight-line estimate and their numbers differ from the results table.
