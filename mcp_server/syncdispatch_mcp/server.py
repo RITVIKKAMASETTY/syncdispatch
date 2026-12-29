@@ -1,8 +1,11 @@
-"""SyncDispatch MCP server: 13 tools, 6 resources and 4 prompts over the HyperSpeed dispatch backend.
+"""SyncDispatch MCP server: 18 tools, 6 resources and 7 prompts.
 
-The server holds no business logic: every tool calls the backend's /api/v1/ops/dispatch/* API (services in
-backend/app/services/ops_dispatch.py and manual_dispatch.py), which reads and writes the real PostgreSQL database
-and uses the live dispatcher's rules, road routing and Safety Guard.
+Two backends, both called over HTTP; the server holds no business logic of its own:
+* Live dispatch (13 tools): the platform's /api/v1/ops/dispatch/* API (backend/app/services/ops_dispatch.py and
+  manual_dispatch.py), which reads and writes the real PostgreSQL database and uses the live dispatcher's rules,
+  road routing and Safety Guard. Needs SYNCDISPATCH_SERVICE_TOKEN.
+* What-if (5 tools, read-only): the simulator (compare/backend, sim.py), which plays the same synthetic hour with the
+  Traditional rules and with SyncDispatch. Needs only the simulator API (compare/dev.sh); works without the platform.
 
 Transports: Streamable HTTP at /mcp (bearer token required, see security.py) or stdio (local process only).
 """
@@ -26,6 +29,7 @@ from starlette.responses import JSONResponse
 
 from . import __version__
 from . import schemas as S
+from . import sim as SIM
 from .backend import Backend, BackendError
 from .config import SCOPE_ASSIGN, SCOPE_READ, Config, load_config
 from .security import AuditLog, RateLimiter, StaticTokenVerifier, redact
@@ -48,20 +52,34 @@ All data is SYNTHETIC (a seeded / simulated city), never real customers. Times n
 *prediction* are estimates; only delivered_at / actual_* values are recorded facts.
 Assigning a rider is two calls: assign_rider without confirm_token returns a preview and a token; show the preview to
 the user and call again with the token ONLY after the user explicitly confirms. An assignment is an offer the rider
-accepts in the rider app."""
+accepts in the rider app.
+What-if tools (run_stress_test, simulate_what_if, plan_tomorrow, stock_plan_tomorrow, quote_price) use the simulator:
+the same synthetic hour played with Traditional rules and with SyncDispatch. Quote their numbers as simulation
+results, give both sides, and pass on the links so the user can watch it in the app. Prices are PROPOSED."""
+
+CASE = Annotated[Literal["normal", "rush", "rain", "riders", "stockout"], Field(description=(
+    "normal: ordinary evening; rush: 130-order surge; rain: heavy rain min 15-50, roads at most 20 km/h, +50% orders; "
+    "riders: half of one store's riders log off min 20-55; stockout: top items run out at one store min 10-60"))]
+SEED = Annotated[int, Field(ge=0, le=1_000_000, description="Simulated day; the same seed always gives the same hour")]
+SIM_STORE = Annotated[Literal["S1", "S2", "S3"] | None, Field(
+    description="S1 Sadashivanagar, S2 Ulsoor, S3 Basavanagudi")]
+RAIN = Annotated[Literal["none", "evening", "all day"], Field(description="Rain forecast for tomorrow")]
 
 
 @dataclass
 class Runtime:
     cfg: Config
     backend: Backend
+    sim: SIM.SimBackend
     limiter: RateLimiter
     audit: AuditLog
 
 
-def build_server(cfg: Config | None = None, backend: Backend | None = None, *, http_auth: bool = True) -> MCPServer:
+def build_server(cfg: Config | None = None, backend: Backend | None = None, *, http_auth: bool = True,
+                 sim: SIM.SimBackend | None = None) -> MCPServer:
     cfg = cfg or load_config()
-    rt = Runtime(cfg, backend or Backend(cfg.api_url, cfg.service_token, cfg.timeout_s),
+    rt = Runtime(cfg, backend or Backend(cfg.api_url, cfg.service_token, cfg.timeout_s, optional=True),
+                 sim or SIM.SimBackend(cfg.sim_api_url, long_timeout_s=cfg.sim_timeout_s),
                  RateLimiter(cfg.rate_limit_per_min, cfg.write_rate_limit_per_min), AuditLog(cfg.audit_log))
 
     @asynccontextmanager
@@ -70,6 +88,7 @@ def build_server(cfg: Config | None = None, backend: Backend | None = None, *, h
             yield rt
         finally:
             await rt.backend.aclose()
+            await rt.sim.aclose()
 
     auth = None
     verifier = None
@@ -246,6 +265,107 @@ def build_server(cfg: Config | None = None, backend: Backend | None = None, *, h
                                                             "store_id": store_id},
                           lambda: rt.backend.comparison(window_min, baseline, store_id), S.ComparisonReport)
 
+    # ------------------------------------------------------------ F. what-if (simulator; read-only)
+    web = cfg.sim_web_url
+
+    @mcp.tool(annotations=READ, description=(
+        "Stress-test SyncDispatch against the Traditional system in one hard situation: rush hour, heavy rain, rider "
+        "shortage or stock-out (or a normal evening as a control). The simulator plays the SAME synthetic hour (same "
+        "orders, riders, stock) through both rulebooks and returns, for the orders placed while the condition lasts: "
+        "a scorecard (average and p90 delivery, on-time %, late, ETA error) with the change, where the minutes went "
+        "(picking queue, picking, waiting for a rider, ride), the decisions each system made (farther store, "
+        "cross-store riders, batches, substitutions), SyncDispatch's moves in order, one example order told both ways "
+        "with the reasons, and links to the animated story and the stress page. Try another seed for another day."))
+    async def run_stress_test(case: CASE, seed: SEED = 42) -> S.StressTest:
+        async def go():
+            return SIM.shape_condition(await rt.sim.condition(case, seed), web)
+        return await call("run_stress_test", {"case": case, "seed": seed}, go, S.StressTest)
+
+    @mcp.tool(annotations=COMPUTE, description=(
+        "Simulate a what-if hour of your choosing and compare Traditional with SyncDispatch on it: number of orders, "
+        "riders, demand shape, how clustered customers are, plus optional rain, riders logging off at one store, and a "
+        "stock-out at one store. Both systems get identical orders, riders and stock. Returns a scorecard (delivery "
+        "time, p90, on-time %, cancellations, cost per order, rider km, ETA error, rider wait, utilisation, complete "
+        "orders) with the change and verdict per metric, SyncDispatch's moves, orders per store, and links to the "
+        "results page and the replay. Takes a few seconds."))
+    async def simulate_what_if(
+            orders: Annotated[int, Field(ge=10, le=600, description="Orders placed in the hour")] = 100,
+            riders: Annotated[int, Field(ge=3, le=200, description="Riders on shift across the 3 stores")] = 40,
+            demand: Annotated[Literal["normal", "peak", "surge"], Field(description="Shape of orders over the hour")] = "peak",
+            customers: Annotated[Literal["balanced", "clustered"], Field(
+                description="clustered: hotspots around one store; balanced: spread evenly")] = "clustered",
+            rain: Annotated[bool, Field(description="Heavy rain: roads at most 20 km/h and about 50% more orders")] = False,
+            rain_from_min: Annotated[int | None, Field(ge=0, le=59, description="Rain starts (default 15)")] = None,
+            rain_to_min: Annotated[int | None, Field(ge=1, le=60, description="Rain stops (default 50)")] = None,
+            riders_offline_share: Annotated[float, Field(ge=0, le=0.9, description=(
+                "Share of one store's riders who log off from min 20 to 55; 0 = nobody"))] = 0.0,
+            riders_offline_store: SIM_STORE = None,
+            stockout_store: SIM_STORE = None,
+            seed: SEED = 42) -> S.WhatIf:
+        args = {"orders": orders, "riders": riders, "demand": demand, "customers": customers, "rain": rain,
+                "rain_from_min": rain_from_min, "rain_to_min": rain_to_min, "riders_offline_share": riders_offline_share,
+                "riders_offline_store": riders_offline_store, "stockout_store": stockout_store, "seed": seed}
+
+        async def go():
+            if rain and rain_from_min is not None and rain_to_min is not None and rain_from_min >= rain_to_min:
+                raise ToolError("rain_from_min must be before rain_to_min.")
+            body = {"seed": seed, "order_count": orders, "window_min": 60, "riders": riders, "demand": demand,
+                    "distribution": customers,
+                    "disruptions": SIM.disruptions_for(rain=rain, rain_from_min=rain_from_min, rain_to_min=rain_to_min,
+                                                       riders_offline_share=riders_offline_share,
+                                                       riders_offline_store=riders_offline_store,
+                                                       stockout_store=stockout_store)}
+            summary, full = await rt.sim.run(body)
+            return SIM.shape_run(summary, full, web)
+        return await call("simulate_what_if", args, go, S.WhatIf)
+
+    @mcp.tool(annotations=COMPUTE, description=(
+        "Tomorrow's staffing plan from the demand forecast: orders per hour and store (expected and likely range), "
+        "the riders and pickers to reach the on-time target, the peak hour per store, warnings, and the forecast's "
+        "measured accuracy. With verify=true it also runs the peak hour in the simulator twice (riders placed per "
+        "store as planned vs spread evenly) and reports on-time %, delivery time and cost for both systems; that "
+        "takes about 10 seconds."))
+    async def plan_tomorrow(rain: RAIN = "none",
+                            verify: Annotated[bool, Field(description="Also run the peak hour in the simulator")] = False
+                            ) -> S.DayPlan:
+        async def go():
+            plan = await rt.sim.plan(rain)
+            return SIM.shape_plan(plan, await rt.sim.plan_check(rain) if verify else None, web)
+        return await call("plan_tomorrow", {"rain": rain, "verify": verify}, go, S.DayPlan)
+
+    @mcp.tool(annotations=COMPUTE, description=(
+        "Tomorrow's 7-10 pm stock plan per dark store: expected demand per item from local tastes, units that would "
+        "run short with one stock list for every store vs with the local plan, the items most at risk per store, and "
+        "the van moves between stores. With verify=true it also runs the rush in the simulator with both stock lists "
+        "(complete orders, stock-outs, substitutions, on-time %, delivery time); about 10 seconds."))
+    async def stock_plan_tomorrow(rain: RAIN = "none",
+                                  verify: Annotated[bool, Field(description="Also run the rush in the simulator")] = False
+                                  ) -> S.StockPlan:
+        async def go():
+            plan = await rt.sim.stock(rain)
+            return SIM.shape_stock(plan, await rt.sim.stock_check(rain) if verify else None, web)
+        return await call("stock_plan_tomorrow", {"rain": rain, "verify": verify}, go, S.StockPlan)
+
+    @mcp.tool(annotations=READ, description=(
+        "Quote SyncDispatch's monthly price for an operator: the per-store plan (graduated INR 15,000 / 12,500 / "
+        "10,000 per store) against the pay-from-savings plan (25% of the delivery cost saved), using the simulator's "
+        "measured saving per order for rush, normal and quiet hours. Returns which plan is cheaper, GST, what the "
+        "operator keeps, and the orders per store per day at which the plans cost the same. Prices are PROPOSED."))
+    async def quote_price(
+            stores: Annotated[int, Field(ge=1, le=2000, description="Dark stores")],
+            orders_per_store_per_day: Annotated[int, Field(ge=1, le=20000)],
+            rush_share: Annotated[float, Field(ge=0, le=1, description="Share of orders in rush hours")] = 0.35,
+            quiet_share: Annotated[float, Field(ge=0, le=1, description="Share of orders in quiet hours")] = 0.2
+            ) -> S.PriceQuote:
+        args = {"stores": stores, "orders_per_store_per_day": orders_per_store_per_day, "rush_share": rush_share,
+                "quiet_share": quiet_share}
+
+        async def go():
+            if rush_share + quiet_share > 1:
+                raise ToolError("rush_share + quiet_share cannot be more than 1.")
+            return SIM.quote(stores, orders_per_store_per_day, rush_share, quiet_share, web)
+        return await call("quote_price", args, go, S.PriceQuote)
+
     # ------------------------------------------------------------ resources (read scope; same data as the tools)
     async def res(name: str, fn: Callable[[], Awaitable[dict]]) -> dict:
         client, scopes = caller()
@@ -338,12 +458,52 @@ def build_server(cfg: Config | None = None, backend: Backend | None = None, *, h
                 "proposals: to execute one, use assign_rider (preview first, then confirm only with the user's "
                 "explicit approval).")
 
+    @mcp.prompt(title="Stress-test briefing",
+                description="Explain, with simulated evidence, what SyncDispatch does differently in one hard situation.")
+    def stress_test_briefing(case: str = "riders") -> str:
+        return (f"Explain how SyncDispatch handles the '{case}' situation compared with the Traditional system.\n"
+                f"1. Call run_stress_test(case='{case}').\n"
+                "2. Open with the problem in one sentence (what the condition does to a dark store).\n"
+                "3. Walk through the example order both ways: which store, which rider, promised vs actual minutes, and "
+                "the reason each system gave.\n"
+                "4. Show the scorecard as a small Traditional | SyncDispatch | change table, then the one stage of "
+                "minutes_by_stage that moved most, and the decisions that explain it.\n"
+                "5. Quote two or three lines from system_moves.log.\n"
+                "6. End with the story link. Say clearly these are simulation results for one synthetic hour; if a "
+                "metric got worse, say so.")
+
+    @mcp.prompt(title="Evening readiness check",
+                description="Get ready for tomorrow evening: staffing, stock, and how the plan holds up under stress.")
+    def evening_readiness(rain: str = "none") -> str:
+        return (f"Prepare tomorrow evening's readiness brief (rain forecast: {rain}).\n"
+                f"1. plan_tomorrow(rain='{rain}', verify=true): peak hour, riders and pickers per store, and whether the "
+                "plan beats spreading riders evenly.\n"
+                f"2. stock_plan_tomorrow(rain='{rain}'): items most at risk per store and the van moves to make "
+                "before 7 pm.\n"
+                f"3. run_stress_test(case='{'rain' if rain != 'none' else 'rush'}') to show what happens if it goes "
+                "wrong.\n"
+                "Write a short checklist per store (riders, pickers, items to move), then the risks. Label forecasts "
+                "as forecasts and simulation results as simulation results.")
+
+    @mcp.prompt(title="What-if: losing riders",
+                description="How many riders can an evening lose before deliveries break, Traditional vs SyncDispatch?")
+    def rider_shortage_what_if(orders: str = "120") -> str:
+        return (f"Find how many riders a {orders}-order evening can lose.\n"
+                f"Call simulate_what_if(orders={orders}, riders=R, demand='peak') for R in 40, 32, 26, 20 (same seed).\n"
+                "Make one table: riders | on-time % Traditional | on-time % SyncDispatch | average minutes each. Say "
+                "where each system drops below 50% on time and how many riders SyncDispatch saves at the same on-time "
+                "level. Simulation results only; mention the seed.")
+
     # ------------------------------------------------------------ health (no auth: reveals no data)
     @mcp.custom_route("/healthz", methods=["GET"])
     async def healthz(_: Request) -> JSONResponse:
         ok = await rt.backend.health()
-        return JSONResponse({"status": "ok" if ok else "degraded", "backend": "ok" if ok else "unreachable",
-                             "version": __version__}, status_code=200 if ok else 503)
+        sim_h = await rt.sim.health()
+        backend = "ok" if ok else ("not configured" if not getattr(rt.backend, "configured", True) else "unreachable")
+        return JSONResponse({"status": "ok" if ok and sim_h else "degraded", "backend": backend,
+                             "simulator": "ok" if sim_h else "unreachable",
+                             "routing": (sim_h or {}).get("routing"), "version": __version__},
+                            status_code=200 if ok or sim_h else 503)
 
     mcp.runtime = rt  # for tests and the HTTP app factory
     return mcp

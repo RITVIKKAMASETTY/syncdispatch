@@ -8,12 +8,14 @@ from mcp import Client
 from syncdispatch_mcp.backend import Backend
 from syncdispatch_mcp.config import Config
 from syncdispatch_mcp.server import build_server
+from syncdispatch_mcp.sim import SimBackend
 
 pytestmark = pytest.mark.anyio  # async tests run on asyncio (AnyIO plugin, installed with the SDK)
 
 TOOLS = {"get_active_orders", "get_order_details", "get_pending_orders", "get_available_riders", "get_rider_details",
          "assign_rider", "optimise_routes", "calculate_delivery_eta", "predict_delivery_eta", "detect_delayed_orders",
-         "recommend_best_rider", "get_dispatch_metrics", "compare_dispatch_performance"}
+         "recommend_best_rider", "get_dispatch_metrics", "compare_dispatch_performance",
+         "run_stress_test", "simulate_what_if", "plan_tomorrow", "stock_plan_tomorrow", "quote_price"}
 OID = "8046eb3f-4a50-4d3a-92c9-b4e706a04969"
 
 
@@ -36,7 +38,8 @@ def server(tmp_path, calls):
         return httpx.Response(500, json={"error": {"code": "ERROR", "message": "boom"}})
     cfg = Config(api_url="http://backend.test", service_token="hss_t", audit_log=tmp_path / "audit.jsonl")
     be = Backend(cfg.api_url, cfg.service_token, 2.0, transport=httpx.MockTransport(handler))
-    return build_server(cfg, be, http_auth=False)
+    sim = SimBackend("http://sim.test", transport=httpx.MockTransport(lambda r: httpx.Response(503)))
+    return build_server(cfg, be, http_auth=False, sim=sim)
 
 
 async def test_initialise_and_discover_tools_resources_prompts(server):
@@ -59,7 +62,8 @@ async def test_initialise_and_discover_tools_resources_prompts(server):
         assert tmpl == {"syncdispatch://orders/{order_id}", "syncdispatch://riders/{rider_id}"}
         prompts = {p.name for p in (await c.list_prompts()).prompts}
         assert prompts == {"dispatch_performance_analysis", "daily_delivery_analysis", "delayed_order_investigation",
-                           "rider_allocation_recommendations"}
+                           "rider_allocation_recommendations", "stress_test_briefing", "evening_readiness",
+                           "rider_shortage_what_if"}
         p = await c.get_prompt("delayed_order_investigation", {"grace_minutes": "5"})
         assert "detect_delayed_orders(grace_min=5)" in p.messages[0].content.text
 

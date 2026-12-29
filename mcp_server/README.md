@@ -12,6 +12,40 @@ Every answer comes from the real backend: the PostgreSQL database, the live disp
 
 > **All data is synthetic.** The platform runs a seeded, simulated city (central Bengaluru, 3 stores, 30 riders, 20 demo customers). None of it is real customers or real operations. Every response includes a `data_notice` that says so.
 
+It also has five **what-if tools** over the simulator in [`compare/`](../compare): stress tests, your own what-if hour, tomorrow's staffing and stock plans, and a price quote. Each plays the same synthetic hour with the Traditional rules and with SyncDispatch. They are read-only and need no database, no map build and no tokens. That is the fastest way to try the server.
+
+## Fastest start: what-if tools only (5 minutes)
+
+The live dispatch tools need the full platform below. These five tools need only the simulator.
+
+```bash
+cd compare && ./dev.sh                                  # terminal 1: simulator API :8100 and web app :5180
+python3 -m venv .venv && .venv/bin/pip install -r mcp_server/requirements.txt   # once, from the repository root
+cd mcp_server && ../.venv/bin/python scripts/demo_whatif.py          # 1-second demo in the terminal
+```
+
+To use it from Claude Code, put this in `.mcp.json` in the repository root (git-ignored). stdio needs no token, because only the person who starts the process can reach it:
+```json
+{ "mcpServers": { "syncdispatch": { "command": "sh",
+  "args": ["-c", "cd mcp_server && exec ../.venv/bin/python -m syncdispatch_mcp stdio"] } } }
+```
+Then ask things like:
+- *"What does SyncDispatch do differently when half of Ulsoor's riders log off?"*
+- *"Simulate 120 orders with 26 riders in the rain."*
+- *"Get me ready for tomorrow evening, rain expected."* (the `evening_readiness` prompt)
+
+Without `SYNCDISPATCH_SERVICE_TOKEN`, the server still starts. The 13 live dispatch tools then answer `BACKEND_NOT_CONFIGURED`.
+
+| Tool | What it does | Simulator API |
+|---|---|---|
+| `run_stress_test(case, seed=42)` | `rush`, `rain`, `riders` (rider shortage), `stockout` or `normal`. For orders placed during the condition: scorecard with change and verdict, minutes by stage, each system's decisions, SyncDispatch's moves in order, one example order both ways with the reasons, story link | `GET /api/conditions/{case}` |
+| `simulate_what_if(orders, riders, demand, customers, rain, rain_from_min, rain_to_min, riders_offline_share, riders_offline_store, stockout_store, seed)` | Your own hour. Scorecard on 10 metrics (delivery, p90, on time, cancelled, cost per order, rider km, ETA error, rider wait, utilisation, complete orders), plus links to the results and the replay | `POST /api/runs`, `GET /api/runs/{id}` |
+| `plan_tomorrow(rain, verify=false)` | Orders per store and hour with the likely range, riders and pickers per hour, and forecast accuracy. `verify` runs the peak hour as planned vs riders spread evenly (about 10 s) | `GET /api/plan`, `POST /api/plan/check` |
+| `stock_plan_tomorrow(rain, verify=false)` | 7-10 pm items most at risk per store, units short with one stock list vs the local plan, and van moves. `verify` runs the rush with both lists | `GET /api/stock`, `POST /api/stock/check` |
+| `quote_price(stores, orders_per_store_per_day, rush_share, quiet_share)` | Per-store plan vs pay-from-savings plan, GST, what the operator keeps, and the crossover point. Same numbers as the `/bill` page | none (mirrors `compare/frontend/src/lib/pricing.ts`) |
+
+Prompts: `stress_test_briefing(case)`, `evening_readiness(rain)` and `rider_shortage_what_if(orders)`. The answers label simulation results, forecasts and proposed prices as such.
+
 ## Quick setup (new laptop, macOS)
 
 Do steps 1 to 6 once per laptop. Run every command from the repository root unless a step says otherwise.
@@ -26,7 +60,6 @@ colima start
 ```bash
 git clone https://github.com/RITVIKKAMASETTY/syncdispatch.git
 cd syncdispatch
-git switch mcp
 ```
 
 **3. Install dependencies.** This creates `.venv` and a `.env` file with random local secrets.
@@ -128,7 +161,7 @@ A demo run:
       │  Authorization: Bearer sdm_…   (per-client token; scopes dispatch:read / dispatch:assign)
       ▼
  ┌──────────────────────────────┐  validates input, checks scope, rate limit, audit log (mcp_server/logs)
- │ SyncDispatch MCP server      │  13 tools · 6 resources · 4 prompts · /healthz
+ │ SyncDispatch MCP server      │  18 tools · 6 resources · 7 prompts · /healthz
  │ mcp_server/syncdispatch_mcp  │  official MCP Python SDK 2.4.1 (MCPServer)
  └──────────────┬───────────────┘
                 │  HTTPS/HTTP + service token (Bearer hss_…, acts with the ops role), 10 s timeout
@@ -144,6 +177,8 @@ A demo run:
   assignments,
   audit_log)
 ```
+
+The five what-if tools take a second path: plain HTTP to the simulator API (`SIM_API_URL`, default `http://127.0.0.1:8100`, see `syncdispatch_mcp/sim.py`). The same scope check, rate limit and audit log apply to them.
 
 The dispatch workers (outbox relay, store, dispatch, scheduler and others) keep running as before. The MCP server is one more client of the backend, with no direct database access.
 
@@ -278,6 +313,9 @@ Set these in the repository-root `.env`. The file is git-ignored; `.env.example`
 | `MCP_BACKEND_TIMEOUT_S`, `MCP_ROUTE_PLAN_TIMEOUT_S` | MCP | Backend call timeouts (10 s and 30 s) |
 | `MCP_RATE_LIMIT_PER_MIN`, `MCP_WRITE_RATE_LIMIT_PER_MIN` | MCP | Calls per client per minute (60 read, 10 write) |
 | `MCP_AUDIT_LOG` | MCP | Audit log path (default `mcp_server/logs/audit.jsonl`) |
+| `SIM_API_URL` | MCP | Simulator API for the what-if tools (default `http://127.0.0.1:8100`) |
+| `SIM_WEB_URL` | MCP | Simulator web app, used for links in answers (default `http://127.0.0.1:5180`) |
+| `SIM_TIMEOUT_S` | MCP | Timeout for simulator runs (default 60 s) |
 | `DEMO_OPS_LOGIN_ENABLED` | backend | `false` turns off the open ops demo login. Do this on any shared host. |
 
 Generate the tokens:
@@ -335,11 +373,13 @@ async with Client("http://127.0.0.1:8765/mcp", auth=Bearer("sdm_…")) as c:
 
 ```bash
 cd backend && ../.venv/bin/python -m pytest tests/integration/test_ops_dispatch.py   # backend API, TEST database + TEST OSRM
-cd mcp_server && ../.venv/bin/python -m pytest tests/test_unit.py tests/test_protocol.py
+cd mcp_server && ../.venv/bin/python -m pytest tests/test_unit.py tests/test_protocol.py tests/test_sim.py
+cd mcp_server && ../.venv/bin/python -m pytest tests/test_sim_live.py  # what-if tools against the running simulator
 cd mcp_server && ../.venv/bin/python -m pytest tests/test_live.py      # needs the running stack (below)
 ```
 
-There are three kinds of test, kept separate:
+These kinds of test are kept separate:
+- **`test_sim.py`** (no network) and **`test_sim_live.py`** (the running simulator, skipped if it is down): the what-if tools.
 - **`test_unit.py` and `test_protocol.py`:** no network. The backend is replaced by an `httpx.MockTransport`, a fake used only in tests, to check error mapping, validation and MCP discovery.
 - **`backend/tests/integration/test_ops_dispatch.py`:** the real API on the separate test database (`*_test`), test Redis and test OSRM containers.
 - **`test_live.py`:** an official MCP client over Streamable HTTP against the running MCP server, backend, Postgres and OSRM.

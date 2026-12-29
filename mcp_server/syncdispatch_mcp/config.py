@@ -48,6 +48,9 @@ class Config:
     write_rate_limit_per_min: int = 10
     audit_log: Path = REPO_ROOT / "mcp_server" / "logs" / "audit.jsonl"
     allowed_origins: tuple[str, ...] = ()
+    sim_api_url: str = "http://127.0.0.1:8100"   # the simulator (compare/backend): what-if tools
+    sim_web_url: str = "http://127.0.0.1:5180"   # its web app, for links in answers
+    sim_timeout_s: float = 60.0
 
 
 def parse_clients(raw: str) -> dict[str, ClientInfo]:
@@ -86,4 +89,7 @@ def load_config(env: dict[str, str] | None = None) -> Config:
         write_rate_limit_per_min=int(e.get("MCP_WRITE_RATE_LIMIT_PER_MIN", "10")),
         audit_log=Path(e.get("MCP_AUDIT_LOG", str(REPO_ROOT / "mcp_server" / "logs" / "audit.jsonl"))),
         allowed_origins=tuple(o.strip() for o in e.get("MCP_ALLOWED_ORIGINS", "").split(",") if o.strip()),
+        sim_api_url=e.get("SIM_API_URL", "http://127.0.0.1:8100").rstrip("/"),
+        sim_web_url=e.get("SIM_WEB_URL", "http://127.0.0.1:5180").rstrip("/"),
+        sim_timeout_s=float(e.get("SIM_TIMEOUT_S", "60")),
     )

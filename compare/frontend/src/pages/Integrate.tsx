@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { ArrowDown, ArrowRight, BookOpen, Bike, Boxes, Check, Copy, Eye, Loader2, MonitorSmartphone, Play, ShieldCheck, ShoppingCart, Store, Zap } from "lucide-react";
-import { api } from "../api";
+import { ArrowDown, ArrowRight, BookOpen, Bike, Boxes, Check, Copy, Eye, Loader2, MessageSquare, MonitorSmartphone, Play, ShieldCheck, ShoppingCart, Store, Wrench, Zap } from "lucide-react";
+import { api, type Condition } from "../api";
 import DarkNav from "../components/DarkNav";
 import { Reveal } from "../lib/motion";
 
@@ -44,6 +44,7 @@ export default function Integrate() {
         <Rollout />
         <DataContract />
         <Console />
+        <Assistant />
       </main>
     </div>
   );
@@ -273,5 +274,89 @@ function Result({ i, k, v, s }: { i: number; k: string; v: string; s: string }) 
       <p className="mt-0.5 text-[15px] font-semibold tracking-tight">{v}</p>
       {s && <p className="mt-0.5 text-xs text-fg/55">{s}</p>}
     </div>
+  );
+}
+
+/* ---------------------------------------------------------------- MCP: the same engine from an AI assistant */
+
+const MCP_TOOLS = [
+  { name: "run_stress_test", d: "Rush hour, rain, rider shortage or stock-out, both systems side by side, with one order told both ways.", q: "What do we do differently when riders log off?" },
+  { name: "simulate_what_if", d: "Your own hour: orders, riders, rain, riders off at a store, a stock-out.", q: "120 orders and only 26 riders in the rain: how bad is it?" },
+  { name: "plan_tomorrow", d: "Riders and pickers per store and hour from the forecast; can check the peak in the simulator.", q: "How many riders does Ulsoor need at 9 pm tomorrow?" },
+  { name: "stock_plan_tomorrow", d: "Items most likely to run out per store tonight, and the van moves to make first.", q: "What will run out at Ulsoor tonight?" },
+  { name: "quote_price", d: "Monthly price from the measured saving per order, both plans, with GST.", q: "What would 12 stores at 900 orders a day pay?" },
+];
+const MCP_JSON = `{
+  "mcpServers": {
+    "syncdispatch": {
+      "command": "sh",
+      "args": ["-c", "cd mcp_server && exec ../.venv/bin/python -m syncdispatch_mcp stdio"]
+    }
+  }
+}`;
+
+function Assistant() {
+  const [c, setC] = useState<Condition | null>(null);
+  const [copied, setCopied] = useState(false);
+  useEffect(() => { api.condition("rain", 42).then(setC).catch(() => setC(null)); }, []);
+  const t = c?.policies.TRADITIONAL.window, h = c?.policies.HYPERSPEED.window;
+  const rows: [string, number | undefined, number | undefined, string][] = [
+    ["Average delivery", t?.avgMin, h?.avgMin, "min"],
+    ["On time", t?.onTimePct, h?.onTimePct, "%"],
+    ["ETA error", t?.etaErrMin, h?.etaErrMin, "min"],
+  ];
+  return (
+    <section className="mt-24">
+      <Reveal>
+        <h2 className="text-center text-[clamp(26px,3.6vw,40px)] font-semibold tracking-[-0.04em]">Ask it from your AI assistant.<br /><span className="text-fg/30">Same engine, in plain words.</span></h2>
+        <p className="mx-auto mt-3 max-w-2xl text-center text-sm text-fg/55">An MCP server lets Claude, or any MCP client, call the simulator. The what-if tools are read-only and need nothing but this app running. Answers come from real runs and are labelled as simulation results.</p>
+      </Reveal>
+      <div className="mt-10 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        <div className="card min-w-0 p-0">
+          <p className="flex items-center gap-2 border-b px-5 py-4 text-[15px] font-semibold tracking-tight"><Wrench size={15} /> Five what-if tools</p>
+          <ul>
+            {MCP_TOOLS.map((x) => (
+              <li key={x.name} className="border-t px-5 py-3 first:border-t-0">
+                <code className="text-[12.5px] font-semibold text-hs">{x.name}</code>
+                <p className="mt-0.5 text-sm text-fg/65">{x.d}</p>
+                <p className="mt-1 text-xs text-fg/45">“{x.q}”</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="flex min-w-0 flex-col gap-4">
+          <div className="card min-w-0 space-y-3 p-5">
+            <p className="flex items-center gap-2 text-xs font-medium text-fg/50"><MessageSquare size={13} /> Example</p>
+            <p className="ml-auto w-fit max-w-[85%] rounded-[18px] rounded-br-md bg-fg px-4 py-2.5 text-sm text-white">What happens to tonight’s deliveries if it rains?</p>
+            <div className="max-w-[92%] rounded-[18px] rounded-bl-md bg-fg/[.04] px-4 py-3 text-sm">
+              <code className="rounded bg-white px-1.5 py-0.5 text-[11px] text-hs shadow-[0_0_0_1px_rgba(0,0,0,.05)]">run_stress_test(case="rain")</code>
+              {c ? (
+                <>
+                  <table className="mt-3 w-full text-[13px]">
+                    <thead><tr className="text-left text-[11px] text-fg/45"><th className="pb-1 font-medium" /><th className="pb-1 font-medium">Traditional</th><th className="pb-1 font-medium">SyncDispatch</th></tr></thead>
+                    <tbody>{rows.map(([k, a, b, u]) => (
+                      <tr key={k} className="border-t border-fg/5"><td className="py-1.5 text-fg/60">{k}</td><td className="num py-1.5">{a?.toFixed(1)} {u}</td><td className="num py-1.5 font-semibold">{b?.toFixed(1)} {u}</td></tr>
+                    ))}</tbody>
+                  </table>
+                  <p className="mt-2 text-xs text-fg/50">Orders placed during the rain, min {c.window[0]}–{c.window[1]}, same orders and riders for both. Simulated hour, seed 42.</p>
+                  <Link to="/story/rain" className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-hs hover:underline">Watch it as a story <ArrowRight size={12} /></Link>
+                </>
+              ) : <div className="mt-3 h-24 animate-pulse rounded-[12px] bg-fg/5" />}
+            </div>
+          </div>
+          <div className="card min-w-0 p-5">
+            <p className="text-xs font-medium text-fg/50">Connect Claude Code: <code>.mcp.json</code> in the repository root</p>
+            <div className="relative mt-2">
+              <pre className="rounded-[16px] bg-fg p-4 pr-12 text-[12px] leading-relaxed whitespace-pre-wrap text-white/85"><code>{MCP_JSON}</code></pre>
+              <button onClick={() => { navigator.clipboard?.writeText(MCP_JSON); setCopied(true); setTimeout(() => setCopied(false), 1400); }}
+                className="absolute top-2.5 right-2.5 grid h-8 w-8 place-items-center rounded-full bg-white/10 text-white/80 hover:bg-white/20" aria-label="Copy">
+                {copied ? <Check size={14} /> : <Copy size={14} />}
+              </button>
+            </div>
+            <p className="mt-2 text-xs text-fg/50">stdio needs no token. For a networked client, run the HTTP server with a bearer token (see mcp_server/README.md).</p>
+          </div>
+        </div>
+      </div>
+    </section>
   );
 }

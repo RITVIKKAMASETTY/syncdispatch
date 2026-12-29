@@ -29,7 +29,8 @@ API = CFG.api_url
 
 def _up() -> bool:
     try:
-        return httpx.get(f"http://127.0.0.1:{CFG.port}/healthz", timeout=3).status_code == 200
+        r = httpx.get(f"http://127.0.0.1:{CFG.port}/healthz", timeout=3)
+        return r.status_code == 200 and r.json().get("backend") == "ok"  # the simulator alone is not enough here
     except httpx.HTTPError:
         return False
 

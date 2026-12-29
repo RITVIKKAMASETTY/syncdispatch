@@ -21,9 +21,13 @@ class BackendError(Exception):
 
 
 class Backend:
-    def __init__(self, base_url: str, service_token: str, timeout_s: float, *, transport: httpx.AsyncBaseTransport | None = None):
-        if not service_token:
+    def __init__(self, base_url: str, service_token: str, timeout_s: float, *, transport: httpx.AsyncBaseTransport | None = None,
+                 optional: bool = False):
+        # optional=True: the server may start without the dispatch platform (only the simulator tools then work);
+        # every dispatch call answers BACKEND_NOT_CONFIGURED instead of going out without credentials.
+        if not service_token and not optional:
             raise ValueError("SYNCDISPATCH_SERVICE_TOKEN is not set")
+        self.configured = bool(service_token)
         self.timeout_s = timeout_s
         self._client = httpx.AsyncClient(base_url=base_url, timeout=httpx.Timeout(timeout_s, connect=5.0),
                                          headers={"Authorization": f"Bearer {service_token}"}, transport=transport)
@@ -33,6 +37,10 @@ class Backend:
 
     async def _request(self, method: str, path: str, *, params: dict | None = None, json: Any = None,
                        headers: dict | None = None, timeout_s: float | None = None) -> dict:
+        if not self.configured:
+            raise BackendError("The live dispatch platform is not configured (SYNCDISPATCH_SERVICE_TOKEN is not set). "
+                               "The simulator tools (run_stress_test, simulate_what_if, plan_tomorrow, ...) still work.",
+                               code="BACKEND_NOT_CONFIGURED")
         params = {k: v for k, v in (params or {}).items() if v is not None}
         try:
             r = await self._client.request(method, BASE + path, params=params, json=json, headers=headers,
@@ -109,6 +117,8 @@ class Backend:
                                    headers={"Idempotency-Key": key, "X-On-Behalf-Of": on_behalf_of})
 
     async def health(self) -> bool:
+        if not self.configured:
+            return False
         try:
             r = await self._client.get("/health/ready", timeout=3.0)
             return r.status_code == 200

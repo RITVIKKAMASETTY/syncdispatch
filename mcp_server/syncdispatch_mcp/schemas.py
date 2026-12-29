@@ -422,3 +422,273 @@ class RoutePlan(Out):
     why_selected: list[str]
     method: str
     notice: str
+
+
+# ---------------------------------------------------------------- what-if (simulator; compare/backend)
+
+class MetricRow(Out):
+    metric: str
+    label: str
+    unit: str
+    traditional: float | None
+    syncdispatch: float | None
+    change: float | None = Field(description="syncdispatch - traditional")
+    change_pct: float | None
+    verdict: Literal["better", "worse", "same"]
+
+
+class DecisionRow(Out):
+    label: str
+    traditional: int
+    syncdispatch: int
+
+
+class SimStore(Out):
+    id: str
+    name: str
+    riders: int
+    pickers: int
+
+
+class SimSetup(Out):
+    orders_in_hour: int
+    riders: int
+    demand: str
+    customers: str
+    stores: list[SimStore]
+    routing: str | None
+    rain_routing: str | None
+
+
+class SimWindow(Out):
+    from_min: float
+    to_min: float
+    note: str
+
+
+class SimDisruption(Out):
+    type: str
+    label: str | None
+    from_min: float
+    to_min: float
+    detail: str | None
+
+
+class SystemMoves(Out):
+    transfers: int
+    restocks: int
+    repositions: int
+    batches: int
+    traditional_restocks: int
+    log: list[str] = Field(description="What SyncDispatch did, in order (minute of the hour: action)")
+
+
+class PerOrder(Out):
+    orders: int
+    faster_with_syncdispatch: int
+    slower_with_syncdispatch: int
+    within_half_a_minute: int
+
+
+class ExampleSide(Out):
+    store: str | None
+    nearest_store: str | None
+    store_km: float | None
+    rider: str | None
+    rider_from_other_store: bool
+    promised_min: float | None
+    took_min: float | None
+    minutes_by_stage: dict[str, float | None]
+    why_store: str | None
+    why_rider: str | None
+    substitutions: list[Any]
+    missing: list[Any]
+
+
+class ExampleOrder(Out):
+    order_id: str | None
+    placed_at_min: float | None
+    items: list[str]
+    traditional: ExampleSide
+    syncdispatch: ExampleSide
+
+
+class StressTest(Out):
+    case: str
+    label: str
+    seed: int
+    window: SimWindow
+    setup: SimSetup
+    disruptions: list[SimDisruption]
+    scorecard: list[MetricRow]
+    minutes_by_stage: list[MetricRow]
+    decisions: list[DecisionRow]
+    system_moves: SystemMoves
+    per_order: PerOrder
+    example_order: ExampleOrder | None
+    links: dict[str, str]
+    data_notice: str
+
+
+class WhatIfScenario(Out):
+    orders: int | None
+    window_min: int
+    riders: int
+    demand: str
+    customers: str
+    seed: int
+    disruptions: list[dict[str, Any]]
+
+
+class WhatIfHeadline(Out):
+    delivery_time_cut_pct: float | None
+    on_time_points_gained: float | None
+    cost_per_order_cut_pct: float | None
+    rider_km_cut_pct: float | None
+    eta_error_cut_pct: float | None
+    targets_met: dict[str, bool] | None
+
+
+class WhatIf(Out):
+    run_id: str
+    scenario: WhatIfScenario
+    scorecard: list[MetricRow]
+    syncdispatch_moves: dict[str, int]
+    store_load: dict[str, dict[str, int] | None]
+    headline: WhatIfHeadline
+    links: dict[str, str]
+    data_notice: str
+
+
+class PlanStoreHour(Out):
+    store: str
+    name: str | None
+    orders: float
+    low: float
+    high: float
+    riders: int
+    pickers: int
+
+
+class PlanPeak(Out):
+    hour: int
+    orders: float
+    high: float
+    riders: int
+    rain: bool
+    by_store: list[PlanStoreHour]
+
+
+class PlanHour(Out):
+    hour: int
+    orders: float
+    high: float
+    riders: int
+    pickers: int | None
+    rain: bool
+    note: str
+
+
+class PlanCheckRun(Out):
+    label: str
+    riders_by_store: dict[str, int] | None = None
+    traditional: dict[str, float]
+    syncdispatch: dict[str, float]
+
+
+class PlanCheck(Out):
+    what: str
+    hour: int | None = None
+    orders: int
+    riders: int
+    rain: bool
+    runs: list[PlanCheckRun]
+
+
+class DayPlan(Out):
+    date: str
+    weekday: str
+    rain: str
+    totals: dict[str, float]
+    peak_hour: PlanPeak
+    hours: list[PlanHour]
+    target_on_time_pct: float
+    warnings: dict[str, Any] | None
+    forecast_accuracy: dict[str, Any]
+    check: PlanCheck | None = None
+    links: dict[str, str]
+    data_notice: str
+
+
+class StockItemRisk(Out):
+    sku: str
+    name: str
+    expected: float
+    range: list[float]
+    on_shelf_now: float
+    plan: float
+    short_now: float
+
+
+class StockStore(Out):
+    id: str
+    name: str
+    orders: int
+    units_short_with_one_list: float
+    units_short_with_plan: float
+    local_tastes: list[str]
+    items_most_at_risk: list[StockItemRisk]
+
+
+class StockMove(Out):
+    sku: str
+    name: str
+    from_store: str
+    to_store: str
+    units: int
+
+
+class StockPlan(Out):
+    date: str
+    weekday: str
+    rain: str
+    window: str
+    units_short: dict[str, float]
+    stores: list[StockStore]
+    moves: list[StockMove]
+    forecast_accuracy: dict[str, Any]
+    check: PlanCheck | None = None
+    links: dict[str, str]
+    data_notice: str
+
+
+class FeeLine(Out):
+    stores: str
+    count: int
+    price_per_store: int
+    amount: int
+
+
+class QuoteMonthly(Out):
+    orders: int
+    saving_per_order_inr: float
+    delivery_cost_saved_inr: int
+    per_store_plan_inr: int
+    per_store_plan_lines: list[FeeLine]
+    savings_share_plan_inr: int
+    savings_share_pct: int
+    cheaper_plan: Literal["per_store", "savings_share"]
+    you_pay_inr_before_gst: int
+    gst_inr: int
+    you_pay_inr_with_gst: int
+    you_keep_inr: int
+
+
+class PriceQuote(Out):
+    inputs: dict[str, float]
+    monthly: QuoteMonthly
+    orders_per_store_per_day: dict[str, float | None]
+    pilot: dict[str, int]
+    basis: str
+    links: dict[str, str]
+    data_notice: str
