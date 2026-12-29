@@ -9,7 +9,7 @@ import { PresenterKeys } from "./lib/presenter";
 
 const TITLES: [RegExp, string][] = [
   [/^\/$/, "SyncDispatch · two delivery systems, one order"], [/^\/shop\/checkout/, "Checkout · SyncDispatch"], [/^\/shop/, "Shop · SyncDispatch"],
-  [/^\/track\//, "Your order · SyncDispatch"], [/^\/ops\/.+/, "Dashboard · SyncDispatch"], [/^\/ops/, "Runs · SyncDispatch"], [/^\/plan\/stock/, "Stock for tomorrow · SyncDispatch"], [/^\/plan/, "Plan tomorrow · SyncDispatch"], [/^\/learn/, "ETA learning · SyncDispatch"], [/^\/bill/, "Pricing for companies · SyncDispatch"], [/^\/results\//, "Results · SyncDispatch"], [/^\/m\//, "Your order, live · SyncDispatch"], [/^\/integrate/, "Integrate · SyncDispatch"], [/^\/setup/, "Set up your stores · SyncDispatch"],
+  [/^\/track\//, "Your order · SyncDispatch"], [/^\/ops\/.+/, "Dashboard · SyncDispatch"], [/^\/ops/, "Runs · SyncDispatch"], [/^\/plan\/stock/, "Stock for tomorrow · SyncDispatch"], [/^\/plan/, "Plan tomorrow · SyncDispatch"], [/^\/learn/, "ETA learning · SyncDispatch"], [/^\/bill/, "Pricing for companies · SyncDispatch"], [/^\/results\//, "Results · SyncDispatch"], [/^\/m\//, "Your order, live · SyncDispatch"], [/^\/integrate/, "Integrate · SyncDispatch"], [/^\/setup/, "Set up your stores · SyncDispatch"], [/^\/conditions/, "Rush, rain, riders, stock · SyncDispatch"], [/^\/story\//, "The story · SyncDispatch"],
 ];
 
 // Each page loads its own code on first visit (maps and charts are only fetched where used).
@@ -23,7 +23,7 @@ function Root() {
   return (
     <>
       <PresenterKeys />
-      {!pathname.startsWith("/m/") && <><Rail /><ThemeToggle /></>}
+      {!pathname.startsWith("/m/") && !pathname.startsWith("/story/") && <><Rail /><ThemeToggle /></>}
       <div className="zig-top" aria-hidden="true" />
       <div className={`route-progress ${loading ? "on" : ""}`} />
       <div key={pathname} className="page-enter h-full">
@@ -51,6 +51,8 @@ const router = createBrowserRouter([{
     { path: "/m/:runId", lazy: page(() => import("./pages/Phone")) },
     { path: "/integrate", lazy: page(() => import("./pages/Integrate")) },
     { path: "/setup", lazy: page(() => import("./pages/Setup")) },
+    { path: "/conditions", lazy: page(() => import("./pages/Conditions")) },
+    { path: "/story/:kase", lazy: page(() => import("./pages/StoryPage")) },
   ],
 }]);
 

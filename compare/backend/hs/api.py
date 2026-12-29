@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field
 from . import db
 from .live import hub
 from .runner import run
-from . import forecast, stock
+from . import conditions, forecast, stock
 from .routing import RAIN_OSRM_URL, osrm_available, snap
 from .scenario import DEMAND_PATTERNS, DISRUPTION_DEFAULTS, DISRUPTION_TYPES, DISTRIBUTIONS, HOTSPOTS, SERVICE_RADIUS_KM, ScenarioConfig
 from .world import BBOX, CATEGORIES, PRODUCTS, SLA_MIN, STORES, W, haversine_km, initial_inventory, using
@@ -225,6 +225,16 @@ def stock_check(req: PlanCheck):
         out.append({"label": label, "runId": result["runId"], "kpis": kp})
     return {"orders": sum(s["orders"] for s in p["stores"]), "riders": sum(riders.values()), "rain": bool(rain),
             "window": stock.WINDOW, "runs": out}
+
+
+@app.get("/api/conditions/{case}")
+def condition(case: str, seed: int = 42):
+    """One hard situation (rush hour, rain, rider shortage, stock-out) run through both systems."""
+    if case not in conditions.CASES:
+        raise HTTPException(404, f"unknown condition {case!r}; one of {', '.join(conditions.CASES)}")
+    if not 0 <= seed <= 10**6:
+        raise HTTPException(422, "seed must be between 0 and 1,000,000")
+    return conditions.run_case(case, seed)
 
 
 @app.get("/api/runs")
