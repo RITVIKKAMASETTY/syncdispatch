@@ -179,7 +179,7 @@ export default function Setup() {
               {at > 0 ? <button onClick={() => go(STEPS[at - 1].id)} className="btn-soft"><ArrowLeft size={16} /> {STEPS[at - 1].label}</button> : <span />}
               {at < STEPS.length - 1
                 ? <button onClick={() => go(STEPS[at + 1].id)} className="btn-black">Next: {STEPS[at + 1].label} <ArrowRight size={16} /></button>
-                : <Link to="/bill" className="btn-black">Compare plans <ArrowRight size={16} /></Link>}
+                : <Link to="/bill" className="btn-black">See pricing <ArrowRight size={16} /></Link>}
             </div>
           </>
         ) : (

@@ -347,23 +347,18 @@ def build_server(cfg: Config | None = None, backend: Backend | None = None, *, h
         return await call("stock_plan_tomorrow", {"rain": rain, "verify": verify}, go, S.StockPlan)
 
     @mcp.tool(annotations=READ, description=(
-        "Quote SyncDispatch's monthly price for an operator: the per-store plan (graduated INR 15,000 / 12,500 / "
-        "10,000 per store) against the pay-from-savings plan (25% of the delivery cost saved), using the simulator's "
-        "measured saving per order for rush, normal and quiet hours. Returns which plan is cheaper, GST, what the "
-        "operator keeps, and the orders per store per day at which the plans cost the same. Prices are PROPOSED."))
+        "Quote SyncDispatch's monthly price for an operator: one price per store that falls for every store as the "
+        "operator adds stores (INR 22,000 up to 50 stores, 17,500 at 150, 12,000 from 500; a straight line in between). "
+        "Returns the price per store, the fee with and without GST, the estimated rider cost saved (low and high), what "
+        "the operator keeps, and the orders per store per day at which the fee is covered. Prices are PROPOSED."))
     async def quote_price(
             stores: Annotated[int, Field(ge=1, le=2000, description="Dark stores")],
-            orders_per_store_per_day: Annotated[int, Field(ge=1, le=20000)],
-            rush_share: Annotated[float, Field(ge=0, le=1, description="Share of orders in rush hours")] = 0.35,
-            quiet_share: Annotated[float, Field(ge=0, le=1, description="Share of orders in quiet hours")] = 0.2
+            orders_per_store_per_day: Annotated[int, Field(ge=1, le=20000)] = 2140
             ) -> S.PriceQuote:
-        args = {"stores": stores, "orders_per_store_per_day": orders_per_store_per_day, "rush_share": rush_share,
-                "quiet_share": quiet_share}
+        args = {"stores": stores, "orders_per_store_per_day": orders_per_store_per_day}
 
         async def go():
-            if rush_share + quiet_share > 1:
-                raise ToolError("rush_share + quiet_share cannot be more than 1.")
-            return SIM.quote(stores, orders_per_store_per_day, rush_share, quiet_share, web)
+            return SIM.quote(stores, orders_per_store_per_day, web)
         return await call("quote_price", args, go, S.PriceQuote)
 
     # ------------------------------------------------------------ resources (read scope; same data as the tools)

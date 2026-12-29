@@ -93,8 +93,7 @@ async def test_invalid_what_if_inputs_never_reach_the_simulator(server, sim_call
                            ("simulate_what_if", {"stockout_store": "S9"}),
                            ("simulate_what_if", {"rain": True, "rain_from_min": 40, "rain_to_min": 20}),
                            ("plan_tomorrow", {"rain": "monsoon"}),
-                           ("quote_price", {"stores": 3, "orders_per_store_per_day": 100, "rush_share": 0.8,
-                                            "quiet_share": 0.5})]:
+                           ("quote_price", {"stores": 0, "orders_per_store_per_day": 100})]:
             r = await c.call_tool(tool, args)
             assert r.is_error, (tool, args)
     assert sim_calls == []
@@ -138,15 +137,16 @@ def test_metric_verdicts_respect_direction():
 
 
 def test_quote_matches_the_web_calculator():
-    # compare/frontend/src/lib/pricing.ts: 12 stores = 10 x 15,000 + 2 x 12,500; saving rush 16, normal 13, quiet 0
-    q = SIM.quote(12, 900, 0.35, 0.2)
+    # compare/frontend/src/lib/pricing.ts: 22,000 a store at 50 stores, 17,500 at 150, 12,000 at 500
+    assert [SIM.price_per_store(n) for n in (1, 50, 100, 150, 300, 500, 2000)] == [
+        22_000, 22_000, 19_750, 17_500, 15_143, 12_000, 12_000]
+    fees = [n * SIM.price_per_store(n) for n in range(1, 2001)]
+    assert fees == sorted(fees)  # one more store never lowers the total bill
+    q = SIM.quote(150, 2140)
     m = q["monthly"]
-    assert m["per_store_plan_inr"] == 175_000
-    assert m["saving_per_order_inr"] == pytest.approx(0.35 * 16 + 0.45 * 13)
-    assert m["orders"] == 12 * 900 * 30
-    assert m["cheaper_plan"] == "per_store" and m["you_pay_inr_before_gst"] == 175_000
-    assert m["gst_inr"] == 31_500
-    assert SIM.store_fee(60)[0] == 10 * 15_000 + 40 * 12_500 + 10 * 10_000
-    tiny = SIM.quote(1, 50, 0, 0)  # small store: paying from savings is cheaper
-    assert tiny["monthly"]["cheaper_plan"] == "savings_share"
-    assert SIM.quote(2, 100, 0, 1)["orders_per_store_per_day"]["where_plans_cost_the_same"] is None  # no saving
+    assert m["orders"] == 150 * 2140 * 30
+    assert m["fee_inr_before_gst"] == 2_625_000
+    assert m["gst_inr"] == 472_500 and m["fee_inr_with_gst"] == 3_097_500
+    assert (m["rider_cost_saved_low_inr"], m["rider_cost_saved_high_inr"]) == (30_000_000, 60_000_000)
+    assert m["you_keep_low_inr"] == 30_000_000 - 2_625_000
+    assert SIM.quote(1, 100)["monthly"]["you_keep_low_inr"] < 0  # very quiet store: the fee is more than the saving

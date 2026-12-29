@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Check, Circle, Printer } from "lucide-react";
 import { Link } from "react-router";
-import { PILOT_DAYS, PILOT_STORES, SAVINGS_SHARE, storeFee } from "../../lib/pricing";
+import { PILOT_DAYS, PILOT_STORES, pricePerStore, storeFee } from "../../lib/pricing";
 import type { Check as C, WorkspaceIn, WorkspaceView } from "../../lib/workspace";
 
 const rs = (v: number) => `₹${Math.round(v).toLocaleString("en-IN")}`;
@@ -19,7 +19,7 @@ export default function PlanStep({ draft, view, tested }: { draft: WorkspaceIn; 
   const rest = stores.length - chosen.length;
   const pace = 5;                                                  // stores switched on per week after the pilot
   const rollWeeks = Math.ceil(rest / pace);
-  const fee = storeFee(stores.length).total;
+  const fee = storeFee(stores.length);
 
   const checks: C[] = [
     ...view.checks,
@@ -32,7 +32,7 @@ export default function PlanStep({ draft, view, tested }: { draft: WorkspaceIn; 
     { w: 0, len: 7, name: "Shadow", who: "Your engineers", what: `Your order system calls SyncDispatch for every order at ${names(chosen)}, and keeps using its own rules. Each day you see both: cost per order, on-time rate, walk metres.` },
     { w: 1, len: 7, name: "Advisory", who: "Store leads", what: "Pickers see SyncDispatch's walking order and store leads see its rider suggestion. They can follow it or not; we measure both." },
     { w: 2, len: 7, name: "Autopilot: picking and ETA", who: "Pickers, checkout", what: "Pick lists follow SyncDispatch's route, and checkout shows its delivery promise. Lowest risk: nobody's job changes." },
-    { w: 3, len: 9, name: "Autopilot: store choice and riders", who: "Dispatch", what: `SyncDispatch picks the store and the rider. Day ${PILOT_DAYS}: review the measured saving per order and pick a plan.` },
+    { w: 3, len: 9, name: "Autopilot: store choice and riders", who: "Dispatch", what: `SyncDispatch picks the store and the rider. Day ${PILOT_DAYS}: review the measured saving per order and decide on the rollout.` },
   ];
   const after = add(begin, PILOT_DAYS);
 
@@ -110,10 +110,10 @@ export default function PlanStep({ draft, view, tested }: { draft: WorkspaceIn; 
 
           <div className="num mt-6 grid gap-3 border-t border-line pt-5 sm:grid-cols-3">
             <div className="rounded-2xl bg-fg/[0.035] p-3.5"><p className="text-xs text-fg/50">Pilot</p><p className="mt-0.5 text-lg font-semibold">Free</p><p className="text-xs text-fg/55">{PILOT_DAYS} days, {chosen.length || PILOT_STORES} stores</p></div>
-            <div className="rounded-2xl bg-fg/[0.035] p-3.5"><p className="text-xs text-fg/50">Per-store plan after</p><p className="mt-0.5 text-lg font-semibold">{rs(fee)}<span className="text-xs font-normal text-fg/50"> /month</span></p><p className="text-xs text-fg/55">{stores.length} stores, before GST</p></div>
-            <div className="rounded-2xl bg-fg/[0.035] p-3.5"><p className="text-xs text-fg/50">Or pay from savings</p><p className="mt-0.5 text-lg font-semibold">{Math.round(SAVINGS_SHARE * 100)}%</p><p className="text-xs text-fg/55">of the measured saving</p></div>
+            <div className="rounded-2xl bg-fg/[0.035] p-3.5"><p className="text-xs text-fg/50">Price after the pilot</p><p className="mt-0.5 text-lg font-semibold">{rs(fee)}<span className="text-xs font-normal text-fg/50"> /month</span></p><p className="text-xs text-fg/55">{stores.length} stores, before GST</p></div>
+            <div className="rounded-2xl bg-fg/[0.035] p-3.5"><p className="text-xs text-fg/50">Price per store</p><p className="mt-0.5 text-lg font-semibold">{rs(pricePerStore(stores.length))}<span className="text-xs font-normal text-fg/50"> /month</span></p><p className="text-xs text-fg/55">lower above 50 stores</p></div>
           </div>
-          <p className="mt-3 text-xs text-fg/50 print:hidden">Proposed prices. Compare both plans for your volume on the <Link to="/bill" className="underline underline-offset-2 hover:text-fg">pricing page</Link>.</p>
+          <p className="mt-3 text-xs text-fg/50 print:hidden">Proposed prices. See the price for any number of stores on the <Link to="/bill" className="underline underline-offset-2 hover:text-fg">pricing page</Link>.</p>
         </div>
       </div>
     </div>

@@ -59,11 +59,11 @@ async def main(cases: list[str]) -> None:
                 for line in out["system_moves"]["log"][:3]:
                     print(f"  {D}{line}{X}")
             print(f"  {D}{out['links'].get('story', '')}{X}\n")
-        q = await call(c, "quote_price", stores=12, orders_per_store_per_day=900)
+        q = await call(c, "quote_price", stores=150, orders_per_store_per_day=2140)
         m = q["monthly"]
-        print(f"{B}12 stores x 900 orders/day{X}: saves INR {m['delivery_cost_saved_inr']:,}/month in delivery cost; "
-              f"{m['cheaper_plan'].replace('_', ' ')} plan INR {m['you_pay_inr_with_gst']:,} with GST; "
-              f"keeps INR {m['you_keep_inr']:,}.  {D}(proposed prices){X}")
+        print(f"{B}150 stores x 2,140 orders/day{X}: INR {m['price_per_store_inr']:,} a store, INR {m['fee_inr_with_gst']:,}/month "
+              f"with GST; saves INR {m['rider_cost_saved_low_inr']:,} to {m['rider_cost_saved_high_inr']:,} in rider cost.  "
+              f"{D}(proposed prices, simulated savings){X}")
         print(f"\n{D}All figures: simulated hours of synthetic Bengaluru orders, not field data.{X}")
 
 

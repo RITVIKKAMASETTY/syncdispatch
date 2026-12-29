@@ -308,49 +308,37 @@ def shape_stock(d: dict, check: dict | None, web_url: str, top: int = 5) -> dict
 
 # ---------------------------------------------------------------- pricing (mirror of compare/frontend/src/lib/pricing.ts)
 
-SAVING_PER_ORDER = {"rush": (102, 86), "normal": (103, 90), "quiet": (0, 0)}  # INR, Traditional -> SyncDispatch
-STORE_TIERS = ((10, 15000), (50, 12500), (float("inf"), 10000))
-SAVINGS_SHARE, GST, DAYS = 0.25, 0.18, 30
+# (stores, INR per store per month): flat below the first and above the last, a straight line in between
+PRICE_POINTS = ((50, 22_000), (150, 17_500), (500, 12_000))
+SAVING_PER_STORE = (200_000, 400_000)  # INR a month in rider cost at REF_ORDERS a day (simulator estimate, low-high)
+REF_ORDERS, GST, DAYS = 2140, 0.18, 30
 
 
-def store_fee(stores: int) -> tuple[int, list[dict]]:
-    lines, prev = [], 0
-    for up_to, price in STORE_TIERS:
-        count = max(0, min(stores, up_to) - prev)
-        if count:
-            lines.append({"stores": f"{prev + 1}-{prev + count}", "count": int(count), "price_per_store": price,
-                          "amount": int(count * price)})
-        prev = up_to
-        if stores <= prev:
-            break
-    return sum(x["amount"] for x in lines), lines
+def price_per_store(stores: int) -> int:
+    if stores <= PRICE_POINTS[0][0]:
+        return PRICE_POINTS[0][1]
+    for (n0, p0), (n1, p1) in zip(PRICE_POINTS, PRICE_POINTS[1:]):
+        if stores <= n1:
+            return round(p0 - (p0 - p1) * (stores - n0) / (n1 - n0))
+    return PRICE_POINTS[-1][1]
 
 
-def quote(stores: int, orders_per_day: int, rush_share: float, quiet_share: float, web_url: str = "") -> dict:
-    saving = {k: a - b for k, (a, b) in SAVING_PER_ORDER.items()}
-    per_order = rush_share * saving["rush"] + (1 - rush_share - quiet_share) * saving["normal"] + quiet_share * saving["quiet"]
-    orders = stores * orders_per_day * DAYS
-    saved = orders * per_order
-    fee, lines = store_fee(stores)
-    share = saved * SAVINGS_SHARE
-    best = "per_store" if fee <= share else "savings_share"
-    crossover = fee / stores / (per_order * SAVINGS_SHARE * DAYS) if per_order > 0 else None
-    break_even = fee / stores / (per_order * DAYS) if per_order > 0 else None
-    pick = min(fee, share)
+def quote(stores: int, orders_per_day: int, web_url: str = "") -> dict:
+    price = price_per_store(stores)
+    fee = stores * price
+    low, high = (x * stores * orders_per_day / REF_ORDERS for x in SAVING_PER_STORE)
     return {
-        "inputs": {"stores": stores, "orders_per_store_per_day": orders_per_day, "rush_share": rush_share,
-                   "quiet_share": quiet_share, "normal_share": round(1 - rush_share - quiet_share, 3)},
-        "monthly": {"orders": orders, "saving_per_order_inr": round(per_order, 2), "delivery_cost_saved_inr": round(saved),
-                    "per_store_plan_inr": fee, "per_store_plan_lines": lines,
-                    "savings_share_plan_inr": round(share), "savings_share_pct": int(SAVINGS_SHARE * 100),
-                    "cheaper_plan": best, "you_pay_inr_before_gst": round(pick),
-                    "gst_inr": round(pick * GST), "you_pay_inr_with_gst": round(pick * (1 + GST)),
-                    "you_keep_inr": round(saved - pick)},
-        "orders_per_store_per_day": {"where_plans_cost_the_same": _r(crossover), "per_store_plan_pays_for_itself": _r(break_even)},
+        "inputs": {"stores": stores, "orders_per_store_per_day": orders_per_day},
+        "monthly": {"orders": stores * orders_per_day * DAYS, "price_per_store_inr": price,
+                    "fee_inr_before_gst": fee, "gst_inr": round(fee * GST), "fee_inr_with_gst": round(fee * (1 + GST)),
+                    "rider_cost_saved_low_inr": round(low), "rider_cost_saved_high_inr": round(high),
+                    "you_keep_low_inr": round(low - fee), "you_keep_high_inr": round(high - fee)},
+        "fee_covered_from_orders_per_store_per_day": _r(price / SAVING_PER_STORE[0] * REF_ORDERS),
+        "price_points": [{"stores": n, "price_per_store_inr": p} for n, p in PRICE_POINTS],
         "pilot": {"days": 30, "stores": 3, "price_inr": 0},
-        "basis": ("Saving per order is the simulator's measured delivery cost, Traditional -> SyncDispatch (clustered "
-                  "customers, 40 riders, average of 5 seeds): rush INR 102 -> 86, normal INR 103 -> 90; quiet hours "
-                  "count as zero because no saving was measured there."),
+        "basis": ("Each store saves about INR 2.0-4.0 lakh a month in rider cost at 2,140 orders a day (simulator "
+                  "estimate), scaled here in proportion to orders. 2,140 is DAM Capital's estimate for Zepto, "
+                  "Jan-Mar 2026. 'You keep' is the saving minus the fee before GST."),
         "links": {"bill_page": f"{web_url}/bill"},
         "data_notice": "PROPOSED prices, not yet tested with a customer. Savings come from simulation, not field data.",
     }

@@ -124,7 +124,7 @@ In the **Connect** step the company gets its key, sends a test order on its own 
 
 ![Setup, step 5: the readiness checklist, pilot stores, four dated pilot phases and the price after the pilot](docs/images/setup-plan.png)
 
-Live stock, rider GPS and webhooks are planned, not built: stock is still simulated, and riders and pickers are the numbers entered per store. The proposed price after the pilot is either ₹15,000 per store per month (less from the 11th store on) or 25% of the measured saving. No customer has tested these prices. [Details](compare/README.md#using-it-in-an-existing-business)
+Live stock, rider GPS and webhooks are planned, not built: stock is still simulated, and riders and pickers are the numbers entered per store. The proposed price after the pilot is one monthly fee per store that falls as a company adds stores: ₹22,000 up to 50 stores, ₹17,500 at 150 and ₹12,000 from 500, before GST. No customer has tested these prices. [Details](compare/README.md#using-it-in-an-existing-business)
 
 ## Built with
 

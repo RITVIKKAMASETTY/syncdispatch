@@ -288,7 +288,7 @@ const MCP_TOOLS = [
   { name: "simulate_what_if", d: "Your own hour: orders, riders, rain, riders off at a store, a stock-out.", q: "120 orders and only 26 riders in the rain: how bad is it?" },
   { name: "plan_tomorrow", d: "Riders and pickers per store and hour from the forecast; can check the peak in the simulator.", q: "How many riders does Ulsoor need at 9 pm tomorrow?" },
   { name: "stock_plan_tomorrow", d: "Items most likely to run out per store tonight, and the van moves to make first.", q: "What will run out at Ulsoor tonight?" },
-  { name: "quote_price", d: "Monthly price from the measured saving per order, both plans, with GST.", q: "What would 12 stores at 900 orders a day pay?" },
+  { name: "quote_price", d: "Monthly price per store for your number of stores, with GST and the estimated saving.", q: "What would 150 stores at 2,140 orders a day pay?" },
 ];
 const MCP_JSON = `{
   "mcpServers": {

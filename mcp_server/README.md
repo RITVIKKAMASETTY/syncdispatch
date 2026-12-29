@@ -42,7 +42,7 @@ Without `SYNCDISPATCH_SERVICE_TOKEN`, the server still starts. The 13 live dispa
 | `simulate_what_if(orders, riders, demand, customers, rain, rain_from_min, rain_to_min, riders_offline_share, riders_offline_store, stockout_store, seed)` | Your own hour. Scorecard on 10 metrics (delivery, p90, on time, cancelled, cost per order, rider km, ETA error, rider wait, utilisation, complete orders), plus links to the results and the replay | `POST /api/runs`, `GET /api/runs/{id}` |
 | `plan_tomorrow(rain, verify=false)` | Orders per store and hour with the likely range, riders and pickers per hour, and forecast accuracy. `verify` runs the peak hour as planned vs riders spread evenly (about 10 s) | `GET /api/plan`, `POST /api/plan/check` |
 | `stock_plan_tomorrow(rain, verify=false)` | 7-10 pm items most at risk per store, units short with one stock list vs the local plan, and van moves. `verify` runs the rush with both lists | `GET /api/stock`, `POST /api/stock/check` |
-| `quote_price(stores, orders_per_store_per_day, rush_share, quiet_share)` | Per-store plan vs pay-from-savings plan, GST, what the operator keeps, and the crossover point. Same numbers as the `/bill` page | none (mirrors `compare/frontend/src/lib/pricing.ts`) |
+| `quote_price(stores, orders_per_store_per_day)` | Price per store for that many stores, the monthly fee with GST, the estimated rider cost saved and what the operator keeps. Same numbers as the `/bill` page | none (mirrors `compare/frontend/src/lib/pricing.ts`) |
 
 Prompts: `stress_test_briefing(case)`, `evening_readiness(rain)` and `rider_shortage_what_if(orders)`. The answers label simulation results, forecasts and proposed prices as such.
 

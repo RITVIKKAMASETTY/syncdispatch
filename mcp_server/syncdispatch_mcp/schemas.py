@@ -662,32 +662,28 @@ class StockPlan(Out):
     data_notice: str
 
 
-class FeeLine(Out):
-    stores: str
-    count: int
-    price_per_store: int
-    amount: int
+class PricePoint(Out):
+    stores: int
+    price_per_store_inr: int
 
 
 class QuoteMonthly(Out):
     orders: int
-    saving_per_order_inr: float
-    delivery_cost_saved_inr: int
-    per_store_plan_inr: int
-    per_store_plan_lines: list[FeeLine]
-    savings_share_plan_inr: int
-    savings_share_pct: int
-    cheaper_plan: Literal["per_store", "savings_share"]
-    you_pay_inr_before_gst: int
+    price_per_store_inr: int
+    fee_inr_before_gst: int
     gst_inr: int
-    you_pay_inr_with_gst: int
-    you_keep_inr: int
+    fee_inr_with_gst: int
+    rider_cost_saved_low_inr: int
+    rider_cost_saved_high_inr: int
+    you_keep_low_inr: int
+    you_keep_high_inr: int
 
 
 class PriceQuote(Out):
-    inputs: dict[str, float]
+    inputs: dict[str, int]
     monthly: QuoteMonthly
-    orders_per_store_per_day: dict[str, float | None]
+    fee_covered_from_orders_per_store_per_day: float
+    price_points: list[PricePoint]
     pilot: dict[str, int]
     basis: str
     links: dict[str, str]

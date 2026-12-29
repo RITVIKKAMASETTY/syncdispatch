@@ -1,7 +1,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { AlertTriangle, Clock, IndianRupee, PackageX, Store, Target, Timer, TrendingUp } from "lucide-react";
 import { CountUp, Tilt } from "../lib/motion";
-import { STORE_TIERS, storeFee } from "../lib/pricing";
+import { ORDERS_PER_DAY, SAVING_PER_STORE, pricePerStore, storeFee } from "../lib/pricing";
 
 /**
  * Traditional vs SyncDispatch calculator. Every per-order figure is measured in this simulator
@@ -56,9 +56,9 @@ export default function Calculator() {
       onTime: x.onTime,
     });
     const t = side(sc.t), h = side(sc.h);
-    const fee = storeFee(stores).total * (period.days / 30);   // proposed per-store price, see /bill
+    const fee = storeFee(stores) * (period.days / 30);   // proposed per-store price, see /bill
     const saved = t.cost - h.cost;
-    return { o, t, h, fee, saved, net: saved - fee, roi: fee > 0 ? saved / fee : 0 };
+    return { o, t, h, fee, saved };
   }, [orders, stores, sc, period]);
 
   const perStoreHour = orders / Math.max(1, stores) / 14; // ~14 delivery hours a day
@@ -124,8 +124,8 @@ export default function Calculator() {
             </p>
             <div className="pop-sm mt-4 grid grid-cols-3 gap-3 border-t border-white/25 pt-4 text-sm">
               <div><p className="text-white/90">SyncDispatch fee</p><p className="num font-semibold">{inr(r.fee)}</p></div>
-              <div><p className="text-white/90">You keep</p><p className="num font-semibold">{inr(r.net)}</p></div>
-              <div><p className="text-white/90">Return on fee</p><p className="num font-semibold">{r.roi.toFixed(1)}×</p></div>
+              <div><p className="text-white/90">Price per store a month</p><p className="num font-semibold">{inr(pricePerStore(stores))}</p></div>
+              <div><p className="text-white/90">Fee per order</p><p className="num font-semibold">₹{(r.fee / r.o).toFixed(2)}</p></div>
             </div>
           </Tilt>
 
@@ -140,7 +140,7 @@ export default function Calculator() {
 
           <p className="mt-5 text-xs leading-relaxed text-fg/55">
             Per-order figures are averages from our simulation (real Bengaluru roads, synthetic orders, 40 riders, 5 runs); the calculator scales them to your volume.
-            Real results depend on your city, fleet and hours. The fee is the proposed per-store plan (₹{STORE_TIERS[0].price.toLocaleString("en-IN")} a store a month, less from store 11); /bill also offers paying from savings. The free 30-day pilot measures your real numbers.
+            Real results depend on your city, fleet and hours. The saving above assumes every order falls in the condition you picked. For a whole month, our pricing page plans on a lower figure: about ₹{SAVING_PER_STORE.low / 1e5}–{SAVING_PER_STORE.high / 1e5} lakh of rider cost per store at {n(ORDERS_PER_DAY)} orders a day. The fee is our proposed price before GST: ₹{n(pricePerStore(1))} a store a month, less for every store above 50 stores. The free 30-day pilot measures your real numbers.
           </p>
         </div>
       </div>

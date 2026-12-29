@@ -92,7 +92,7 @@ flowchart LR
 - **What stays:** the company's app, payments, inventory and rider app.
 - **Who it is for:** grocery chains, supermarkets and pharmacies without their own optimisation team.
 - **How it would roll out:** a 30-day pilot on up to 3 stores: week 1 shadow (HyperSpeed decides, the company's rules still run), week 2 advisory (staff see the suggestions), weeks 3–4 autopilot (picking walk and ETA first, then store choice and riders). Then the other stores, about 5 a week. `/setup` prints this plan with dates.
-- **Proposed price** (`/bill`): the pilot is free. After it, either per store per month (₹15,000 each for stores 1–10, ₹12,500 for 11–50, ₹10,000 from 51 on) or 25% of the measured saving, plus 18% GST. The saving per order comes from the simulator: about ₹16 at rush hour, ₹13 at a normal hour, nothing when quiet. No customer has tested these prices.
+- **Proposed price** (`/bill`): the pilot is free. After it, one price per store per month, lower for every store as the company grows: ₹22,000 up to 50 stores, ₹17,500 at 150, ₹12,000 from 500 (a straight line in between), plus 18% GST. At 2,140 orders a day (DAM Capital estimate for Zepto, Jan–Mar 2026), our cost per store is ₹17,422, ₹13,991 and ₹9,591 at those sizes, which leaves about 20% of revenue as profit. Each store saves about ₹2.0–4.0 lakh a month in rider cost (simulator estimate). No customer has tested these prices.
 
 ### Setting up a company (`/setup`)
 
@@ -164,7 +164,7 @@ Run the measurement scripts at most 2–3 at a time: one local OSRM serves them 
 | `/plan` | **Plan tomorrow**: orders per store and hour with a likely range, forecast accuracy, riders and pickers per hour, and a simulator check of the busiest hour |
 | `/learn` | **ETA learning**: 7 simulated weeks where the city changes and the ETA model is retrained weekly from deliveries, with versions, a drift alarm and error by day |
 | `/plan/stock` | **Stock for tomorrow**: units of each item per store for 7–10 pm in the same shelf space, what each neighbourhood buys more of, items to move between stores, and a simulator check |
-| `/bill` | Pricing for companies: four plans, a calculator that picks the cheaper plan for a company's volume, and a sample invoice (proposed prices) |
+| `/bill` | Pricing for companies: price per store by company size, our full monthly costs, an estimate of fee and saving, and a sample invoice (proposed prices) |
 | `/setup` | Company setup: stores, catalogue, store layout, API key with a test order, and a dated go-live plan |
 | `/ops` | Past runs (SQLite) |
 
