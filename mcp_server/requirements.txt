@@ -1,0 +1,5 @@
+# SyncDispatch MCP server. Installed into the project's shared .venv (next to backend/requirements-dev.lock).
+mcp==2.4.1          # official Model Context Protocol Python SDK (MCPServer, Streamable HTTP, bearer-token auth)
+httpx==0.28.1       # backend client (already pinned by the backend lock)
+uvicorn==0.54.0     # ASGI server for Streamable HTTP (already pinned by the backend lock)
+pytest==9.2.0       # tests (async tests use AnyIO's pytest plugin, installed with mcp)

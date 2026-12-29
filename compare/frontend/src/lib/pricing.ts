@@ -1,57 +1,61 @@
 /**
- * Proposed prices (not tested with a customer) and the measured savings they are compared with.
- * Used by /bill and the landing-page calculator so both always show the same numbers.
+ * Business model: one monthly price per store, lower for every store as a company adds stores.
+ * Used by /bill, the landing-page calculator and the go-live plan so all show the same numbers.
+ * Mirrored in mcp_server/syncdispatch_mcp/sim.py (quote_price): change both together.
+ * Proposed prices, not tested with a customer.
  */
 
-/** Measured delivery cost per order, Traditional → SyncDispatch (compare/README.md: clustered customers,
- * 40 riders, average of 5 seeds). No saving was measured for quiet hours, so they count as zero. */
-export const SAVING_PER_ORDER = {
-  rush: { before: 102, after: 86 },     // evening peak
-  normal: { before: 103, after: 90 },   // normal evening
-  quiet: { before: 0, after: 0 },       // "Quiet evening": both systems look alike
-} as const;
-export const saving = (k: keyof typeof SAVING_PER_ORDER) => SAVING_PER_ORDER[k].before - SAVING_PER_ORDER[k].after;
-
-/** Per-store plan: graduated like tax slabs, so adding a store never raises the price of the others. */
-export const STORE_TIERS = [
-  { upTo: 10, price: 15000 },
-  { upTo: 50, price: 12500 },
-  { upTo: Infinity, price: 10000 },
+/** Our own monthly costs and the price at three company sizes, at ORDERS_PER_DAY orders a day per store. */
+export const SIZES = [
+  { stores: 50, cities: 1, team: 586_667, cloud: 43_576, price: 22_000 },
+  { stores: 150, cities: 1, team: 1_400_000, cloud: 43_576, price: 17_500 },
+  { stores: 500, cities: 2, team: 2_800_000, cloud: 87_152, price: 12_000 },
 ] as const;
-/** Pay-from-savings plan: this share of the saving measured against hours kept on your old system. */
-export const SAVINGS_SHARE = 0.25;
+export const SUPPORT_PER_STORE = 2617;
+export const SALES_SHARE = 0.10;   // of revenue
+/** DAM Capital estimate for Zepto, Jan–Mar 2026. */
+export const ORDERS_PER_DAY = 2140;
 export const GST = 0.18;
 export const DAYS = 30;
 export const PILOT_DAYS = 30, PILOT_STORES = 3;
 
-/** Monthly per-store fee for `stores` stores, split into tier lines. */
-export function storeFee(stores: number) {
-  const lines: { from: number; to: number; count: number; price: number; amount: number }[] = [];
-  let prev = 0;
-  for (const t of STORE_TIERS) {
-    const count = Math.max(0, Math.min(stores, t.upTo) - prev);
-    if (count > 0) lines.push({ from: prev + 1, to: prev + count, count, price: t.price, amount: count * t.price });
-    prev = t.upTo;
-    if (stores <= prev) break;
-  }
-  return { total: lines.reduce((s, l) => s + l.amount, 0), lines };
+/** Rider cost a store saves in a month at ORDERS_PER_DAY (simulator estimate, low and high). */
+export const SAVING_PER_STORE = { low: 200_000, high: 400_000 } as const;
+
+/** Full monthly cost, revenue and profit for one row of SIZES. */
+export function economics(s: (typeof SIZES)[number]) {
+  const revenue = s.stores * s.price;
+  const support = s.stores * SUPPORT_PER_STORE;
+  const sales = Math.round(revenue * SALES_SHARE);
+  const cost = s.team + s.cloud + support + sales;
+  return { ...s, revenue, support, sales, cost, costPerStore: cost / s.stores, profit: revenue - cost };
 }
 
-export interface Mix { rush: number; quiet: number }   // shares of orders, 0..1; normal is the rest
+/**
+ * Monthly price of each store for a company with `stores` stores. Flat up to the first size and from the
+ * last one; in between it falls in a straight line, so adding a store never lowers the total bill.
+ */
+export function pricePerStore(stores: number): number {
+  if (stores <= SIZES[0].stores) return SIZES[0].price;
+  for (let i = 1; i < SIZES.length; i++) {
+    const a = SIZES[i - 1], b = SIZES[i];
+    if (stores <= b.stores) return Math.round(a.price - ((a.price - b.price) * (stores - a.stores)) / (b.stores - a.stores));
+  }
+  return SIZES[SIZES.length - 1].price;
+}
 
-/** Average saving per order for a day split into rush, normal and quiet hours. */
-export const blendedSaving = (m: Mix) => m.rush * saving("rush") + (1 - m.rush - m.quiet) * saving("normal") + m.quiet * saving("quiet");
+/** Monthly fee for the whole company, before GST. */
+export const storeFee = (stores: number) => stores * pricePerStore(stores);
 
-export function estimate(stores: number, perDay: number, mix: Mix) {
-  const orders = stores * perDay * DAYS;
-  const perOrder = blendedSaving(mix);
-  const saved = orders * perOrder;
-  const perStore = storeFee(stores).total;
-  const share = saved * SAVINGS_SHARE;
-  const best: "store" | "share" = perStore <= share ? "store" : "share";
-  // orders a day per store at which the per-store plan costs the same as the savings plan
-  const crossover = perOrder > 0 ? perStore / stores / (perOrder * SAVINGS_SHARE * DAYS) : Infinity;
-  // orders a day per store at which the per-store fee is paid back by the saving
-  const breakEven = perOrder > 0 ? perStore / stores / (perOrder * DAYS) : Infinity;
-  return { orders, perOrder, saved, perStore, share, best, crossover, breakEven };
+/** Fee against the estimated rider-cost saving, which is scaled in proportion to orders. */
+export function estimate(stores: number, perDay: number) {
+  const price = pricePerStore(stores), fee = storeFee(stores);
+  const scale = (stores * perDay) / ORDERS_PER_DAY;
+  const low = SAVING_PER_STORE.low * scale, high = SAVING_PER_STORE.high * scale;
+  return {
+    orders: stores * perDay * DAYS, price, fee,
+    saved: { low, high }, keep: { low: low - fee, high: high - fee },
+    // orders a day per store at which even the low saving covers the fee
+    breakEven: (price / SAVING_PER_STORE.low) * ORDERS_PER_DAY,
+  };
 }

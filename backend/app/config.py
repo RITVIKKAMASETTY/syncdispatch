@@ -30,6 +30,13 @@ class Settings(BaseSettings):
     jwt_secret: str = "dev-only-secret-change-me-0123456789abcdef"
     token_ttl_seconds: int = 900
     dev_controls: bool = False
+    # Service accounts (machine-to-machine, e.g. the SyncDispatch MCP server). Comma-separated "name:sha256hex" pairs;
+    # the bearer token itself is never stored, only its SHA-256. A service account acts with the ops role.
+    service_tokens: str = ""
+    # The demo login hands out an ops token to anyone. Keep it on for the local demo; set false on any shared host.
+    demo_ops_login_enabled: bool = True
+    # Manual assignment (ops / MCP): a preview's confirmation token is valid for this many seconds (wall clock)
+    assign_confirm_ttl_s: int = 120
 
     # city zone
     city_name: str = "Bengaluru"

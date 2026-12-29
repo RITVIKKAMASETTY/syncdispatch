@@ -175,6 +175,10 @@ python3 scripts/map.py build
 
 Start the app again. The home page then shows **Live road network**. The pinned routing image is for ARM computers such as Apple Silicon Macs.
 
+### AI assistant (MCP server)
+
+Claude and other AI assistants can read and run dispatch on the full platform through the MCP server in [`mcp_server/`](mcp_server/README.md). They can list orders and riders, recommend and assign riders, optimise routes, and predict ETAs. Assignments always need a human to confirm them. The [quick setup](mcp_server/README.md#quick-setup-new-laptop-macos) covers installing it on a new laptop, connecting Claude Code, and running a demo.
+
 ## For companies
 
 SyncDispatch sits beside a company's current system. Their order system sends each order to one API call and gets back the decisions; their own checkout, picker and rider apps carry them out.
@@ -191,7 +195,7 @@ In the **Connect** step the company gets its key, sends a test order on its own 
 
 ![Setup, step 5: the readiness checklist, pilot stores, four dated pilot phases and the price after the pilot](docs/images/setup-plan.png)
 
-Live stock, rider GPS and webhooks are planned, not built: stock is still simulated, and riders and pickers are the numbers entered per store. The proposed price after the pilot is either ₹15,000 per store per month (less from the 11th store on) or 25% of the measured saving. No customer has tested these prices. [Details](compare/README.md#using-it-in-an-existing-business)
+Live stock, rider GPS and webhooks are planned, not built: stock is still simulated, and riders and pickers are the numbers entered per store. The proposed price after the pilot is one monthly fee per store that falls as a company adds stores: ₹22,000 up to 50 stores, ₹17,500 at 150 and ₹12,000 from 500, before GST. No customer has tested these prices. [Details](compare/README.md#using-it-in-an-existing-business)
 
 ## Built with
 
@@ -206,6 +210,7 @@ Live stock, rider GPS and webhooks are planned, not built: stock is still simula
 |---|---|
 | [`compare/`](compare/README.md) | **The demo app described here**, with full results, methods and limits |
 | `backend/`, `frontend/`, `sim/` | The original platform: customer, store, rider and operations screens, and a city simulator ([manual](docs/platform-steps-1-6.md)) |
+| [`mcp_server/`](mcp_server/README.md) | MCP server: lets AI assistants (Claude, ChatGPT) read and act on the platform in `backend/` |
 | `map/`, `scripts/` | Road data build and project commands |
 | `docs/` | Architecture, assumptions, pilot plan and licences |
 
