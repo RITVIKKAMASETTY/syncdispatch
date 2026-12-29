@@ -61,7 +61,7 @@ export default function Checkout() {
   };
 
   return (
-    <div className="min-h-full bg-cream">
+    <div className="checkout-page min-h-full bg-cream">
       <DarkNav />
       <div className="mx-auto max-w-6xl px-6 pb-8">
         <Link to="/shop" className="mb-4 inline-flex items-center gap-1 text-sm text-neutral-600 hover:text-fg"><ArrowLeft size={16} /> Back to shop</Link>
