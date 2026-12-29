@@ -1,8 +1,9 @@
 // Live check of the hosted site: a desktop screen and a phone screen on one run share the clock.
 // Usage: node e2e/live_sync.mjs https://syncdispatch.vercel.app run-id
+import { fileURLToPath } from "node:url";
 import { chromium, devices } from "playwright";
 const [base, runId] = process.argv.slice(2);
-const out = new URL("./out/", import.meta.url).pathname;
+const out = fileURLToPath(new URL("./out/", import.meta.url));
 const b = await chromium.launch();
 const errors = [];
 const watch = (p, name) => { p.on("pageerror", (e) => errors.push(`${name}: ${e.message}`)); p.on("console", (m) => m.type() === "error" && errors.push(`${name}: ${m.text()}`)); };

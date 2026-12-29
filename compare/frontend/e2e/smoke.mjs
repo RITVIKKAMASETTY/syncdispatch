@@ -3,12 +3,13 @@
 // Screenshots go to e2e/out/. Exits 1 on any page or console error.
 //
 //   node e2e/smoke.mjs                 (app on http://localhost:5180, API on :8100)
+import { fileURLToPath } from "node:url";
 import { mkdirSync } from "node:fs";
 import { chromium } from "playwright";
 
 const WEB = process.env.WEB ?? "http://localhost:5180";
 const API = process.env.API ?? "http://localhost:8100";
-const out = new URL("./out/", import.meta.url).pathname;
+const out = fileURLToPath(new URL("./out/", import.meta.url));
 mkdirSync(out, { recursive: true });
 
 const b = await chromium.launch();

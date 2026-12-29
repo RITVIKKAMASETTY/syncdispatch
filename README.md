@@ -1,14 +1,16 @@
-# HyperSpeed
+# SyncDispatch
 
-**Smarter decisions for quick-commerce delivery.** For every grocery order, HyperSpeed decides which store packs it, how the picker walks, which orders share a trip, which rider goes and what arrival time to promise.
+**Smarter decisions for quick-commerce delivery.** For every grocery order, SyncDispatch decides which store packs it, how the picker walks, which orders share a trip, which rider goes and what arrival time to promise.
 
-Place an order in the demo and watch it go through two systems at once: a **Traditional** rule-based one and **HyperSpeed**.
+Place an order in the demo and watch it go through two systems at once: a **Traditional** rule-based one and **SyncDispatch**.
 
-![HyperSpeed home page with a 3D city showing both riders](docs/images/home.png)
+![SyncDispatch home page: a 3D street with a store and a rider under a sunny sky](docs/images/home.png)
+
+**Contents:** [Results](#results) · [The problem](#the-problem) · [How it works](#how-it-works) · [Take the tour](#take-the-tour) · [When things go wrong](#when-things-go-wrong) · [Plan tomorrow](#plan-tomorrow) · [Run it](#run-it) · [For companies](#for-companies) · [Built with](#built-with)
 
 ## Results
 
-| 100 orders in an evening peak, 40 riders | Traditional | HyperSpeed |
+| 100 orders in an evening peak, 40 riders | Traditional | SyncDispatch |
 |---|---|---|
 | Average delivery | 20.0 min | **16.5 min** |
 | Delivered within 20 min | 57% | **76%** |
@@ -21,11 +23,11 @@ These are simulated results on real Bengaluru roads with synthetic orders, avera
 
 In an evening rush, simple delivery rules fail together. The nearest store gets every order and its pickers fall behind. Its riders are all out while riders at another store stand idle. Popular items run out. The customer was still promised the usual time.
 
-HyperSpeed makes these decisions together, and replans riders and shared trips every 15 seconds.
+SyncDispatch makes these decisions together, and replans riders and shared trips every 15 seconds.
 
 ## How it works
 
-| Stage | Traditional | HyperSpeed |
+| Stage | Traditional | SyncDispatch |
 |---|---|---|
 | 1. Placed | Reorders an item after it runs out | Forecasts demand and restocks early |
 | 2. Store | Nearest store with every item | Compares stock, queue, riders and road time |
@@ -35,17 +37,77 @@ HyperSpeed makes these decisions together, and replans riders and shared trips e
 | 6. On the way | Straight to the customer | Best stop order on real roads |
 | 7. Delivered | Fixed formula for arrival time | Machine-learning estimate from 17 live signals |
 
+```mermaid
+flowchart LR
+  O["Orders, stock,<br/>riders, weather"] --> T["Traditional<br/>simple rules"]
+  O --> S["SyncDispatch<br/>replans every 15 s"]
+  subgraph D["What SyncDispatch decides together"]
+    direction TB
+    F["Restock early<br/>demand forecast"] ~~~ ST["Store choice"] ~~~ P["Shortest picking walk"] ~~~ B["Batches and riders<br/>Hungarian algorithm"] ~~~ E["Arrival time<br/>LightGBM"]
+  end
+  S --> D
+  R["Road times<br/>OSRM + OpenStreetMap"] --> T
+  R --> S
+  T --> C["Same evening,<br/>measured side by side"]
+  D --> C
+```
+
 Both systems get the same orders, stock, riders and roads. Traditional is a simple baseline, not a copy of any real company's system. [Where its rules come from](compare/README.md#is-the-comparison-fair)
 
-![Dashboard with both systems running side by side on 3D maps of Bengaluru: store towers grow with their queues, rider routes are drawn as lines](docs/images/dashboard.png)
+## Take the tour
 
-Below the maps, an "Orders tonight" timeline draws your order and the orders placed around it as two bars each, orange for Traditional and blue for HyperSpeed, from the moment the order is placed to the moment it reaches the door. The bars grow as the evening plays.
+The screenshots below were taken without the road data installed, so travel is a straight-line estimate and their numbers differ from the results table.
+
+### The Lab: beat the picker
+
+Tap six products in the order you would collect them, then race the algorithm around a 3D store. It uses the same floor plan and walking rules as the simulator. Orange walks the list as written, blue takes the shortest walk, violet is you.
+
+![The Lab: six products are tapped in a 3D store, then three pickers race and their walks are compared in metres](docs/images/lab.gif)
+
+The second game matches riders to orders. Drag any scooter or bag and both matchings update as you move it. It counts riding distance only; the real engine also weighs lateness, fairness and shared trips.
+
+![The Lab: scooters and waiting orders on a 3D board, with arcs for one-by-one matching in orange and joint matching in blue](docs/images/lab-riders.png)
+
+### The live 3D city
+
+Watch 50, 100 or 200 orders move through a 3D city. Make it rain, send riders home or empty the shelves partway through, and both systems replan from that minute.
+
+| Clear evening | Storm at rush hour |
+|---|---|
+| ![3D city on a dry evening with riders on their routes](docs/images/city.png) | ![The same city in heavy rain with dark clouds and late orders in red](docs/images/city-rain.png) |
+
+### Follow one order
+
+Step through the 7 stages of your own order. At each one you see what both systems decided, and why. Here SyncDispatch borrows a rider from another store.
+
+![Order tracking at stage 5, rider: a map of all riders for each system, and the reason for each choice](docs/images/track.png)
+
+### The dashboard
+
+Both systems run side by side on 3D maps of Bengaluru. Store towers grow with their queues, and an "Orders tonight" timeline draws each order as two bars.
+
+![Dashboard with both systems side by side: live numbers, status bars, decisions and two 3D maps](docs/images/dashboard.png)
+
+### And the rest
+
+| | |
+|---|---|
+| ![Shop in the dark theme](docs/images/shop.png) **Shop:** 48 products; order one basket or simulate 100 orders | ![Stress page showing a burst of orders near one store](docs/images/stress.png) **Stress:** rush, rain, rider shortage and stock-out, explained rule by rule |
+| ![Results page with key numbers and charts](docs/images/result.png) **Results:** every metric for a run, with CSV export | ![Integrate page showing where the decision API sits](docs/images/integrate.png) **Integrate:** where the API fits, with a live request to try |
+| ![Home page at night](docs/images/home-dark.png) **Dark theme:** click the sun and it sets | ![Home page in the rain](docs/images/home-rain.png) **Rain:** the home page's sky has weather too |
+
+Every page also works on a phone, and you can follow an order there while the big screen shows the city.
+
+<p>
+  <img src="docs/images/phone-home.png" width="260" alt="Home page on a phone">
+  <img src="docs/images/phone.png" width="260" alt="Following an order on a phone">
+</p>
 
 ## When things go wrong
 
 You can switch on three disruptions at checkout. Both systems face the same ones.
 
-| Disruption | What HyperSpeed does | Average delivery |
+| Disruption | What SyncDispatch does | Average delivery |
 |---|---|---|
 | Rain | Uses rain road times and a realistic arrival time | 33.6 → **27.2 min** |
 | Rider shortage | Brings in riders from other stores | 24.8 → **19.2 min** |
@@ -69,27 +131,36 @@ The **ETA learning** page shows the ETA model retraining itself from delivered o
 
 ## Run it
 
-**You need** Python 3.12+ and Node.js 22.12+, on macOS or Linux.
+**You need** Python 3.12+ and Node.js 22.12+.
 
-First time only, from the repository root:
-
-```bash
-python3 -m venv .venv
-.venv/bin/pip install -r compare/backend/requirements.txt
-```
-
-Then:
+**macOS or Linux**, from the repository root:
 
 ```bash
-cd compare
-./dev.sh
+python3 -m venv .venv                                                      # first time only
+.venv/bin/pip install -r compare/backend/requirements.txt websockets       # first time only
+cd compare && ./dev.sh
 ```
 
-Open **http://localhost:5180**, click **Demo order**, then **Place order**. Press **→** to move through the 7 stages.
+**Windows** (PowerShell), from the repository root:
 
-![Result card comparing both deliveries of the same order](docs/images/result.png)
+```powershell
+py -m venv .venv                                                           # first time only
+.venv\Scripts\pip install -r compare\backend\requirements.txt websockets  # first time only
+cd compare\backend
+..\..\.venv\Scripts\python -m uvicorn hs.api:app --port 8100
+```
 
-*One example order (31.5 min sooner, a busy pin). The gain differs from order to order, and Traditional sometimes wins: over 30 random pins HyperSpeed was faster for 27 and slower for 3, with a median gain of 13.6 min.*
+Then, in a second window from the repository root:
+
+```powershell
+cd compare\frontend
+npm install                                                                # first time only
+npx vite --port 5180
+```
+
+Open **http://localhost:5180**, click **Watch the race**, then **Place order**. Press **→** to move through the 7 stages. `websockets` lets several screens stay in step; everything else works without it.
+
+Single orders vary, and Traditional sometimes wins: over 30 random pins SyncDispatch was faster for 27 and slower for 3, with a median gain of 13.6 min.
 
 ### Real road times (optional)
 
@@ -102,19 +173,19 @@ python3 scripts/map.py clip
 python3 scripts/map.py build
 ```
 
-Start the app again with `./dev.sh`. The home page then shows **Live road network**. The pinned routing image is for ARM computers such as Apple Silicon Macs.
+Start the app again. The home page then shows **Live road network**. The pinned routing image is for ARM computers such as Apple Silicon Macs.
 
 ## For companies
 
-HyperSpeed sits beside a company's current system. Their order system sends each order to one API call and gets back the decisions; their own checkout, picker and rider apps carry them out.
+SyncDispatch sits beside a company's current system. Their order system sends each order to one API call and gets back the decisions; their own checkout, picker and rider apps carry them out.
 
 A company sets itself up on the **Set up** page (`/setup`) in five steps: stores, catalogue, store layout, connect, go-live plan. Changes save as you go. At the end it has an API key, and the decision API runs on its own stores, products and shelves.
 
 ![Setup, step 1: the company's dark stores as pins on a map of Bengaluru, inside the dashed road-data area](docs/images/setup-stores.png)
 
-Stores go on the map by clicking or from a pasted spreadsheet, with pickers and riders for each. For each store format the company enters aisles, bays, spacing and where the packing desk is. Popular items are placed nearest the packing desk automatically, or the company imports its own planogram. A sample basket shows HyperSpeed's walk next to the walk in list order: 89 m against 116 m for the basket below.
+Stores go on the map by clicking or from a pasted spreadsheet, with pickers and riders for each. For each store format the company enters aisles, bays, spacing and where the packing desk is. Popular items are placed nearest the packing desk automatically, or the company imports its own planogram. A sample basket shows SyncDispatch's walk next to the walk in list order: 52 m against 90 m for the basket below.
 
-![Setup, step 3: a store format with 6 aisles of 8 bays coloured by category, and the HyperSpeed picking walk drawn next to the list-order walk](docs/images/setup-layout.png)
+![Setup, step 3: a store format with 4 aisles of 10 bays coloured by category, and the SyncDispatch picking walk drawn next to the list-order walk](docs/images/setup-layout.png)
 
 In the **Connect** step the company gets its key, sends a test order on its own stores, and copies the same call in curl, Node or Python. The last step prints a dated plan: a free 30-day pilot on up to 3 stores (one week in shadow mode, one week of suggestions, two weeks on autopilot), then the other stores at about 5 a week.
 
@@ -124,7 +195,7 @@ Live stock, rider GPS and webhooks are planned, not built: stock is still simula
 
 ## Built with
 
-- **Frontend:** React, TypeScript, Vite, Tailwind CSS, MapLibre GL (3D map; OpenFreeMap tiles, no key), Leaflet (2D map), Recharts
+- **Frontend:** React, TypeScript, Vite, Tailwind CSS, Three.js with React Three Fiber (3D city, Lab and home page), MapLibre GL (3D map; OpenFreeMap tiles, no key), Leaflet (2D map), Recharts
 - **Backend:** Python, FastAPI, SQLite
 - **Optimisation and ML:** SciPy (Hungarian algorithm), LightGBM
 - **Roads and sync:** OSRM with OpenStreetMap data, Redis

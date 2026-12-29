@@ -5,11 +5,12 @@ import { createBrowserRouter, Outlet, RouterProvider, ScrollRestoration, useLoca
 import "./index.css";
 import Rail from "./components/Rail";
 import { ThemeToggle } from "./components/NavFun";
+import Broken from "./components/Broken";
 import { PresenterKeys } from "./lib/presenter";
 
 const TITLES: [RegExp, string][] = [
   [/^\/$/, "SyncDispatch · two delivery systems, one order"], [/^\/shop\/checkout/, "Checkout · SyncDispatch"], [/^\/shop/, "Shop · SyncDispatch"],
-  [/^\/city/, "Live 3D city · SyncDispatch"], [/^\/track\//, "Your order · SyncDispatch"], [/^\/ops\/.+/, "Dashboard · SyncDispatch"], [/^\/ops/, "Runs · SyncDispatch"], [/^\/plan\/stock/, "Stock for tomorrow · SyncDispatch"], [/^\/plan/, "Plan tomorrow · SyncDispatch"], [/^\/learn/, "ETA learning · SyncDispatch"], [/^\/bill/, "Pricing for companies · SyncDispatch"], [/^\/results\//, "Results · SyncDispatch"], [/^\/m\//, "Your order, live · SyncDispatch"], [/^\/integrate/, "Integrate · SyncDispatch"], [/^\/setup/, "Set up your stores · SyncDispatch"], [/^\/conditions/, "Rush, rain, riders, stock · SyncDispatch"], [/^\/story\//, "The story · SyncDispatch"],
+  [/^\/lab/, "The Lab · SyncDispatch"], [/^\/city/, "Live 3D city · SyncDispatch"], [/^\/track\//, "Your order · SyncDispatch"], [/^\/ops\/.+/, "Dashboard · SyncDispatch"], [/^\/ops/, "Runs · SyncDispatch"], [/^\/plan\/stock/, "Stock for tomorrow · SyncDispatch"], [/^\/plan/, "Plan tomorrow · SyncDispatch"], [/^\/learn/, "ETA learning · SyncDispatch"], [/^\/bill/, "Pricing for companies · SyncDispatch"], [/^\/results\//, "Results · SyncDispatch"], [/^\/m\//, "Your order, live · SyncDispatch"], [/^\/integrate/, "Integrate · SyncDispatch"], [/^\/setup/, "Set up your stores · SyncDispatch"], [/^\/conditions/, "Rush, rain, riders, stock · SyncDispatch"], [/^\/story\//, "The story · SyncDispatch"],
 ];
 
 // Each page loads its own code on first visit (maps and charts are only fetched where used).
@@ -36,7 +37,7 @@ function Root() {
 
 const router = createBrowserRouter([{
   Component: Root,
-  children: [
+  children: [{ ErrorBoundary: Broken, children: [
     { path: "/", lazy: page(() => import("./pages/Landing")) },
     { path: "/shop", lazy: page(() => import("./pages/Shop")) },
     { path: "/shop/checkout", lazy: page(() => import("./pages/Checkout")) },
@@ -54,7 +55,9 @@ const router = createBrowserRouter([{
     { path: "/setup", lazy: page(() => import("./pages/Setup")) },
     { path: "/conditions", lazy: page(() => import("./pages/Conditions")) },
     { path: "/story/:kase", lazy: page(() => import("./pages/StoryPage")) },
-  ],
+    { path: "/lab", lazy: page(() => import("./pages/Lab")) },
+    { path: "*", lazy: page(() => import("./pages/NotFound")) },
+  ] }],
 }]);
 
 createRoot(document.getElementById("root")!).render(

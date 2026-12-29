@@ -1,10 +1,10 @@
-# HyperSpeed Compare
+# SyncDispatch Compare
 
-**HyperSpeed is decision software for quick-commerce delivery.** For every order it decides which store packs it, how the picker walks, which orders share a trip, which rider goes and what arrival time to promise.
+**SyncDispatch is decision software for quick-commerce delivery.** For every order it decides which store packs it, how the picker walks, which orders share a trip, which rider goes and what arrival time to promise.
 
-This app shows what those decisions are worth. You place a grocery order, then watch the same order go through two systems side by side: a **Traditional** rule-based one and **HyperSpeed**.
+This app shows what those decisions are worth. You place a grocery order, then watch the same order go through two systems side by side: a **Traditional** rule-based one and **SyncDispatch**.
 
-| 100 orders in an evening peak, 40 riders | Traditional | HyperSpeed |
+| 100 orders in an evening peak, 40 riders | Traditional | SyncDispatch |
 |---|---|---|
 | Average delivery | 20.0 min | **16.5 min** |
 | Delivered within 20 min | 57% | **76%** |
@@ -25,7 +25,7 @@ Each rule looks sensible alone. The trouble is that none of them sees what the o
 
 Every order goes through 7 stages. Both systems do the same stages and decide differently:
 
-| Stage | Traditional | HyperSpeed |
+| Stage | Traditional | SyncDispatch |
 |---|---|---|
 | 1. Placed | Reorders an item after it runs out (40 min) | Forecasts demand and moves stock before the shelf is empty (15 min) |
 | 2. Store | Nearest store that has every item | Compares stock, picking queue, riders and road time across all stores |
@@ -35,7 +35,7 @@ Every order goes through 7 stages. Both systems do the same stages and decide di
 | 6. On the way | Straight to the customer | Stop order with the least total waiting |
 | 7. Delivered | Promised 15 min + 2 min per km | Promised time from a model using 17 live signals, updated as the order moves |
 
-HyperSpeed replans riders and batches every 15 seconds, so it adapts when it rains, riders log off or stock runs out.
+SyncDispatch replans riders and batches every 15 seconds, so it adapts when it rains, riders log off or stock runs out.
 
 **Words used here**
 
@@ -58,17 +58,17 @@ HyperSpeed replans riders and batches every 15 seconds, so it adapts when it rai
 | Simple rider assignment | Similar to [Tookan's nearest available agent](https://help.jungleworks.com/knowledge-base/auto-allocation/) and [Mixfood's earlier nearest-courier method](https://dev.to/mixfood/how-we-distribute-orders-among-couriers-at-mixfood-3ha1) |
 | Riders tied to one store, longest-waiting rider first, one bag per trip, list-order picking, 40-min restock, ETA formula | Our own simplifications |
 
-Some real apps already [suggest the shortest picking path](https://news24online.com/business/how-do-zepto-blinkit-instamart-and-other-apps-deliver-items-at-your-home-in-just-10-minutes-read-whole-mechanism-here/695870/). Giving Traditional that too barely changes the result: 19.8 min, against HyperSpeed's 16.5.
+Some real apps already [suggest the shortest picking path](https://news24online.com/business/how-do-zepto-blinkit-instamart-and-other-apps-deliver-items-at-your-home-in-just-10-minutes-read-whole-mechanism-here/695870/). Giving Traditional that too barely changes the result: 19.8 min, against SyncDispatch's 16.5.
 
-HyperSpeed's rider matching follows published work: [FoodMatch](https://arxiv.org/pdf/2008.12905), co-written with Swiggy, also combines batching with minimum-cost matching.
+SyncDispatch's rider matching follows published work: [FoodMatch](https://arxiv.org/pdf/2008.12905), co-written with Swiggy, also combines batching with minimum-cost matching.
 
 ## What each step adds
 
-One HyperSpeed step switched off at a time (clustered peak, 40 riders, 5 seeds; `python scripts/ablation.py`):
+One SyncDispatch step switched off at a time (clustered peak, 40 riders, 5 seeds; `python scripts/ablation.py`):
 
 | Switched off | Avg delivery | On time | Cost / order | Other effect |
 |---|---|---|---|---|
-| Nothing (full HyperSpeed) | 16.5 min | 76% | ₹86 | |
+| Nothing (full SyncDispatch) | 16.5 min | 76% | ₹86 | |
 | Forecast restocking | 17.4 | 70% | ₹95 | |
 | Cross-store riders | 17.0 | 72% | ₹91 | |
 | Shortest picking walk | 16.7 | 76% | ₹88 | Walk 60 → 69 m |
@@ -80,18 +80,18 @@ No single step explains the gain. Restocking and cross-store riders matter most;
 
 ## Using it in an existing business
 
-HyperSpeed is meant to sit beside a company's current system. A company sets itself up at `/setup` and gets an API key; from then on `POST /api/v1/decide` decides each order on that company's own stores, catalogue and shelf layout. **Live stock, rider GPS and webhooks are planned, not built:** stock is still simulated, and riders and pickers are the numbers entered per store.
+SyncDispatch is meant to sit beside a company's current system. A company sets itself up at `/setup` and gets an API key; from then on `POST /api/v1/decide` decides each order on that company's own stores, catalogue and shelf layout. **Live stock, rider GPS and webhooks are planned, not built:** stock is still simulated, and riders and pickers are the numbers entered per store.
 
 ```mermaid
 flowchart LR
-  A["Company's system<br/>orders, stock, rider locations"] --> B["HyperSpeed<br/>decides"]
+  A["Company's system<br/>orders, stock, rider locations"] --> B["SyncDispatch<br/>decides"]
   B --> C["Company's system<br/>store, picking, batch, rider, ETA"]
   B -. "no answer in time" .-> D["Company's own rules"]
 ```
 
 - **What stays:** the company's app, payments, inventory and rider app.
 - **Who it is for:** grocery chains, supermarkets and pharmacies without their own optimisation team.
-- **How it would roll out:** a 30-day pilot on up to 3 stores: week 1 shadow (HyperSpeed decides, the company's rules still run), week 2 advisory (staff see the suggestions), weeks 3–4 autopilot (picking walk and ETA first, then store choice and riders). Then the other stores, about 5 a week. `/setup` prints this plan with dates.
+- **How it would roll out:** a 30-day pilot on up to 3 stores: week 1 shadow (SyncDispatch decides, the company's rules still run), week 2 advisory (staff see the suggestions), weeks 3–4 autopilot (picking walk and ETA first, then store choice and riders). Then the other stores, about 5 a week. `/setup` prints this plan with dates.
 - **Proposed price** (`/bill`): the pilot is free. After it, either per store per month (₹15,000 each for stores 1–10, ₹12,500 for 11–50, ₹10,000 from 51 on) or 25% of the measured saving, plus 18% GST. The saving per order comes from the simulator: about ₹16 at rush hour, ₹13 at a normal hour, nothing when quiet. No customer has tested these prices.
 
 ### Setting up a company (`/setup`)
@@ -100,7 +100,7 @@ Five steps, saved as you go:
 
 1. **Stores:** click the map or paste a spreadsheet; pickers, riders and store format for each. Stores outside the road-data area are flagged.
 2. **Catalogue:** the demo catalogue, or a CSV of SKU, name, category, price and popularity.
-3. **Store layout:** aisles, bays, spacing and the packing desk per store format. Popular items go nearest packing automatically, or import a planogram. A floor plan shows the HyperSpeed walk next to the list-order walk for a sample basket.
+3. **Store layout:** aisles, bays, spacing and the packing desk per store format. Popular items go nearest packing automatically, or import a planogram. A floor plan shows the SyncDispatch walk next to the list-order walk for a sample basket.
 4. **Connect:** the API key, a test order on the company's own stores, and curl, Node and Python versions of the same call.
 5. **Go-live plan:** a readiness checklist, pilot stores, dates and the price after the pilot.
 
@@ -114,7 +114,7 @@ First time only, from this folder:
 
 ```bash
 python3 -m venv ../.venv
-../.venv/bin/pip install -r backend/requirements.txt
+../.venv/bin/pip install -r backend/requirements.txt websockets
 ```
 
 Then:
@@ -123,7 +123,9 @@ Then:
 ./dev.sh
 ```
 
-Open http://localhost:5180 and click **Demo order**. The script installs the frontend packages on first use and starts everything:
+On Windows, use the PowerShell steps in the [main README](../README.md#run-it) instead of `dev.sh`.
+
+Open http://localhost:5180 and click **Watch the race**. The script installs the frontend packages on first use and starts everything:
 
 | Part | Port |
 |---|---|
@@ -166,6 +168,11 @@ Run the measurement scripts at most 2–3 at a time: one local OSRM serves them 
 | `/plan/stock` | **Stock for tomorrow**: units of each item per store for 7–10 pm in the same shelf space, what each neighbourhood buys more of, items to move between stores, and a simulator check |
 | `/bill` | Pricing for companies: four plans, a calculator that picks the cheaper plan for a company's volume, and a sample invoice (proposed prices) |
 | `/setup` | Company setup: stores, catalogue, store layout, API key with a test order, and a dated go-live plan |
+| `/city` | **Live 3D city**: every order, rider and store in 3D, with rain, rider shortage and empty shelves switched on mid-run |
+| `/lab` | **The Lab**: race the shortest picking walk in a 3D store, and drag riders and orders to compare one-by-one with joint matching. Runs in the browser (`frontend/src/lib/lab.ts`), using the store floor and walking rules of `world.py` and `picking.py`; the matching game counts distance only |
+| `/conditions`, `/story/:kase` | **Stress**: rush hour, rain, rider shortage and stock-out, each explained as a short story with both systems' rules |
+| `/integrate` | Where the decision API sits, a three-step rollout and a live request |
+| `/m/:runId` | Follow one order on a phone |
 | `/ops` | Past runs (SQLite) |
 
 **Sync screens:** this button on any playback bar puts every screen open on that run on one shared clock. For example, the judge's tracking page and a projected dashboard stay in step. It runs over a WebSocket at `/api/ws/runs/{id}`, with session state and pub/sub in Redis.
@@ -173,15 +180,15 @@ Run the measurement scripts at most 2–3 at a time: one local OSRM serves them 
 ## Presenting
 
 1. Start Docker (OSRM, OSRM rain, Redis) and `./dev.sh`. The landing header should read **Live road network + rain roads · sync: redis**. An amber pill there means straight-line travel; start Docker first.
-2. **Demo order** on the landing page fills a 4-item basket and a pin inside the evening rush near Ulsoor, then opens checkout. Press **Place order**.
-   - This pin was picked by testing 6 candidates over 12 random seeds each. HyperSpeed was faster in 12 of 12, with a median gain of 18.1 min. Single orders still vary; a given seed can show a smaller gain.
+2. **Watch the race** on the landing page fills a 4-item basket and a pin inside the evening rush near Ulsoor, then opens checkout. Press **Place order**.
+   - This pin was picked by testing 6 candidates over 12 random seeds each. SyncDispatch was faster in 12 of 12, with a median gain of 18.1 min. Single orders still vary; a given seed can show a smaller gain.
 3. On **Your order**, step through the 7 stages with → / Space / Enter or a presentation clicker (Page Down / Page Up). Pressing again while the map is moving skips the animation. ← goes back, R replays the stage, Home starts over. After stage 7 a verdict card links to **Watch all N orders**, **Full results** and **Pricing for companies**.
 4. On the dashboard, Space plays and pauses; ← / → move 1 minute.
 5. Anywhere: **P** turns on presenter mode (larger text, remembered), **F** goes full screen, **?** lists every key.
 
 ## Where the optimisation and ML sit (`backend/hs/engine.py`)
 
-| Stage | HyperSpeed method |
+| Stage | SyncDispatch method |
 |---|---|
 | 1 Placed | Stock check at every store. Zone demand trend and smoothed forecast. Stock-out risk triggers a proactive 15-min transfer sized to 45 min of forecast demand (25–60 units). A shelf an order finds empty is refilled too, even if nobody could buy from it. Traditional reorders 25 units only when a shelf hits zero (40 min). |
 | 2 Store | Score = expected arrival (road time; orders ahead counted as rider trips at the live batch size) + 25 min per undeliverable item + 2 min per substitution (only from a fixed list of real substitutes, e.g. one bread for another; never milk → butter). Leaves the nearest store only for a gain of at least 3 min. |
@@ -238,7 +245,7 @@ Dispatch rules:
 | Balanced | peak | 29.9 → 24.1 (−19%) | 38 → 43% | ₹109 → ₹87 | 13.2 → 2.8 | 98.4 → 99.8% |
 | Balanced | surge | 29.9 → 25.1 (−16%) | 37 → 42% | ₹108 → ₹90 | 13.5 → 3.5 | 98.6 → 99.4% |
 
-HyperSpeed was faster and cheaper in every combination tested. The large gains come when demand piles up near one store. With 40 riders the ETA target (2 min or less) is met in all 6 scenarios, and the 15% delivery-time target in 5 of 6. Balanced surge reaches 13%: of its 20 min, about 10–11 min is the ride itself, fixed by road distance, and HyperSpeed already removes most of the rider wait; tuning batch size, batch radius and priorities did not move it further. HyperSpeed keeps more orders complete in every combination. With 30 riders HyperSpeed is still faster and cheaper everywhere, but on-time stays below 60% in peak and surge for both systems: better dispatch cannot create rider capacity. Traditional is slowest in the balanced layout, because a stock-out at the nearest store sends the whole order to a farther store, with a longer ride and riders based there.
+SyncDispatch was faster and cheaper in every combination tested. The large gains come when demand piles up near one store. With 40 riders the ETA target (2 min or less) is met in all 6 scenarios, and the 15% delivery-time target in 5 of 6. Balanced surge reaches 13%: of its 20 min, about 10–11 min is the ride itself, fixed by road distance, and SyncDispatch already removes most of the rider wait; tuning batch size, batch radius and priorities did not move it further. SyncDispatch keeps more orders complete in every combination. With 30 riders SyncDispatch is still faster and cheaper everywhere, but on-time stays below 60% in peak and surge for both systems: better dispatch cannot create rider capacity. Traditional is slowest in the balanced layout, because a stock-out at the nearest store sends the whole order to a farther store, with a longer ride and riders based there.
 
 ### Your single order
 
@@ -255,11 +262,11 @@ Checkout offers four scenarios:
 
 Your order arrives 36 min into the hour. Each order uses a fresh random seed of 1000 or more, so it never reuses an ETA training or test seed. The seed is saved with the run, so it replays exactly.
 
-Measured over 30 random pins with "Rush near you" (3 items, 40 riders): With a random seed per pin, as checkout does: **HyperSpeed was faster for 27 of 30 and slower for 3 (by at most 2.1 min). Median 13.6 min sooner.**
+Measured over 30 random pins with "Rush near you" (3 items, 40 riders): With a random seed per pin, as checkout does: **SyncDispatch was faster for 27 of 30 and slower for 3 (by at most 2.1 min). Median 13.6 min sooner.**
 
 At a pin about the same distance from all three stores (12.9765, 77.5912), the gain was small (0–4 min in most seeds, measured before Traditional's stock check was added). Checkout warns about such pins: when the two nearest stores are less than 0.5 km apart in distance, it says the gap will be smaller and suggests a spot nearer one store or inside the pink evening-rush circles on the map.
 
-When nothing is congested ("Quiet evening"), both systems look alike and Traditional can be a little quicker, because its own riders stand idle at every store. When an item is out of stock nearby, Traditional sends the whole order to the next store that has everything. HyperSpeed weighs that trip against picking queues, free riders and close substitutes.
+When nothing is congested ("Quiet evening"), both systems look alike and Traditional can be a little quicker, because its own riders stand idle at every store. When an item is out of stock nearby, Traditional sends the whole order to the next store that has everything. SyncDispatch weighs that trip against picking queues, free riders and close substitutes.
 
 **Track page:** guided by default. It stays on a stage until you press **Next**. The clock then runs smoothly to the moment both systems have reached the next stage, and the faster one visibly gets there first ("already at …" / "still at …"). Each stage has a plain-language card with both systems' numbers and the time gap. Below the stage panels:
 - "Where your order's time went": minutes per step.
@@ -286,7 +293,7 @@ When nothing is congested ("Quiet evening"), both systems look alike and Traditi
 
 The likely range held the real number 78% of the time; it should be about 80%.
 
-**Riders.** `scripts/calibrate_staffing.py` runs the simulator at 40 to 190 orders an hour, on dry roads and in rain. For each volume it finds the fewest riders at which HyperSpeed delivers 85% of orders within 20 minutes (3 seeds; pickers sized so picking never limits the result).
+**Riders.** `scripts/calibrate_staffing.py` runs the simulator at 40 to 190 orders an hour, on dry roads and in rain. For each volume it finds the fewest riders at which SyncDispatch delivers 85% of orders within 20 minutes (3 seeds; pickers sized so picking never limits the result).
 
 | Orders per hour | 40 | 70 | 100 | 130 | 160 | 190 |
 |---|---|---|---|---|---|---|
@@ -297,13 +304,13 @@ The plan staffs each hour for the **high end** of the likely range, splits rider
 
 **Check in simulator** runs tomorrow's busiest hour at the high end of the forecast, with the plan and with the same riders split evenly across stores:
 
-| Busiest hour (9 pm), Wednesday | Riders | HyperSpeed on time | Traditional on time |
+| Busiest hour (9 pm), Wednesday | Riders | SyncDispatch on time | Traditional on time |
 |---|---|---|---|
 | Dry, plan (178 orders) | 52 | 87.6% | 60.1% |
 | Dry, same riders split evenly | 52 | 86.0% | 51.7% |
 | Rain 5–10 pm, plan (245 orders) | 143 | 82.9% | 68.6% |
 
-How riders are split barely matters for HyperSpeed, which shares riders across stores. It matters for Traditional, whose riders serve only their own store.
+How riders are split barely matters for SyncDispatch, which shares riders across stores. It matters for Traditional, whose riders serve only their own store.
 
 **Limits**
 
@@ -332,7 +339,7 @@ Expected units customers want but can't get, all stores, 7–10 pm (Wednesday): 
 
 **Check in simulator** runs tomorrow's 7–10 pm on the road network. Customers buy according to their nearest store's tastes. The run starts once with each stock and uses the same orders, riders and pickers:
 
-| 7–10 pm, Wednesday | Traditional, same mix | Traditional, plan | HyperSpeed, same mix | HyperSpeed, plan |
+| 7–10 pm, Wednesday | Traditional, same mix | Traditional, plan | SyncDispatch, same mix | SyncDispatch, plan |
 |---|---|---|---|---|
 | **Dry** (359 orders, 46 riders): average delivery | 28.6 min | **19.6 min** | 12.7 min | 12.7 min |
 | On time | 69.9% | **75.8%** | 96.9% | 96.9% |
@@ -346,7 +353,7 @@ What this shows:
 
 - **The plan helps a company's current system most.** When the nearest store lacks an item, Traditional sends the whole order to a store that has everything, so poor stock shows up as slower delivery. A better plan means fewer of those trips.
 - **In rain the result is mixed.** Ulsoor runs out whichever stock it starts with. With the plan, deliveries are faster but slightly fewer orders are complete. Placement can't replace a mid-evening restock.
-- **HyperSpeed barely changes,** because it restocks stores during the evening before items run out. The plan matters more to stores without that.
+- **SyncDispatch barely changes,** because it restocks stores during the evening before items run out. The plan matters more to stores without that.
 - One simulated evening per case; another day would differ somewhat.
 
 ## ETA learning
@@ -388,7 +395,7 @@ The same days are scored twice: once with the shipped model never retrained, onc
 
 Checkout and **Simulate 100 orders** each have a disruption picker. Every disruption has a time window in minutes into the hour, and both systems face exactly the same one.
 
-| Disruption | What happens (both systems) | How HyperSpeed responds |
+| Disruption | What happens (both systems) | How SyncDispatch responds |
 |---|---|---|
 | **Rain** (default min 15–50) | Roads switch to a rain OSRM network (second OSRM on :5122, two-wheeler capped at 20 km/h, about 39% slower; without it, dry times × 1.4). Demand rises 50% inside the window. Legs ridden in rain are marked, and maps show rain. | The ETA uses rain road times and the live queue, so promises stay honest. Batching and dispatch use the slower times. |
 | **Rider shortage** (default min 20–55) | Half the riders of one store (your nearest) go offline. A rider busy with a delivery finishes it, then goes offline. They come back when the window ends. | Cross-store dispatch and repositioning move riders from other stores. Traditional's store just queues. |
@@ -413,7 +420,7 @@ Checkout and **Simulate 100 orders** each have a disruption picker. Every disrup
 | Stock-out | 30 | 0 | 23.1 min | 3.9 min faster |
 | All three | 30 | 0 | 30.2 min | 1.9 min faster |
 
-Limits: in rain, on-time stays low for both systems, because better dispatch can't make roads faster and 50% more orders arrive. The ETA error in rain (3.6 min) is mostly the rider queue under overload, which no checkout estimate predicts precisely; the ETA shown is updated as the order moves. A few single orders are still slower with HyperSpeed under rain or a rider shortage. In those runs a stock-out sent Traditional to another store that happened to have idle riders: in the cases inspected this was chance, not a missed rule.
+Limits: in rain, on-time stays low for both systems, because better dispatch can't make roads faster and 50% more orders arrive. The ETA error in rain (3.6 min) is mostly the rider queue under overload, which no checkout estimate predicts precisely; the ETA shown is updated as the order moves. A few single orders are still slower with SyncDispatch under rain or a rider shortage. In those runs a stock-out sent Traditional to another store that happened to have idle riders: in the cases inspected this was chance, not a missed rule.
 
 ## Project layout
 

@@ -4,6 +4,7 @@ import { ArrowRight, Bike, PlayCircle, ShoppingBasket } from "lucide-react";
 import { api } from "../api";
 import Calculator from "../components/Calculator";
 import DarkNav from "../components/DarkNav";
+import LabTeaser from "../components/LabTeaser";
 import LiveSky from "../components/LiveSky";
 import WordSwap from "../components/WordSwap";
 import { CityTeaser, Beyond, BreakTheCity, Engine, Numbers, Truth } from "../components/Showcase";
@@ -255,6 +256,7 @@ export default function Landing() {
 
       <Race />
 
+      <LabTeaser />
       <Engine />
       <BreakTheCity />
       <Beyond />

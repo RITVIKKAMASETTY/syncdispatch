@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router";
-import { Building2, ChartLine, CloudLightning, Ellipsis, History, House, IndianRupee, Plug, ShoppingBasket, Store, TrendingUp } from "lucide-react";
+import { Building2, ChartLine, CloudLightning, Ellipsis, FlaskConical, History, House, IndianRupee, Plug, ShoppingBasket, Store, TrendingUp } from "lucide-react";
 import Logo from "./Logo";
 
 /** The main menu: a side bar on wide screens, a bottom tab bar with "More" on phones. */
@@ -10,6 +10,7 @@ const GROUPS = [
     { to: "/shop", label: "Snacks", tip: "Raid the snack aisle", icon: ShoppingBasket },
     { to: "/conditions", label: "Stress", tip: "Rush, rain, riders, stock: rule by rule", icon: CloudLightning, wide: true },
     { to: "/city", label: "3D city", tip: "Change the weather, watch the city react", icon: Building2, wide: true },
+    { to: "/lab", label: "The Lab", tip: "Race the algorithm yourself", icon: FlaskConical, wide: true },
   ],
   [
     { to: "/plan", label: "Forecast", tip: "Peek at tomorrow", icon: ChartLine },
@@ -29,6 +30,7 @@ const GROUPS = [
 const MORE = [
   { to: "/conditions", label: "Stress test", icon: CloudLightning },
   { to: "/city", label: "3D city", icon: Building2 },
+  { to: "/lab", label: "The Lab", icon: FlaskConical },
   { to: "/learn", label: "ETA brain", icon: TrendingUp },
   { to: "/bill", label: "The bill", icon: IndianRupee },
   { to: "/integrate", label: "Integrate", icon: Plug },

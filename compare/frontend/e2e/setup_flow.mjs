@@ -3,11 +3,12 @@
 // Usage: node e2e/setup_flow.mjs [base-url]      (default http://localhost:5180, the dev server)
 // Each run creates one setup; the API allows 10 new setups per 10 minutes from one address.
 // Screenshots go to e2e/out/setup/. Exits with code 1 if any step fails or any API call or console reports an error.
+import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import fs from "node:fs";
 
 const BASE = process.argv[2] ?? "http://localhost:5180";
-const OUT = new URL("./out/setup/", import.meta.url).pathname;
+const OUT = fileURLToPath(new URL("./out/setup/", import.meta.url));
 fs.mkdirSync(OUT, { recursive: true });
 
 const browser = await chromium.launch();
@@ -74,7 +75,7 @@ await step("add 3 stores by clicking the map", async () => {
 
 await step("save before leaving the page (keepalive)", async () => {
   await page.getByLabel("Store 2 name").fill("Indiranagar");
-  await page.locator("header").getByRole("link", { name: "Integrate" }).click();   // within the 0.7 s wait
+  await page.locator("aside").getByRole("link", { name: "Plug in" }).click();   // within the 0.7 s wait
   await page.waitForURL("**/integrate");
   await page.waitForTimeout(800);
   await page.goto(BASE + "/setup");

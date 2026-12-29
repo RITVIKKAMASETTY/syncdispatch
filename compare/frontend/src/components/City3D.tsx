@@ -48,7 +48,7 @@ function pen(mesh: THREE.InstancedMesh | null) {
 
 const box = (w: number, h: number, d: number, x = 0, y = 0, z = 0) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
 const wheel = (x: number, r: number, z = 0) => new THREE.CylinderGeometry(r, r, 0.14, 14).rotateX(Math.PI / 2).translate(x, r, z);
-const SHAPE = {
+export const SHAPE = {
   scooter: mergeGeometries([box(1.0, 0.2, 0.36, -0.05, 0.42), box(0.16, 0.62, 0.32, 0.5, 0.66), box(0.34, 0.62, 0.34, -0.08, 0.98)])!,
   scooterDark: mergeGeometries([wheel(-0.48, 0.24), wheel(0.56, 0.24), box(0.1, 0.09, 0.66, 0.52, 1.0), new THREE.SphereGeometry(0.21, 14, 10).translate(-0.08, 1.45, 0)])!,
   van: mergeGeometries([box(1.5, 0.95, 0.8, -0.15, 0.78), box(0.5, 0.62, 0.78, 0.82, 0.6)])!,
