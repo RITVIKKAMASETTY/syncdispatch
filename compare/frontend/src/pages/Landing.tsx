@@ -4,6 +4,7 @@ import { ArrowRight, Bike, PlayCircle, ShoppingBasket } from "lucide-react";
 import { api } from "../api";
 import Calculator from "../components/Calculator";
 import DarkNav from "../components/DarkNav";
+import LiveSky from "../components/LiveSky";
 import WordSwap from "../components/WordSwap";
 import { CityTeaser, Beyond, BreakTheCity, Engine, Numbers, Truth } from "../components/Showcase";
 import { Reveal, reducedMotion, useInView, CountUp } from "../lib/motion";
@@ -84,7 +85,8 @@ function Hero({ children }: { children: ReactNode }) {
   }, []);
   const u = USP[stage];
   return (
-    <section ref={ref} className="hero-sky relative mx-3 h-[calc(100svh-96px)] rounded-[18px] border-[1.5px] border-white min-h-[1060px] overflow-hidden lg:min-h-[660px]">
+    <section ref={ref} className="live-hero relative h-[calc(100svh-96px)] min-h-[1060px] lg:min-h-[660px]">
+      <LiveSky hero={ref} visible={visible} />
       {webgl && <SceneBoundary><Suspense fallback={null}><div className="scene-pop absolute inset-0"><PlayScene paused={!visible || reducedMotion()} onStage={setStage} /></div></Suspense></SceneBoundary>}
 
       <div className="hero-read pointer-events-none absolute inset-0" />
@@ -200,7 +202,7 @@ export default function Landing() {
   const toCalc = () => document.getElementById("calculator")?.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth" });
 
   return (
-    <div className="relative min-h-full overflow-x-clip text-fg">
+    <div className="landing relative min-h-full overflow-x-clip text-fg">
       <DarkNav right={<>
         <Health />
         <button onClick={toCalc} className="pill border border-line hover:border-fg/40">Calculator</button>

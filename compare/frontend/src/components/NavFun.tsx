@@ -18,7 +18,6 @@ export function ThemeToggle() {
     if (document.startViewTransition) document.startViewTransition(apply); else apply();
   };
 
-  // shows what the sky is now: a sun in light, a moon in dark
   // the sky shows what it is now: the sun in light, the moon in dark
   const label = dark ? "Switch to light theme" : "Switch to dark theme";
   return (
@@ -29,8 +28,8 @@ export function ThemeToggle() {
           <radialGradient id="sun-face" cx="42%" cy="40%" r="62%"><stop offset="0" stopColor="#fffef2" /><stop offset=".45" stopColor="#ffe680" /><stop offset=".82" stopColor="#ffbb2e" /><stop offset="1" stopColor="#f7941d" /></radialGradient>
           <radialGradient id="moon-halo"><stop offset=".3" stopColor="#cbd8ff" stopOpacity=".55" /><stop offset="1" stopColor="#7d93d6" stopOpacity="0" /></radialGradient>
           <radialGradient id="moon-face" cx="36%" cy="34%" r="72%"><stop offset="0" stopColor="#fbfbf7" /><stop offset=".55" stopColor="#d9dad8" /><stop offset=".9" stopColor="#a4a8b2" /><stop offset="1" stopColor="#7f8596" /></radialGradient>
-          <linearGradient id="cloud-day" x1="0" y1="0" x2="0" y2="1"><stop offset=".2" stopColor="#ffffff" /><stop offset="1" stopColor="#cfdcef" /></linearGradient>
-          <linearGradient id="cloud-night" x1="0" y1="0" x2="0" y2="1"><stop offset=".1" stopColor="#56628a" /><stop offset="1" stopColor="#222a45" /></linearGradient>
+          {/* cloud colours come from the theme and the weather, so every cloud changes together */}
+          <linearGradient id="cloud" x1="0" y1="0" x2="0" y2="1"><stop offset=".15" style={{ stopColor: "var(--cloud-top)" }} /><stop offset="1" style={{ stopColor: "var(--cloud-base)" }} /></linearGradient>
           {/* ragged, soft edges for the clouds; grey patches for the moon's seas */}
           <filter id="fluff" x="-40%" y="-60%" width="180%" height="220%">
             <feTurbulence type="fractalNoise" baseFrequency=".055" numOctaves="4" seed="7" />
@@ -60,6 +59,11 @@ export function ThemeToggle() {
 
         <g className="sky-stars" fill="white">
           {[[20, 16, 1.2], [38, 8, .8], [103, 12, 1.1], [110, 44, .8], [27, 38, .7], [96, 66, .9]].map(([x, y, r], i) => <circle key={`${x}${y}`} cx={x} cy={y} r={r} style={{ animationDelay: `${i * .4}s` }} />)}
+        </g>
+
+        {/* rain under the cloud, only while the landing sky is raining */}
+        <g className="sky-rain">
+          {[34, 43, 52, 61, 70, 86, 95].map((x, i) => <line key={x} x1={x} y1="64" x2={x - 2.4} y2="74" style={{ animationDelay: `${-i * .17}s` }} />)}
         </g>
 
         <g className="cloud cloud-front" filter="url(#fluff)">
