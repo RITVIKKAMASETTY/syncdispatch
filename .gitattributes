@@ -1,0 +1,2 @@
+# LightGBM model files crash on load with Windows line endings
+compare/backend/models/eta.txt text eol=lf

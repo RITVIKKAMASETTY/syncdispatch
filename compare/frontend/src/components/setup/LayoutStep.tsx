@@ -102,7 +102,7 @@ export default function LayoutStep({ draft, edit, view }: { draft: WorkspaceIn; 
 
       <div className="flex flex-wrap items-center gap-2">
         {draft.layouts.map((l, k) => (
-          <button key={l.id + k} onClick={() => setLi(k)} className={`pill ${k === idx ? "bg-fg! text-white!" : "hover:bg-white/70"}`}>{l.name}</button>
+          <button key={l.id + k} onClick={() => setLi(k)} className={`pill ${k === idx ? "bg-fg! text-panel!" : "hover:bg-white/70"}`}>{l.name}</button>
         ))}
         <button onClick={() => addFormat(false)} className="pill flex items-center gap-1.5 text-fg/70 hover:text-fg" disabled={draft.layouts.length >= 8}><Plus size={14} /> New format</button>
         <button onClick={() => addFormat(true)} className="pill flex items-center gap-1.5 text-fg/70 hover:text-fg" disabled={draft.layouts.length >= 8}><Copy size={14} /> Duplicate</button>
@@ -128,7 +128,7 @@ export default function LayoutStep({ draft, edit, view }: { draft: WorkspaceIn; 
 
           <div>
             <p className="text-[13px] font-medium text-fg/70">Which aisles hold each category</p>
-            <p className="text-xs text-fg/45">Leave a category on Auto and SyncDispatch places it, with popular items nearest the packing station.</p>
+            <p className="text-xs text-fg/60">Leave a category on Auto and SyncDispatch places it, with popular items nearest the packing station.</p>
             <ul className="mt-3 space-y-2.5">
               {cats.map((c) => {
                 const mine = L.category_aisles[c] ?? [];
@@ -137,8 +137,8 @@ export default function LayoutStep({ draft, edit, view }: { draft: WorkspaceIn; 
                     <div className="flex items-center gap-2 text-sm">
                       <i className="inline-block h-3 w-3 shrink-0 rounded-[4px]" style={{ background: colors[c] }} />
                       <span className="truncate font-medium">{c}</span>
-                      <span className="num text-xs text-fg/45">{count[c]}</span>
-                      <span className="num ml-auto shrink-0 text-xs text-fg/45">{mine.length ? "your choice" : `auto: ${onAisles(c).map((a) => `A${a}`).join(" ") || "…"}`}</span>
+                      <span className="num text-xs text-fg/60">{count[c]}</span>
+                      <span className="num ml-auto shrink-0 text-xs text-fg/60">{mine.length ? "your choice" : `auto: ${onAisles(c).map((a) => `A${a}`).join(" ") || "…"}`}</span>
                     </div>
                     <div className="mt-1.5 flex flex-wrap gap-1">
                       {Array.from({ length: L.aisles }, (_, k) => k + 1).map((a) => (
@@ -179,8 +179,8 @@ export default function LayoutStep({ draft, edit, view }: { draft: WorkspaceIn; 
               <FloorPlan g={{ aisles: L.aisles, bays: L.bays, aisleGap: L.aisle_gap, bayGap: L.bay_gap, pack: preview.pack, length: preview.length }}
                 placement={preview.placement} products={products} colors={colors}
                 walks={{ hs: hs?.path, list: lo?.path }} stops={hs?.sequence} className="max-h-[560px]" />
-            ) : <div className="grid h-72 place-items-center text-fg/40"><Loader2 className="animate-spin" /></div>}
-            {busy && preview && <Loader2 size={16} className="absolute top-2 right-2 animate-spin text-fg/40" />}
+            ) : <div className="grid h-72 place-items-center text-fg/60"><Loader2 className="animate-spin" /></div>}
+            {busy && preview && <Loader2 size={16} className="absolute top-2 right-2 animate-spin text-fg/60" />}
           </div>
           {err && <Banner tone="error">{err}</Banner>}
           {hs && lo && (

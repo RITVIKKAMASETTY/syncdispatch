@@ -173,7 +173,7 @@ function ResultsInner({ run }: { run: Run }) {
               <CartesianGrid stroke="#e3e6ea" vertical={false} />
               <XAxis dataKey="min" stroke="#5b616b" tickFormatter={(v) => `${v}m`} />
               <YAxis stroke="#5b616b" />
-              <Tooltip contentStyle={{ background: "#17191e", border: "1px solid #353941" }} labelFormatter={(v) => `minute ${v}`} />
+              <Tooltip contentStyle={{ background: "var(--color-panel)", border: "1px solid var(--color-line)", color: "var(--color-fg)" }} labelFormatter={(v) => `minute ${v}`} />
               <Legend />
               <Line dataKey="tradDelivered" name="Traditional" stroke={TR} strokeDasharray="6 5" dot={false} strokeWidth={2} />
               <Line dataKey="hsDelivered" name="SyncDispatch" stroke={HS} dot={false} strokeWidth={2.5} />
@@ -184,7 +184,7 @@ function ResultsInner({ run }: { run: Run }) {
               <CartesianGrid stroke="#e3e6ea" vertical={false} />
               <XAxis dataKey="min" stroke="#5b616b" tickFormatter={(v) => `${v}m`} />
               <YAxis stroke="#5b616b" />
-              <Tooltip contentStyle={{ background: "#17191e", border: "1px solid #353941" }} labelFormatter={(v) => `minute ${v}`} />
+              <Tooltip contentStyle={{ background: "var(--color-panel)", border: "1px solid var(--color-line)", color: "var(--color-fg)" }} labelFormatter={(v) => `minute ${v}`} />
               <Legend />
               <Line dataKey="tradBreaches" name="Traditional" stroke={TR} strokeDasharray="6 5" dot={false} strokeWidth={2} />
               <Line dataKey="hsBreaches" name="SyncDispatch" stroke={HS} dot={false} strokeWidth={2.5} />
@@ -194,7 +194,7 @@ function ResultsInner({ run }: { run: Run }) {
             <BarChart data={distribution}>
               <CartesianGrid stroke="#e3e6ea" vertical={false} />
               <XAxis dataKey="bucket" stroke="#5b616b" /><YAxis stroke="#5b616b" />
-              <Tooltip contentStyle={{ background: "#17191e", border: "1px solid #353941" }} cursor={{ fill: "#ffffff08" }} />
+              <Tooltip contentStyle={{ background: "var(--color-panel)", border: "1px solid var(--color-line)", color: "var(--color-fg)" }} cursor={{ fill: "#ffffff08" }} />
               <Legend />
               <Bar dataKey="Traditional" fill={TR} radius={[4, 4, 0, 0]} /><Bar dataKey="SyncDispatch" fill={HS} radius={[4, 4, 0, 0]} />
             </BarChart>
@@ -203,7 +203,7 @@ function ResultsInner({ run }: { run: Run }) {
             <BarChart data={storeLoad}>
               <CartesianGrid stroke="#e3e6ea" vertical={false} />
               <XAxis dataKey="store" stroke="#5b616b" /><YAxis stroke="#5b616b" />
-              <Tooltip contentStyle={{ background: "#17191e", border: "1px solid #353941" }} cursor={{ fill: "#ffffff08" }} />
+              <Tooltip contentStyle={{ background: "var(--color-panel)", border: "1px solid var(--color-line)", color: "var(--color-fg)" }} cursor={{ fill: "#ffffff08" }} />
               <Legend />
               <Bar dataKey="Traditional" fill={TR} radius={[4, 4, 0, 0]} /><Bar dataKey="SyncDispatch" fill={HS} radius={[4, 4, 0, 0]} />
             </BarChart>
@@ -212,7 +212,7 @@ function ResultsInner({ run }: { run: Run }) {
             <BarChart data={riderBars}>
               <CartesianGrid stroke="#e3e6ea" vertical={false} />
               <XAxis dataKey="rank" stroke="#5b616b" /><YAxis stroke="#5b616b" />
-              <Tooltip contentStyle={{ background: "#17191e", border: "1px solid #353941" }} cursor={{ fill: "#ffffff08" }} />
+              <Tooltip contentStyle={{ background: "var(--color-panel)", border: "1px solid var(--color-line)", color: "var(--color-fg)" }} cursor={{ fill: "#ffffff08" }} />
               <Legend />
               <Bar dataKey="Traditional" fill={TR} /><Bar dataKey="SyncDispatch" fill={HS} />
             </BarChart>
@@ -220,7 +220,7 @@ function ResultsInner({ run }: { run: Run }) {
           <Reveal className="card p-5">
             <p className="mb-3 text-lg">All metrics</p>
             <table className="w-full text-sm">
-              <thead className="text-left text-fg/40"><tr><th className="py-1 font-normal">Metric</th><th className="font-normal">Traditional</th><th className="font-normal">SyncDispatch</th></tr></thead>
+              <thead className="text-left text-fg/60"><tr><th className="py-1 font-normal">Metric</th><th className="font-normal">Traditional</th><th className="font-normal">SyncDispatch</th></tr></thead>
               <tbody>
                 {rows.map(([k, label, lower, f]) => {
                   const better = lower ? h[k] < t[k] : h[k] > t[k];

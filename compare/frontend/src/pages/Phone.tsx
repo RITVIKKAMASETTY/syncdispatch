@@ -124,7 +124,7 @@ function Live({ data }: { data: MyOrder }) {
           <Ring f={ring} done={done} k={String(st)} icon={ICON[(st && st !== "CANCELLED" ? st : "PLACED") as Stage]} />
           <div className="min-w-0">
             <p key={head.title} className="swap-in text-[26px] leading-[1.05] font-semibold tracking-[-0.03em]">{head.title}</p>
-            <p key={head.sub} className="swap-in mt-1 text-sm text-white/75">{head.sub}</p>
+            <p key={head.sub} className="swap-in mt-1 text-sm text-white/90">{head.sub}</p>
           </div>
         </div>
         <div className="mt-5 grid grid-cols-2 gap-2">
@@ -180,13 +180,13 @@ function Live({ data }: { data: MyOrder }) {
                     <span className="block w-full rounded-full transition-[height] duration-700 ease-out" style={{ height: i < idx ? "100%" : "0%", background: color }} />
                   </span>
                 )}
-                <span className={`relative z-10 grid h-8 w-8 shrink-0 place-items-center rounded-full transition-all duration-500 ${reached ? "text-white" : "bg-fg/[.06] text-fg/35"} ${current ? "scale-110" : ""}`}
+                <span className={`relative z-10 grid h-8 w-8 shrink-0 place-items-center rounded-full transition-all duration-500 ${reached ? "text-white" : "bg-fg/[.06] text-fg/60"} ${current ? "scale-110" : ""}`}
                   style={reached ? { background: color } : undefined}>
                   {reached && !current ? <Check size={15} strokeWidth={3} className="pop-check" /> : <Icon size={15} />}
                   {current && <span className="pulse absolute inset-0 rounded-full" style={{ color: color + "66" }} />}
                 </span>
                 <div className="min-w-0 pt-1">
-                  <p className={`text-sm transition-colors duration-500 ${reached ? "font-semibold text-fg" : "text-fg/40"}`}>{STAGE_TEXT[s]}</p>
+                  <p className={`text-sm transition-colors duration-500 ${reached ? "font-semibold text-fg" : "text-fg/60"}`}>{STAGE_TEXT[s]}</p>
                   {reached && at !== undefined && <p className="swap-in text-xs text-fg/50">{hhmm(at)}{detail(s, rec, data.stores) ? ` · ${detail(s, rec, data.stores)}` : ""}</p>}
                 </div>
               </li>
@@ -199,8 +199,8 @@ function Live({ data }: { data: MyOrder }) {
       <section className="phone-in card mt-3 p-5" style={{ animationDelay: "260ms" }}>
         <p className="mb-3 text-[15px] font-semibold tracking-tight">In your bag</p>
         {o.items.map((i) => (
-          <div key={i.sku} className={`flex items-center gap-3 py-1.5 text-sm ${rec.missing.includes(i.name) ? "text-fg/35 line-through" : ""}`}>
-            <span className="text-lg">{i.emoji}</span><span className="flex-1">{i.name}</span><span className="text-fg/45">×{i.qty}</span>
+          <div key={i.sku} className={`flex items-center gap-3 py-1.5 text-sm ${rec.missing.includes(i.name) ? "text-fg/60 line-through" : ""}`}>
+            <span className="text-lg">{i.emoji}</span><span className="flex-1">{i.name}</span><span className="text-fg/60">×{i.qty}</span>
           </div>
         ))}
       </section>

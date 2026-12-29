@@ -100,9 +100,9 @@ export default function StoresStep({ draft, edit }: { draft: WorkspaceIn; edit: 
                   <span className={`num grid h-7 w-7 place-items-center rounded-full text-xs font-semibold text-white ${ok ? (active === i ? "bg-hs" : "bg-fg") : "bg-[#d4405a]"}`}>{i + 1}</span>
                   <div className="min-w-0">
                     <input value={s.name} maxLength={40} aria-label={`Store ${i + 1} name`} onChange={(e) => update(i, { name: e.target.value })} className="setup-input font-medium" />
-                    <p className="num mt-1 truncate text-xs text-fg/45">{s.id ? `${s.id} · ` : ""}{s.lat.toFixed(4)}, {s.lng.toFixed(4)}{ok ? "" : " · outside road data"}</p>
+                    <p className="num mt-1 truncate text-xs text-fg/60">{s.id ? `${s.id} · ` : ""}{s.lat.toFixed(4)}, {s.lng.toFixed(4)}{ok ? "" : " · outside road data"}</p>
                   </div>
-                  <button onClick={() => remove(i)} aria-label={`Remove ${s.name}`} className="grid h-9 w-9 place-items-center rounded-full text-fg/45 hover:bg-[#fdecee] hover:text-[#b4233d] sm:order-last"><Trash2 size={16} /></button>
+                  <button onClick={() => remove(i)} aria-label={`Remove ${s.name}`} className="grid h-9 w-9 place-items-center rounded-full text-fg/60 hover:bg-[#fdecee] hover:text-[#b4233d] sm:order-last"><Trash2 size={16} /></button>
                   <label className="col-span-3 flex items-center gap-2 text-xs text-fg/55 sm:col-span-1 sm:block">
                     <span className="w-16 sm:mb-1 sm:block sm:w-auto">Pickers</span>
                     <NumberInput label={`${s.name} pickers`} value={s.pickers} min={1} max={30} onChange={(v) => update(i, { pickers: v })} className="w-full" />

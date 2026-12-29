@@ -51,7 +51,7 @@ export default function Shop() {
         <span aria-hidden="true">Add</span>
       </button>
     ) : (
-      <div className={`flex items-center gap-2 rounded-full px-2 py-1.5 ${dark ? "bg-white text-[#1a50b8]" : "bg-[#17191e] text-[#ffffff]"}`}>
+      <div className={`flex items-center gap-2 rounded-full px-2 py-1.5 ${dark ? "bg-white text-[#1a50b8]" : "bg-fg text-panel"}`}>
         <button onClick={() => dec(p.sku)} aria-label={`One less ${p.name}`}><Minus size={14} /></button>
         <span className="num w-4 overflow-hidden text-center text-sm font-bold"><span key={n} className="tick">{n}</span></span>
         <button onClick={() => add(p.sku)} aria-label={`One more ${p.name}`}><Plus size={14} /></button>
@@ -62,7 +62,7 @@ export default function Shop() {
   return (
     <div className="shop min-h-full">
       <DarkNav tight right={<>
-          <button onClick={() => setParams({ bulk: "1" })} className="rounded-full border-2 border-[#17191e] px-4 py-1.5 text-sm font-bold text-[#17191e] transition hover:bg-[#17191e] hover:text-[#ffffff]">
+          <button onClick={() => setParams({ bulk: "1" })} className="rounded-full border-2 border-fg px-4 py-1.5 text-sm font-bold text-fg transition hover:bg-fg hover:text-panel">
             <span><span className="hidden sm:inline">Simulate </span>100 orders</span>
           </button>
           <button onClick={() => setOpen(true)} className="relative flex items-center gap-2 rounded-full bg-[#2468e8] px-4 py-2 text-sm font-bold text-white shadow-[0_6px_16px_-8px_#2468e8] transition hover:bg-[#1a50b8]">
@@ -129,21 +129,21 @@ export default function Shop() {
         </section>
 
         {/* SEARCH BAND */}
-        <div className="relative z-10 mx-auto -mt-8 flex max-w-4xl flex-wrap items-center gap-2 rounded-full bg-white p-2 shadow-[0_18px_40px_-22px_rgba(23,25,30,.55)] ring-1 ring-[#17191e]/5 max-sm:rounded-3xl">
+        <div className="relative z-10 mx-auto -mt-8 flex max-w-4xl flex-wrap items-center gap-2 rounded-full bg-white p-2 shadow-[0_18px_40px_-22px_rgba(23,25,30,.55)] ring-1 ring-fg/10 max-sm:rounded-3xl">
           <div className="flex items-center gap-1.5 rounded-full bg-[#eef3fd] px-4 py-2.5 text-sm">
             <MapPin size={15} className="text-[#2468e8]" />
-            <span className="font-semibold text-[#17191e]">{location ? `${location.lat.toFixed(4)}, ${location.lng.toFixed(4)}` : "Set location at checkout"}</span>
+            <span className="font-semibold text-fg">{location ? `${location.lat.toFixed(4)}, ${location.lng.toFixed(4)}` : "Set location at checkout"}</span>
           </div>
           <div className="relative min-w-[200px] flex-1">
-            <Search size={17} className="absolute top-1/2 left-4 -translate-y-1/2 text-[#17191e]/45" />
+            <Search size={17} className="absolute top-1/2 left-4 -translate-y-1/2 text-fg/60" />
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search milk, bread, chips…"
-              className="w-full rounded-full bg-transparent py-2.5 pr-4 pl-11 text-[15px] text-[#17191e] outline-none placeholder:text-[#17191e]/40" />
+              className="w-full rounded-full bg-transparent py-2.5 pr-4 pl-11 text-[15px] text-fg outline-none placeholder:text-fg/60" />
           </div>
         </div>
 
         {/* AISLES */}
         <section className="mt-14">
-          <h2 className="shop-display text-center text-[clamp(1.9rem,4vw,2.8rem)] text-[#17191e]">Explore our aisles</h2>
+          <h2 className="shop-display text-center text-[clamp(1.9rem,4vw,2.8rem)] text-fg">Explore our aisles</h2>
           <div className="shop-noscroll mt-8 flex gap-5 overflow-x-auto px-1 pb-3 sm:justify-center">
             {["All", ...(cat?.categories ?? [])].map((c) => {
               const active = category === c;
@@ -153,11 +153,11 @@ export default function Shop() {
                   className="group flex w-[116px] shrink-0 flex-col items-center gap-3">
                   <span className={`relative grid aspect-square w-full place-items-center transition duration-300 ${active ? "scale-105" : "group-hover:-translate-y-1 group-hover:rotate-3"}`}>
                     <Scallop color={c === "All" || active ? "#2468e8" : tint(c).badge} bumps={12} depth={0.07} className="absolute inset-0 h-full w-full" />
-                    <span className={`relative h-[66%] w-[66%] overflow-hidden rounded-full ring-4 ${active ? "ring-[#17191e]" : "ring-white"}`}>
+                    <span className={`relative h-[66%] w-[66%] overflow-hidden rounded-full ring-4 ${active ? "ring-fg" : "ring-white"}`}>
                       {p && <ProductPhoto sku={p.sku} emoji={p.emoji} alt="" className="h-full w-full bg-white" emojiClass="text-3xl" />}
                     </span>
                   </span>
-                  <span className={`text-center text-[12px] leading-tight tracking-wide uppercase ${active ? "font-black text-[#2468e8]" : "font-bold text-[#17191e]/80"}`}>
+                  <span className={`text-center text-[12px] leading-tight tracking-wide uppercase ${active ? "font-black text-[#2468e8]" : "font-bold text-fg/80"}`}>
                     [ {c} ]
                   </span>
                 </button>
@@ -171,12 +171,12 @@ export default function Shop() {
           <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
             <div>
               <p className="shop-serif text-xl text-[#2468e8]">{q ? `Results for “${q}”` : "Fresh from the store"}</p>
-              <h2 className="shop-display text-[clamp(1.9rem,4vw,2.8rem)] text-[#17191e]">{category === "All" ? "Everything" : category}</h2>
+              <h2 className="shop-display text-[clamp(1.9rem,4vw,2.8rem)] text-fg">{category === "All" ? "Everything" : category}</h2>
             </div>
             {cat && <span className="rounded-full bg-[#17191e] px-4 py-1.5 text-sm font-bold text-[#ffffff]">{products.length} items</span>}
           </div>
           {!cat ? (
-            <div className="grid h-60 place-items-center text-[#17191e]/50"><Loader2 className="animate-spin" /></div>
+            <div className="grid h-60 place-items-center text-fg/50"><Loader2 className="animate-spin" /></div>
           ) : (
             <div key={`${category}|${q}`} className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
               {products.map((p, i) => {
@@ -194,13 +194,13 @@ export default function Shop() {
                         {n > 0 && <span key={n} className="bump absolute top-2.5 right-2.5 grid h-7 min-w-7 place-items-center rounded-full bg-[#2468e8] px-1.5 text-xs font-black text-white">{n}</span>}
                       </div>
                       <div className="flex flex-1 flex-col px-1.5 pt-3 pb-1">
-                        <p className="line-clamp-2 min-h-10 text-[15px] leading-snug font-bold text-[#17191e]">{p.name}</p>
+                        <p className="line-clamp-2 min-h-10 text-[15px] leading-snug font-bold text-fg">{p.name}</p>
                         <p className={`mt-1 flex items-center gap-1.5 text-[11px] font-semibold ${few ? "text-amber-700" : "text-emerald-700"}`}>
                           <span className={`h-1.5 w-1.5 rounded-full ${few ? "bg-amber-500" : "bg-emerald-500"}`} />
                           {few ? "Few left" : "In stock"}
                         </p>
                         <div className="mt-auto flex items-center justify-between pt-3">
-                          <span className="shop-display text-xl text-[#17191e]">₹{p.price}</span>
+                          <span className="shop-display text-xl text-fg">₹{p.price}</span>
                           {n === 0
                             ? <button onClick={() => add(p.sku)} className="shop-add rounded-full bg-[#2468e8] px-4 py-1.5 text-sm font-bold text-white">Add</button>
                             : <Stepper p={p} />}
@@ -210,15 +210,15 @@ export default function Shop() {
                   </div>
                 );
               })}
-              {products.length === 0 && <p className="col-span-full py-10 text-center text-[#17191e]/60">No products match “{q}”.</p>}
+              {products.length === 0 && <p className="col-span-full py-10 text-center text-fg/60">No products match “{q}”.</p>}
             </div>
           )}
         </section>
       </main>
 
       {drawer.mounted && (
-        <div data-state={drawer.state} className="backdrop fixed inset-0 z-[2000] flex justify-end bg-[#17191e]/40" onClick={() => setOpen(false)}>
-          <aside data-state={drawer.state} className="drawer flex h-full w-full max-w-md flex-col bg-[#f3f4f6] shadow-lg" onClick={(e) => e.stopPropagation()}>
+        <div data-state={drawer.state} className="backdrop fixed inset-0 z-[2000] flex justify-end bg-black/45" onClick={() => setOpen(false)}>
+          <aside data-state={drawer.state} className="drawer flex h-full w-full max-w-md flex-col bg-neutral-50 shadow-lg" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between bg-[#2468e8] px-6 py-5 text-[#ffffff]">
               <h2 className="shop-display text-3xl">Your cart</h2>
               <button onClick={() => setOpen(false)} aria-label="Close cart" className="grid h-9 w-9 place-items-center rounded-full bg-white/15 hover:bg-white/25"><X size={18} /></button>
@@ -227,7 +227,7 @@ export default function Shop() {
               {lines.length === 0 && (
                 <div className="grid place-items-center py-16 text-center">
                   <ShoppingBag size={40} className="text-[#2468e8]/40" />
-                  <p className="shop-serif mt-3 text-xl text-[#17191e]/70">Your cart is empty.</p>
+                  <p className="shop-serif mt-3 text-xl text-fg/70">Your cart is empty.</p>
                 </div>
               )}
               {lines.map(([s, n], i) => {
@@ -237,21 +237,21 @@ export default function Shop() {
                     <ProductPhoto sku={p.sku} emoji={p.emoji} alt={p.name} className="h-14 w-14 shrink-0 rounded-xl" emojiClass="text-2xl"
                       />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-bold text-[#17191e]">{p.name}</p>
-                      <p className="text-xs text-[#17191e]/55">₹{p.price} × {n}</p>
+                      <p className="truncate text-sm font-bold text-fg">{p.name}</p>
+                      <p className="text-xs text-fg/55">₹{p.price} × {n}</p>
                     </div>
-                    <div className="flex items-center gap-2 rounded-full bg-[#eef3fd] px-2 py-1 text-[#17191e]">
+                    <div className="flex items-center gap-2 rounded-full bg-[#eef3fd] px-2 py-1 text-fg">
                       <button onClick={() => dec(s)} aria-label={`One less ${p.name}`}><Minus size={13} /></button>
                       <span className="num w-4 text-center text-sm font-bold">{n}</span>
                       <button onClick={() => add(s)} aria-label={`One more ${p.name}`}><Plus size={13} /></button>
                     </div>
-                    <button onClick={() => remove(s)} aria-label={`Remove ${p.name}`} className="px-1 text-[#17191e]/35 hover:text-[#2468e8]"><Trash2 size={16} /></button>
+                    <button onClick={() => remove(s)} aria-label={`Remove ${p.name}`} className="px-1 text-fg/60 hover:text-[#2468e8]"><Trash2 size={16} /></button>
                   </div>
                 );
               })}
             </div>
-            <div className="border-t border-[#17191e]/10 p-5">
-              <div className="mb-3 flex items-baseline justify-between text-[#17191e]"><span className="font-bold">Subtotal</span><span className="shop-display text-2xl">₹{subtotal}</span></div>
+            <div className="border-t border-line p-5">
+              <div className="mb-3 flex items-baseline justify-between text-fg"><span className="font-bold">Subtotal</span><span className="shop-display text-2xl">₹{subtotal}</span></div>
               <button disabled={!lines.length} onClick={() => nav("/shop/checkout")}
                 className="w-full rounded-full bg-[#2468e8] py-3.5 font-extrabold text-white transition hover:bg-[#1a50b8] disabled:opacity-40">Checkout</button>
             </div>

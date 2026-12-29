@@ -362,38 +362,12 @@ function Fit({ children }: { children: ReactNode }) {
   return <group position={[x, y, 0]} scale={scale}>{children}</group>;
 }
 
-/** Puffy clouds drifting across the whole sky; dim blue at night. */
-const cloudMaterial = new THREE.MeshBasicMaterial({ color: "#fbfcfe", toneMapped: false });
-function Clouds() {
-  const ref = useRef<THREE.Group>(null);
-  const clouds = useMemo(() => [[-14, 6.4, -10, 1.2, 0.25], [-4, 7.4, -12, 1.5, 0.18], [6, 6.2, -10, 1.0, 0.3], [14, 7.2, -12, 1.6, 0.15], [22, 6.0, -10, 1.0, 0.22]], []);
-  useFrame((_, dt) => {
-    cloudMaterial.color.set(document.documentElement.classList.contains("dark") ? "#414d78" : "#fbfcfe");
-    ref.current?.children.forEach((c, i) => {
-      c.position.x += dt * clouds[i][4];
-      if (c.position.x > 26) c.position.x = -26;
-    });
-  });
-  return (
-    <group ref={ref}>
-      {clouds.map(([x, y, z, s], i) => (
-        <group key={i} position={[x, y, z]} scale={s}>
-          <mesh geometry={G.sphere} material={cloudMaterial} scale={[1, 0.7, 0.7]} />
-          <mesh geometry={G.sphere} material={cloudMaterial} position={[0.9, -0.15, 0]} scale={[0.75, 0.55, 0.6]} />
-          <mesh geometry={G.sphere} material={cloudMaterial} position={[-0.85, -0.2, 0]} scale={[0.65, 0.45, 0.55]} />
-        </group>
-      ))}
-    </group>
-  );
-}
-
 export default function PlayScene({ paused = false, onStage }: { paused?: boolean; onStage?: (n: number) => void }) {
   const ramp = useToonRamp();
   return (
     <Canvas frameloop={paused ? "never" : "always"} dpr={[1, 2]} camera={{ position: [0, 0, CAM_Z], fov: FOV }} gl={{ alpha: true, antialias: true }}>
       <ambientLight intensity={0.6} />
       <directionalLight position={[-3, 7, 6]} intensity={3} />
-      <Clouds />
       <Fit>
         <Lean><Story ramp={ramp} onStage={onStage} /></Lean>
       </Fit>

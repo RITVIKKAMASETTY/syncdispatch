@@ -4,8 +4,9 @@ import { ArrowRight, Bike, PlayCircle, ShoppingBasket } from "lucide-react";
 import { api } from "../api";
 import Calculator from "../components/Calculator";
 import DarkNav from "../components/DarkNav";
+import LiveSky from "../components/LiveSky";
 import WordSwap from "../components/WordSwap";
-import { Beyond, BreakTheCity, Engine, Numbers, Truth } from "../components/Showcase";
+import { CityTeaser, Beyond, BreakTheCity, Engine, Numbers, Truth } from "../components/Showcase";
 import { Reveal, reducedMotion, useInView, CountUp } from "../lib/motion";
 import { useDemoOrder } from "../lib/demo";
 
@@ -84,7 +85,8 @@ function Hero({ children }: { children: ReactNode }) {
   }, []);
   const u = USP[stage];
   return (
-    <section ref={ref} className="hero-sky relative mx-3 h-[calc(100svh-96px)] rounded-[18px] border-[1.5px] border-white min-h-[1060px] overflow-hidden lg:min-h-[660px]">
+    <section ref={ref} className="live-hero relative h-[calc(100svh-96px)] min-h-[1060px] lg:min-h-[660px]">
+      <LiveSky hero={ref} visible={visible} />
       {webgl && <SceneBoundary><Suspense fallback={null}><div className="scene-pop absolute inset-0"><PlayScene paused={!visible || reducedMotion()} onStage={setStage} /></div></Suspense></SceneBoundary>}
 
       <div className="hero-read pointer-events-none absolute inset-0" />
@@ -200,7 +202,7 @@ export default function Landing() {
   const toCalc = () => document.getElementById("calculator")?.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth" });
 
   return (
-    <div className="relative min-h-full overflow-x-clip text-fg">
+    <div className="landing relative min-h-full overflow-x-clip text-fg">
       <DarkNav right={<>
         <Health />
         <button onClick={toCalc} className="pill border border-line hover:border-fg/40">Calculator</button>
@@ -233,6 +235,9 @@ export default function Landing() {
           <Link to="/shop?bulk=1" className="rise mt-5 inline-block text-[15px] text-hs underline-offset-4 hover:underline" style={delay(540)}>
             or throw 100 orders at it at once
           </Link>
+          <Link to="/city" className="rise mt-2 block w-fit text-[15px] text-hs underline-offset-4 hover:underline" style={delay(600)}>
+            or make it rain on the 3D city
+          </Link>
         </div>
 
       </Hero>
@@ -245,6 +250,8 @@ export default function Landing() {
       </div>
 
       <Numbers />
+
+      <CityTeaser />
 
       <Race />
 
@@ -270,7 +277,7 @@ export default function Landing() {
       <section id="calculator" className="relative mx-auto max-w-7xl scroll-mt-24 px-5 pb-24 sm:px-8">
         <Reveal>
           <p className="text-sm font-medium text-hs">bring your own numbers</p>
-          <h2 className="mb-8 text-4xl leading-[1.08] font-semibold tracking-tight sm:text-5xl">Do the maths. <span className="text-fg/35">(We already did.)</span></h2>
+          <h2 className="mb-8 text-4xl leading-[1.08] font-semibold tracking-tight sm:text-5xl">Do the maths. <span className="text-fg/60">(We already did.)</span></h2>
           <Calculator />
         </Reveal>
       </section>
