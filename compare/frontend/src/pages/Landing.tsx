@@ -5,7 +5,7 @@ import { api } from "../api";
 import Calculator from "../components/Calculator";
 import DarkNav from "../components/DarkNav";
 import WordSwap from "../components/WordSwap";
-import { Beyond, BreakTheCity, Engine, Numbers, Truth } from "../components/Showcase";
+import { CityTeaser, Beyond, BreakTheCity, Engine, Numbers, Truth } from "../components/Showcase";
 import { Reveal, reducedMotion, useInView, CountUp } from "../lib/motion";
 import { useDemoOrder } from "../lib/demo";
 
@@ -233,6 +233,9 @@ export default function Landing() {
           <Link to="/shop?bulk=1" className="rise mt-5 inline-block text-[15px] text-hs underline-offset-4 hover:underline" style={delay(540)}>
             or throw 100 orders at it at once
           </Link>
+          <Link to="/city" className="rise mt-2 block w-fit text-[15px] text-hs underline-offset-4 hover:underline" style={delay(600)}>
+            or make it rain on the 3D city
+          </Link>
         </div>
 
       </Hero>
@@ -245,6 +248,8 @@ export default function Landing() {
       </div>
 
       <Numbers />
+
+      <CityTeaser />
 
       <Race />
 
@@ -270,7 +275,7 @@ export default function Landing() {
       <section id="calculator" className="relative mx-auto max-w-7xl scroll-mt-24 px-5 pb-24 sm:px-8">
         <Reveal>
           <p className="text-sm font-medium text-hs">bring your own numbers</p>
-          <h2 className="mb-8 text-4xl leading-[1.08] font-semibold tracking-tight sm:text-5xl">Do the maths. <span className="text-fg/35">(We already did.)</span></h2>
+          <h2 className="mb-8 text-4xl leading-[1.08] font-semibold tracking-tight sm:text-5xl">Do the maths. <span className="text-fg/60">(We already did.)</span></h2>
           <Calculator />
         </Reveal>
       </section>

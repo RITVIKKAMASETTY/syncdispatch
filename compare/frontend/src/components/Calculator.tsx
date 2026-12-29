@@ -118,14 +118,14 @@ export default function Calculator() {
           </div>
 
           <Tilt className="mt-5 overflow-hidden rounded-[16px] bg-hs p-6 text-white" max={6} glare>
-            <p className="pop-sm text-sm font-medium text-white/80">Delivery cost saved with SyncDispatch · {period.label.toLowerCase()}</p>
+            <p className="pop-sm text-sm font-medium text-white/95">Delivery cost saved with SyncDispatch · {period.label.toLowerCase()}</p>
             <p className="pop num mt-1 text-5xl font-bold tracking-tight sm:text-6xl">
               <Money value={r.saved} />
             </p>
             <div className="pop-sm mt-4 grid grid-cols-3 gap-3 border-t border-white/25 pt-4 text-sm">
-              <div><p className="text-white/75">SyncDispatch fee</p><p className="num font-semibold">{inr(r.fee)}</p></div>
-              <div><p className="text-white/75">You keep</p><p className="num font-semibold">{inr(r.net)}</p></div>
-              <div><p className="text-white/75">Return on fee</p><p className="num font-semibold">{r.roi.toFixed(1)}×</p></div>
+              <div><p className="text-white/90">SyncDispatch fee</p><p className="num font-semibold">{inr(r.fee)}</p></div>
+              <div><p className="text-white/90">You keep</p><p className="num font-semibold">{inr(r.net)}</p></div>
+              <div><p className="text-white/90">Return on fee</p><p className="num font-semibold">{r.roi.toFixed(1)}×</p></div>
             </div>
           </Tilt>
 

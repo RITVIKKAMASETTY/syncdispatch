@@ -53,7 +53,7 @@ export default function OrdersTimeline({ run, t, start, end, onOpen }: { run: Ru
             <span />
             <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${COLS}, minmax(0,1fr))` }}>
               {ticks.map((s, i) => (
-                <span key={i} className={`rounded-full py-1 text-center text-[11px] font-medium ${i === nowCol ? "bg-hs text-white" : "text-fg/45"}`}>{hhmm(s)}</span>
+                <span key={i} className={`rounded-full py-1 text-center text-[11px] font-medium ${i === nowCol ? "bg-hs text-white" : "text-fg/60"}`}>{hhmm(s)}</span>
               ))}
             </div>
           </div>
@@ -62,7 +62,7 @@ export default function OrdersTimeline({ run, t, start, end, onOpen }: { run: Ru
               <div key={o.id} className="grid grid-cols-[150px_1fr] items-center gap-2">
                 <button onClick={() => onOpen?.(o.id)} className={`truncate text-left text-sm ${o.judge ? "font-semibold" : "text-fg/70"}`}>
                   {o.judge && <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-[#7c4dff]" />}{o.judge ? "Your order" : o.id}
-                  <span className="block text-[11px] font-normal text-fg/40">{o.zone} · {hhmm(o.created_t)}</span>
+                  <span className="block text-[11px] font-normal text-fg/60">{o.zone} · {hhmm(o.created_t)}</span>
                 </button>
                 <div className="relative h-[40px]">
                   <div className="absolute inset-0 grid gap-1.5" style={{ gridTemplateColumns: `repeat(${COLS}, minmax(0,1fr))` }}>

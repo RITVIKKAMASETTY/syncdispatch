@@ -54,12 +54,12 @@ function Inner({ plan, rain, setRain, loading }: { plan: Plan; rain: string; set
         <div className="grid gap-3 md:grid-cols-3">
           <div className="card p-5 md:col-span-1">
             <p className="text-sm text-fg/60">Items customers want but can't get, expected</p>
-            <p className="num mt-2 text-3xl font-semibold"><span className="text-tr-soft">{Math.round(plan.shortNow)}</span> <span className="text-base text-fg/40">→</span> <span className="text-hs"><CountUp value={Math.round(plan.shortPlan)} duration={900} /></span></p>
-            <p className="mt-1 text-xs text-fg/45">same mix at every store → stocked for each neighbourhood, 7–10 pm, all stores</p>
+            <p className="num mt-2 text-3xl font-semibold"><span className="text-tr-soft">{Math.round(plan.shortNow)}</span> <span className="text-base text-fg/60">→</span> <span className="text-hs"><CountUp value={Math.round(plan.shortPlan)} duration={900} /></span></p>
+            <p className="mt-1 text-xs text-fg/60">same mix at every store → stocked for each neighbourhood, 7–10 pm, all stores</p>
           </div>
           <div className="card p-5 md:col-span-2">
             <p className="text-sm text-fg/60">How accurate is the item forecast?</p>
-            <p className="mb-3 text-xs text-fg/45">Last {plan.accuracy.testDays} days held back. Average error in units of one item at one store, 7–10 pm:</p>
+            <p className="mb-3 text-xs text-fg/60">Last {plan.accuracy.testDays} days held back. Average error in units of one item at one store, 7–10 pm:</p>
             <div className="grid gap-2 sm:grid-cols-3">
               {([["Each store's own mix", acc.model, true], ["One list for every store", acc.oneList, false], ["Same as last week", acc.sameAsLastWeek, false]] as const).map(([k, v, ours]) => (
                 <div key={k} className={`rounded-xl px-3 py-2 ${ours ? "bg-hs/10" : "bg-fg/5"}`}>
@@ -91,7 +91,7 @@ function Inner({ plan, rain, setRain, loading }: { plan: Plan; rain: string; set
             <p className="mb-3 text-xs text-fg/50">{store.name}: about {store.orders} orders and {store.unitsWanted} units wanted, in {store.units} units of shelf space. Expected units short: {Math.round(store.shortNow)} → {Math.round(store.shortPlan)}. Biggest changes first.</p>
             <div className="max-h-[440px] overflow-auto">
               <table className="num w-full min-w-[560px] text-sm">
-                <thead className="sticky top-0 bg-panel text-left text-fg/40">
+                <thead className="sticky top-0 bg-panel text-left text-fg/60">
                   <tr><th className="py-1 font-normal">Item</th><th className="font-normal">Likely sales</th><th className="font-normal">Same mix</th><th className="font-normal">Plan</th><th className="font-normal">Change</th></tr>
                 </thead>
                 <tbody>
@@ -101,7 +101,7 @@ function Inner({ plan, rain, setRain, loading }: { plan: Plan; rain: string; set
                     return (
                       <tr key={i.sku} className="border-t border-line">
                         <td className="py-1.5">{i.emoji} {i.name}</td>
-                        <td>{Math.round(i.demand)} <span className="text-fg/40">({i.low}–{i.high})</span></td>
+                        <td>{Math.round(i.demand)} <span className="text-fg/60">({i.low}–{i.high})</span></td>
                         <td className={risk ? "text-amber-700" : ""}>{i.current}</td>
                         <td className="font-semibold">{i.plan}</td>
                         <td className={d > 0 ? "text-hs" : "text-fg/50"}>{d > 0 ? `+${d}` : d}</td>
@@ -111,7 +111,7 @@ function Inner({ plan, rain, setRain, loading }: { plan: Plan; rain: string; set
                 </tbody>
               </table>
             </div>
-            <p className="mt-2 text-xs text-fg/45">Amber: the same-mix stock is below a busy evening's sales (90th percentile).</p>
+            <p className="mt-2 text-xs text-fg/60">Amber: the same-mix stock is below a busy evening's sales (90th percentile).</p>
           </div>
 
           <div className="space-y-4">
@@ -194,7 +194,7 @@ function Check({ rain, date }: { rain: string; date: string }) {
         <div className="fade-up mt-4 overflow-x-auto">
           <p className="mb-2 text-sm text-fg/60">7–10 pm · {res.orders} orders · {res.riders} riders{res.rain ? " · heavy rain" : ""}</p>
           <table className="num w-full min-w-[560px] text-sm">
-            <thead className="text-left text-fg/40">
+            <thead className="text-left text-fg/60">
               <tr><th className="py-1 font-normal" /><th className="font-normal" colSpan={2}>Traditional</th><th className="font-normal" colSpan={2}>SyncDispatch</th></tr>
               <tr><th /><th className="font-normal">Same mix</th><th className="font-normal">Plan</th><th className="font-normal">Same mix</th><th className="font-normal">Plan</th></tr>
             </thead>
@@ -210,7 +210,7 @@ function Check({ rain, date }: { rain: string; date: string }) {
               })}
             </tbody>
           </table>
-          <p className="mt-3 text-xs text-fg/45">
+          <p className="mt-3 text-xs text-fg/60">
             Watch: <Link to={`/ops/${res.runs[0].runId}`} className="underline">same mix</Link> · <Link to={`/ops/${res.runs[1].runId}`} className="underline">plan</Link>.
             When the nearest store lacks an item, Traditional sends the whole order to a store that has everything, so poor stock shows up as slower delivery rather than missing items.
             SyncDispatch moves stock between stores during the evening, so it needs a good plan less. One simulated evening; another day would differ somewhat.

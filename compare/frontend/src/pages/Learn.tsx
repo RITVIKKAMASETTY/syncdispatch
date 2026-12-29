@@ -71,7 +71,7 @@ function Inner({ d }: { d: Learning }) {
                 <CartesianGrid stroke="#e3e6ea" vertical={false} />
                 <XAxis dataKey="day" stroke="#5b616b" fontSize={12} />
                 <YAxis stroke="#5b616b" fontSize={12} unit={m.unit === "%" ? "%" : ""} />
-                <Tooltip contentStyle={{ background: "#17191e", border: "1px solid #353941" }} labelFormatter={(v) => `Day ${v}`}
+                <Tooltip contentStyle={{ background: "var(--color-panel)", border: "1px solid var(--color-line)", color: "var(--color-fg)" }} labelFormatter={(v) => `Day ${v}`}
                   formatter={(v, name) => [`${v}${m.unit === "%" ? "%" : " min"}`, name]} />
                 <Legend />
                 {metric === "bias" && <ReferenceLine y={0} stroke="#5b616b" />}
@@ -95,7 +95,7 @@ function Inner({ d }: { d: Learning }) {
             </p>
             <div className="overflow-x-auto">
               <table className="num w-full min-w-[520px] text-sm">
-                <thead className="text-left text-fg/40">
+                <thead className="text-left text-fg/60">
                   <tr><th className="py-1 font-normal">Version</th><th className="font-normal">Trained on</th><th className="font-normal">Error on held-back days</th><th className="font-normal">Live?</th></tr>
                 </thead>
                 <tbody>
@@ -106,7 +106,7 @@ function Inner({ d }: { d: Learning }) {
                       <td>{v.championMae != null ? <>live ±{v.championMae} → <span className={v.promoted ? "text-hs" : ""}>new ±{v.challengerMae}</span></> : "—"}</td>
                       <td>{v.promoted
                         ? <span className="inline-flex items-center gap-1 text-hs"><Check size={14} /> {v.afterDay ? `from day ${v.afterDay + 1}` : "at launch"}</span>
-                        : <span className="inline-flex items-center gap-1 text-fg/45"><X size={14} /> not better enough</span>}</td>
+                        : <span className="inline-flex items-center gap-1 text-fg/60"><X size={14} /> not better enough</span>}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -120,7 +120,7 @@ function Inner({ d }: { d: Learning }) {
               <p className="mb-3 text-xs text-fg/50">Average ETA error, last 2 weeks.</p>
               {d.byZoneLast2Weeks.map((z) => (
                 <div key={z.zone} className="mb-2 flex items-center justify-between gap-2 text-sm">
-                  <span className="text-fg/70">{z.zone} <span className="text-fg/40">({z.orders} orders)</span></span>
+                  <span className="text-fg/70">{z.zone} <span className="text-fg/60">({z.orders} orders)</span></span>
                   <span className="num"><span className="text-tr-soft">±{z.frozenMae}</span> → <span className="font-semibold text-hs">±{z.learningMae}</span></span>
                 </div>
               ))}
@@ -156,7 +156,7 @@ function Stat({ label, value, note, good, ...fmt }: { label: string; value: numb
     <div className="card p-5">
       <p className="text-sm text-fg/60">{label}</p>
       <p className={`num mt-2 text-3xl font-semibold ${good ? "text-hs" : ""}`}><CountUp value={value} duration={900} {...fmt} /></p>
-      <p className="mt-1 text-xs text-fg/45">{note}</p>
+      <p className="mt-1 text-xs text-fg/60">{note}</p>
     </div>
   );
 }

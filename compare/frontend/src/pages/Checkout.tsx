@@ -107,7 +107,7 @@ export default function Checkout() {
                 {SCENARIOS.map((sc, i) => (
                   <button key={sc.name} onClick={() => setScenario(i)}
                     className={`rounded-2xl border px-3 py-2 text-left text-xs transition ${scenario === i ? "-translate-y-0.5 border-fg bg-fg text-panel" : "border-neutral-300 bg-panel hover:-translate-y-0.5 hover:border-neutral-500"}`}>
-                    <b className="text-sm">{sc.name}</b>{i === 0 && <span className="ml-1 rounded-full bg-hs px-1.5 text-[10px] text-onhs">default</span>}
+                    <b className="text-sm">{sc.name}</b>{i === 0 && <span className="ml-1 rounded-full bg-[#2468e8] px-1.5 text-[10px] text-white">default</span>}
                   </button>
                 ))}
               </div>

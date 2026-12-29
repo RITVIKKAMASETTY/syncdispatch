@@ -95,7 +95,7 @@ export default function PlanStep({ draft, view, tested }: { draft: WorkspaceIn; 
                 <p className="flex flex-wrap items-baseline gap-x-2"><span className="font-semibold">{p.name}</span>
                   <span className="num text-xs text-fg/50">{day(add(begin, p.w * 7))} – {day(add(begin, p.w * 7 + p.len - 1))}</span></p>
                 <p className="mt-0.5 text-sm text-fg/65">{p.what}</p>
-                <p className="mt-0.5 text-xs text-fg/45">Who changes how they work: {p.who}</p>
+                <p className="mt-0.5 text-xs text-fg/60">Who changes how they work: {p.who}</p>
               </li>
             ))}
             <li className="relative pl-9">

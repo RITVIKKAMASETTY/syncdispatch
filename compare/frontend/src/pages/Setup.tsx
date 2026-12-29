@@ -249,7 +249,7 @@ function SaveStatus({ save, onRetry }: { save: Save; onRetry: () => void }) {
   const busy = save.state === "pending" || save.state === "saving";
   return (
     <p aria-live="polite" className="flex items-center gap-1.5 text-sm text-fg/55">
-      {busy ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} className={save.state === "saved" ? "text-hs" : "text-fg/35"} />}
+      {busy ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} className={save.state === "saved" ? "text-hs" : "text-fg/60"} />}
       {busy ? "Saving…" : save.state === "saved" ? "All changes saved" : "Changes save as you go"}
     </p>
   );
@@ -305,7 +305,7 @@ function Start({ onOpen, onCreate, notice, onRetry }: {
       <div>
         <p className="hero-in glass inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-[13px] text-fg/70"><Store size={13} className="text-hs" /> For operations teams</p>
         <h1 className="hero-in mt-5 text-[clamp(38px,5.4vw,64px)] leading-[1] font-semibold tracking-[-0.045em]" style={{ "--d": "80ms" } as React.CSSProperties}>
-          Set up your stores.<br /><span className="text-fg/30">Go live in a month.</span>
+          Set up your stores.<br /><span className="text-fg/60">Go live in a month.</span>
         </h1>
         <p className="hero-in mt-5 max-w-xl text-[17px] text-fg/60" style={{ "--d": "160ms" } as React.CSSProperties}>
           Add your dark stores, your products and how your shelves are laid out. SyncDispatch then makes its decisions on your own setup,
@@ -357,7 +357,7 @@ function Start({ onOpen, onCreate, notice, onRetry }: {
           </button>
         </form>
 
-        <div className="my-6 flex items-center gap-3 text-xs text-fg/45"><span className="h-px flex-1 bg-line" />Already set up?<span className="h-px flex-1 bg-line" /></div>
+        <div className="my-6 flex items-center gap-3 text-xs text-fg/60"><span className="h-px flex-1 bg-line" />Already set up?<span className="h-px flex-1 bg-line" /></div>
         <form onSubmit={open} className="flex gap-2">
           <input value={key} onChange={(e) => setKey(e.target.value)} placeholder="hsk_ws_…" aria-label="Your API key" spellCheck={false} autoComplete="off"
             className="setup-input h-11 min-w-0 font-mono text-[13px]" />

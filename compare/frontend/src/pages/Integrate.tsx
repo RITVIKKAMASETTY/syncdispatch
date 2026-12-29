@@ -5,6 +5,15 @@ import { api } from "../api";
 import DarkNav from "../components/DarkNav";
 import { Reveal } from "../lib/motion";
 
+function Head({ title, note }: { title: string; note?: string }) {
+  return (
+    <div className="mb-4">
+      <h2 className="text-lg">{title}</h2>
+      {note && <p className="text-sm text-fg/60">{note}</p>}
+    </div>
+  );
+}
+
 const BASKETS = [
   { label: "Breakfast", items: [{ sku: "DY01", qty: 1 }, { sku: "BK01", qty: 1 }, { sku: "DY03", qty: 1 }] },
   { label: "Snacks", items: [{ sku: "SN01", qty: 2 }, { sku: "BV01", qty: 1 }, { sku: "SN03", qty: 1 }] },
@@ -22,23 +31,22 @@ type Decide = any;
 
 export default function Integrate() {
   return (
-    <div className="dark-app min-h-full pb-24">
+    <div className="dark-app min-h-full pb-12">
       <DarkNav />
-      <main className="mx-auto max-w-6xl px-5 sm:px-8">
-        <section className="pt-10 text-center sm:pt-14">
-          <p className="hero-in glass mx-auto inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-[13px] text-fg/70"><Zap size={13} className="text-hs" /> For engineering teams</p>
-          <h1 className="hero-in mt-5 text-[clamp(40px,6.4vw,80px)] leading-[0.98] font-semibold tracking-[-0.05em]" style={{ "--d": "80ms" } as React.CSSProperties}>
-            Plugs into what<br /><span className="text-fg/30">you already run.</span>
-          </h1>
-          <p className="hero-in mx-auto mt-5 max-w-2xl text-[clamp(16px,1.5vw,19px)] text-fg/60" style={{ "--d": "160ms" } as React.CSSProperties}>
-            No new app for customers, pickers or riders. SyncDispatch sits behind your order system as one API: an order goes in,
-            five decisions come back, and your existing store and rider apps carry them out.
-          </p>
-          <div className="hero-in mt-8 flex flex-wrap justify-center gap-3" style={{ "--d": "240ms" } as React.CSSProperties}>
+      <main className="space-y-4 px-3 sm:px-6">
+        <div className="hero-in flex flex-wrap items-end justify-between gap-3 pt-3">
+          <div className="min-w-0">
+            <h1 className="text-3xl">Plugs into what you already run</h1>
+            <p className="mt-2 max-w-3xl text-sm text-fg/60">
+              No new app for customers, pickers or riders. SyncDispatch sits behind your order system as one API: an order goes in,
+              five decisions come back, and your existing store and rider apps carry them out.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
             <Link to="/setup" className="btn-black">Set up your stores <ArrowRight size={16} /></Link>
             <a href="#try-it" className="btn-soft">Try the API</a>
           </div>
-        </section>
+        </div>
 
         <Architecture />
         <Rollout />
@@ -53,9 +61,9 @@ export default function Integrate() {
 
 function Node({ icon, t, d, tone = "plain" }: { icon: React.ReactNode; t: string; d: string; tone?: "plain" | "hs" }) {
   return (
-    <div className={`flex items-center gap-3 rounded-[20px] p-4 ${tone === "hs" ? "bg-hs text-white shadow-[0_20px_40px_-20px_rgba(0,113,227,.7)]" : "card"}`}>
-      <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-full ${tone === "hs" ? "bg-white/20" : "bg-fg text-white"}`}>{icon}</span>
-      <span className="min-w-0"><b className="block text-[15px] font-semibold tracking-tight">{t}</b><span className={`text-xs ${tone === "hs" ? "text-white/75" : "text-fg/55"}`}>{d}</span></span>
+    <div className={`flex items-center gap-3 rounded-xl p-3.5 ${tone === "hs" ? "bg-hs text-white" : "tile !border-line"}`}>
+      <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-full ${tone === "hs" ? "bg-white/20" : "bg-hs/10 text-hs"}`}>{icon}</span>
+      <span className="min-w-0"><b className="block text-[15px] font-semibold tracking-tight">{t}</b><span className={`text-xs ${tone === "hs" ? "text-white/90" : "text-fg/55"}`}>{d}</span></span>
     </div>
   );
 }
@@ -71,13 +79,12 @@ function Flow({ label, dir = "right" }: { label: string; dir?: "right" | "down" 
 
 function Architecture() {
   return (
-    <Reveal>
-      <section className="mt-16">
-        <h2 className="text-center text-[clamp(26px,3.6vw,40px)] font-semibold tracking-[-0.04em]">Where it sits</h2>
-        <p className="mt-2 text-center text-sm text-fg/55">Your systems stay. SyncDispatch only decides; your apps still do the work.</p>
-        <div className="glass mt-8 grid items-center gap-3 rounded-[36px] p-5 sm:p-7 lg:grid-cols-[1fr_auto_1.1fr_auto_1fr]">
+    <Reveal className="card p-5">
+      <section>
+        <Head title="Where it sits" note="Your systems stay. SyncDispatch only decides; your apps still do the work." />
+        <div className="grid items-center gap-3 lg:grid-cols-[1fr_auto_1.1fr_auto_1fr]">
           <div className="space-y-3">
-            <p className="px-1 text-xs font-semibold tracking-wide text-fg/45 uppercase">Your systems, unchanged</p>
+            <p className="px-1 text-xs font-semibold tracking-wide text-fg/60 uppercase">Your systems, unchanged</p>
             <Node icon={<ShoppingCart size={18} />} t="Customer app" d="Takes the order and payment" />
             <Node icon={<Boxes size={18} />} t="Order system / ERP" d="Orders, stock per store" />
           </div>
@@ -85,12 +92,12 @@ function Architecture() {
           <div className="space-y-3">
             <Node tone="hs" icon={<Zap size={18} fill="currentColor" />} t="SyncDispatch decision API" d="POST /api/v1/decide · one call per order" />
             <div className="grid grid-cols-5 gap-1.5 text-center text-[10.5px] font-medium text-fg/60">
-              {["Store", "Pick list", "Batch", "Rider", "ETA"].map((x) => <span key={x} className="rounded-full bg-white/80 px-1 py-1 shadow-[0_0_0_1px_rgba(0,0,0,.05)]">{x}</span>)}
+              {["Store", "Pick list", "Batch", "Rider", "ETA"].map((x) => <span key={x} className="tile !border-line px-1 py-1">{x}</span>)}
             </div>
           </div>
           <Flow label="decisions + events" />
           <div className="space-y-3">
-            <p className="px-1 text-xs font-semibold tracking-wide text-fg/45 uppercase">Your apps carry it out</p>
+            <p className="px-1 text-xs font-semibold tracking-wide text-fg/60 uppercase">Your apps carry it out</p>
             <Node icon={<Store size={18} />} t="Store / picker app" d="Gets the pick list in aisle order" />
             <Node icon={<Bike size={18} />} t="Rider app" d="Gets the assignment and the stop order" />
             <Node icon={<MonitorSmartphone size={18} />} t="Customer app" d="Shows the ETA and a live link" />
@@ -105,28 +112,28 @@ function Architecture() {
 
 function Rollout() {
   const steps = [
-    { icon: <Eye size={18} />, n: "1", t: "Shadow", w: "Week 1", d: "We get a read-only copy of orders, stock and rider positions. SyncDispatch decides in parallel and nothing changes in your operation. You get a side-by-side report.", tint: "linear-gradient(160deg,#e3efff,#f6f9ff 70%)" },
-    { icon: <ShieldCheck size={18} />, n: "2", t: "Advisory", w: "Week 2", d: "Decisions show up as suggestions in your dispatcher and store screens. People accept or override, and every override is logged for review.", tint: "linear-gradient(160deg,#ece9ff,#f8f7ff 70%)" },
-    { icon: <Play size={18} />, n: "3", t: "Autopilot", w: "Weeks 3–4, then store by store", d: "Decisions go straight to the rider and picker apps: the picking walk and ETA first, then store choice and riders. Each store can switch back to its old rules with one setting.", tint: "linear-gradient(160deg,#e2f6ec,#f6fbf8 70%)" },
+    { icon: <Eye size={18} />, n: "1", t: "Shadow", w: "Week 1", d: "We get a read-only copy of orders, stock and rider positions. SyncDispatch decides in parallel and nothing changes in your operation. You get a side-by-side report." },
+    { icon: <ShieldCheck size={18} />, n: "2", t: "Advisory", w: "Week 2", d: "Decisions show up as suggestions in your dispatcher and store screens. People accept or override, and every override is logged for review." },
+    { icon: <Play size={18} />, n: "3", t: "Autopilot", w: "Weeks 3–4, then store by store", d: "Decisions go straight to the rider and picker apps: the picking walk and ETA first, then store choice and riders. Each store can switch back to its old rules with one setting." },
   ];
   return (
-    <section className="mt-24">
-      <Reveal><h2 className="text-center text-[clamp(26px,3.6vw,40px)] font-semibold tracking-[-0.04em]">Rolled out in three steps.<br /><span className="text-fg/30">Nothing changes until you choose.</span></h2></Reveal>
-      <div className="mt-10 grid gap-4 md:grid-cols-3">
+    <section>
+      <Head title="Rolled out in three steps" note="Nothing changes until you choose." />
+      <div className="grid gap-3 md:grid-cols-3">
         {steps.map((s, i) => (
           <Reveal key={s.t} delay={i * 100} className="h-full">
-            <div className="card tint-card h-full p-6" style={{ background: s.tint }}>
+            <div className="card lift h-full p-5">
               <div className="flex items-center justify-between">
-                <span className="grid h-10 w-10 place-items-center rounded-full bg-fg text-white">{s.icon}</span>
+                <span className="grid h-10 w-10 place-items-center rounded-full bg-hs/10 text-hs">{s.icon}</span>
                 <span className="text-xs font-medium text-fg/50">{s.w}</span>
               </div>
-              <p className="mt-5 text-[22px] font-semibold tracking-[-0.03em]"><span className="text-fg/30">{s.n}.</span> {s.t}</p>
+              <p className="mt-4 text-lg font-semibold"><span className="text-hs">{s.n}.</span> {s.t}</p>
               <p className="mt-2 text-sm text-fg/60">{s.d}</p>
             </div>
           </Reveal>
         ))}
       </div>
-      <p className="mt-6 text-center text-sm text-fg/60">
+      <p className="mt-3 text-sm text-fg/60">
         The setup gives you this plan with dates, for the stores you pick. <Link to="/setup?step=plan" className="font-medium text-hs hover:underline">Make your plan</Link>
       </p>
     </section>
@@ -153,16 +160,16 @@ function DataContract() {
     <div className="card overflow-hidden p-0">
       <p className="border-b px-5 py-4 text-[15px] font-semibold tracking-tight">{title}</p>
       <table className="w-full text-sm">
-        <thead><tr className="text-left text-xs text-fg/45"><th className="px-5 py-2 font-medium">Data</th><th className="py-2 font-medium">Fields</th><th className="px-5 py-2 font-medium">{head}</th></tr></thead>
+        <thead><tr className="text-left text-xs text-fg/60"><th className="px-5 py-2 font-medium">Data</th><th className="py-2 font-medium">Fields</th><th className="px-5 py-2 font-medium">{head}</th></tr></thead>
         <tbody>{rows.map(([a, b, c]) => <tr key={a} className="border-t"><td className="px-5 py-2.5 font-medium">{a}</td><td className="py-2.5 text-fg/60">{b}</td><td className="px-5 py-2.5 text-fg/60">{c}</td></tr>)}</tbody>
       </table>
     </div>
   );
   return (
-    <section className="mt-24">
-      <Reveal><h2 className="text-center text-[clamp(26px,3.6vw,40px)] font-semibold tracking-[-0.04em]">What goes in, what comes out.</h2></Reveal>
+    <section>
+      <Head title="What goes in, what comes out" />
       <Reveal delay={80}>
-        <div className="mt-10 grid gap-4 lg:grid-cols-2">
+        <div className="grid gap-4 lg:grid-cols-2">
           <Table title="You send" rows={inRows} head="Usually from" />
           <Table title="You get back" rows={outRows} head="Goes to" />
         </div>
@@ -192,20 +199,17 @@ function Console() {
   const out = res?.outcome;
 
   return (
-    <section id="try-it" className="mt-24 scroll-mt-header">
-      <Reveal>
-        <h2 className="text-center text-[clamp(26px,3.6vw,40px)] font-semibold tracking-[-0.04em]">Try the API.<br /><span className="text-fg/30">Real engine, real decisions.</span></h2>
-        <p className="mx-auto mt-3 max-w-2xl text-center text-sm text-fg/55">Each request runs the same simulator as the rest of the app on Bengaluru's roads: your order, plus 60 others in the same hour if the city is busy. Nothing here is canned.</p>
-      </Reveal>
-      <div className="mt-10 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
-        <div className="card min-w-0 space-y-5 p-6">
+    <section id="try-it" className="scroll-mt-header">
+      <Head title="Try the API" note="Real engine, real decisions. Each request runs the same simulator as the rest of the app on Bengaluru's roads: your order, plus 60 others in the same hour if the city is busy." />
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+        <div className="card min-w-0 space-y-5 p-5">
           <Choice label="Basket" opts={BASKETS.map((b) => b.label)} v={basket} set={setBasket} />
           <Choice label="Deliver to" opts={PINS.map((p) => p.label)} v={pin} set={setPin} />
           <Choice label="City" opts={["Busy hour", "Quiet"]} v={city === "rush" ? 0 : 1} set={(i) => setCity(i === 0 ? "rush" : "quiet")} />
           <div className="relative">
-            <pre className="rounded-[16px] bg-fg p-4 pr-12 text-[12px] leading-relaxed break-all whitespace-pre-wrap text-white/85"><code>{curl}</code></pre>
+            <pre className="rounded-[16px] bg-[#17191e] p-4 pr-12 text-[12px] leading-relaxed break-all whitespace-pre-wrap text-[#e7e9ee]"><code>{curl}</code></pre>
             <button onClick={() => { navigator.clipboard?.writeText(curl); setCopied(true); setTimeout(() => setCopied(false), 1400); }}
-              className="absolute top-2.5 right-2.5 grid h-8 w-8 place-items-center rounded-full bg-white/10 text-white/80 hover:bg-white/20" aria-label="Copy">
+              className="absolute top-2.5 right-2.5 grid h-8 w-8 place-items-center rounded-full bg-white/10 text-white/95 hover:bg-white/20" aria-label="Copy">
               {copied ? <Check size={14} /> : <Copy size={14} />}
             </button>
           </div>
@@ -218,14 +222,14 @@ function Console() {
           {err && <p className="rounded-2xl bg-red-50 px-3 py-2 text-sm text-red-700">{err}</p>}
         </div>
 
-        <div className="card min-h-[420px] min-w-0 p-6">
-          {!res && !busy && <div className="grid h-full place-items-center text-center text-sm text-fg/45"><div><ArrowDown className="mx-auto mb-2 lg:-rotate-90" size={18} />Send a request to see what comes back.</div></div>}
+        <div className="card min-h-[420px] min-w-0 p-5">
+          {!res && !busy && <div className="grid h-full place-items-center text-center text-sm text-fg/60"><div><ArrowDown className="mx-auto mb-2 lg:-rotate-90" size={18} />Send a request to see what comes back.</div></div>}
           {busy && <div className="space-y-3">{[0, 1, 2, 3].map((i) => <div key={i} className="h-16 animate-pulse rounded-[16px] bg-fg/5" style={{ animationDelay: `${i * 120}ms` }} />)}</div>}
           {res && (
             <div className="space-y-3">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <p className="text-[15px] font-semibold tracking-tight">Response for {res.orderId} · placed {res.placedAt}</p>
-                <span className="text-xs text-fg/45">engine {res.engineMs} ms</span>
+                <span className="text-xs text-fg/60">engine {res.engineMs} ms</span>
               </div>
               <Result i={0} k="Store" v={`${d.store.name} (${d.store.id})`} s={d.store.reason} />
               <Result i={1} k="Pick list" v={d.picking.sequence?.join(" → ")} s={d.picking.walkM != null ? `${Math.round(d.picking.walkM)} m walk, against ${Math.round(d.picking.listOrderWalkM)} m in list order` : ""} />
@@ -236,7 +240,7 @@ function Console() {
                 <summary className="cursor-pointer font-medium">Events your apps would receive ({res.events.length})</summary>
                 <ol className="mt-2 space-y-1.5">
                   {res.events.map((e: { at: string; type: string; text: string }, i: number) => (
-                    <li key={i} className="flex gap-2 text-xs"><span className="num shrink-0 text-fg/45">{e.at}</span><code className="shrink-0 rounded bg-white px-1.5 text-[10.5px] text-hs">{e.type}</code><span className="text-fg/65">{e.text}</span></li>
+                    <li key={i} className="flex gap-2 text-xs"><span className="num shrink-0 text-fg/60">{e.at}</span><code className="shrink-0 rounded bg-hs/10 px-1.5 text-[10.5px] text-hs">{e.type}</code><span className="text-fg/65">{e.text}</span></li>
                   ))}
                 </ol>
               </details>
@@ -259,7 +263,7 @@ function Choice({ label, opts, v, set }: { label: string; opts: string[]; v: num
       <div className="flex flex-wrap gap-1.5">
         {opts.map((o, i) => (
           <button key={o} onClick={() => set(i)} aria-pressed={v === i}
-            className={`rounded-full px-3.5 py-1.5 text-sm transition-all duration-300 ${v === i ? "bg-fg text-white" : "bg-white text-fg/70 shadow-[0_0_0_1px_rgba(0,0,0,.06)] hover:text-fg"}`}>{o}</button>
+            className={`rounded-full border px-3.5 py-1.5 text-sm transition-all duration-300 ${v === i ? "border-fg bg-fg text-panel" : "border-line text-fg/70 hover:text-fg"}`}>{o}</button>
         ))}
       </div>
     </div>
@@ -268,8 +272,8 @@ function Choice({ label, opts, v, set }: { label: string; opts: string[]; v: num
 
 function Result({ i, k, v, s }: { i: number; k: string; v: string; s: string }) {
   return (
-    <div className="rise rounded-[16px] bg-white p-3.5 shadow-[0_0_0_1px_rgba(0,0,0,.05)]" style={{ "--d": `${i * 90}ms` } as React.CSSProperties}>
-      <p className="text-[11px] font-medium tracking-wide text-fg/45 uppercase">{k}</p>
+    <div className="rise tile !border-line p-3.5" style={{ "--d": `${i * 90}ms` } as React.CSSProperties}>
+      <p className="text-[11px] font-medium tracking-wide text-fg/60 uppercase">{k}</p>
       <p className="mt-0.5 text-[15px] font-semibold tracking-tight">{v}</p>
       {s && <p className="mt-0.5 text-xs text-fg/55">{s}</p>}
     </div>
