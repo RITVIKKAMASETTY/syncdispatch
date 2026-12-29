@@ -516,7 +516,6 @@ html.dark .pill.bg-fg { background-color: #e8eaf0; color: #12141a; }
 
 /* dark theme on the company pages */
 html.dark .setup-input { background: #232833; color: var(--color-fg); }
-html.dark .tint-card { background: linear-gradient(180deg, #1a1d25, #161920) !important; }
 html.dark [class*="bg-white/80"] { background-color: #262b35; }
 html.dark [class*="hover:bg-white/55"]:hover { background-color: #262b35; }
 html.dark [class*="bg-[#fff1dc]"] { background-color: #3a2a12; color: #f7c27d; }
