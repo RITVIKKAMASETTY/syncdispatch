@@ -5,6 +5,7 @@ import { createBrowserRouter, Outlet, RouterProvider, ScrollRestoration, useLoca
 import "./index.css";
 import Rail from "./components/Rail";
 import { ThemeToggle } from "./components/NavFun";
+import AskDesk from "./components/AskDesk";
 import { PresenterKeys } from "./lib/presenter";
 
 const TITLES: [RegExp, string][] = [
@@ -23,7 +24,7 @@ function Root() {
   return (
     <>
       <PresenterKeys />
-      {!pathname.startsWith("/m/") && !pathname.startsWith("/story/") && <><Rail /><ThemeToggle /></>}
+      {!pathname.startsWith("/m/") && !pathname.startsWith("/story/") && <><Rail /><ThemeToggle /><AskDesk /></>}
       <div className="zig-top" aria-hidden="true" />
       <div className={`route-progress ${loading ? "on" : ""}`} />
       <div key={pathname} className="page-enter h-full">
