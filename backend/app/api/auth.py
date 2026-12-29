@@ -4,6 +4,8 @@ Signed short-lived JWTs bound to one role and one subject (customer, store or ri
 """
 from __future__ import annotations
 
+import hashlib
+import hmac
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
@@ -46,10 +48,26 @@ def decode_token(token: str) -> Principal:
     return Principal(claims["role"], claims["sub"])
 
 
+SERVICE_PREFIX = "hss_"  # service-account tokens (see Settings.service_tokens); JWTs never start with this
+
+
+def service_principal(token: str) -> Principal:
+    """A service-account token: its SHA-256 must match one configured hash. Acts with the ops role."""
+    digest = hashlib.sha256(token.encode()).hexdigest()
+    for entry in get_settings().service_tokens.split(","):
+        name, _, want = entry.strip().partition(":")
+        if name and want and hmac.compare_digest(digest, want.strip().lower()):
+            return Principal("ops", f"svc-{name}")
+    raise HTTPException(401, detail={"code": "BAD_TOKEN", "message": "Invalid service token."})
+
+
 def current_principal(authorization: str | None = Header(default=None)) -> Principal:
     if not authorization or not authorization.lower().startswith("bearer "):
         raise HTTPException(401, detail={"code": "NOT_SIGNED_IN", "message": "Sign in first (demo login)."})
-    return decode_token(authorization.split(" ", 1)[1])
+    token = authorization.split(" ", 1)[1].strip()
+    if token.startswith(SERVICE_PREFIX):
+        return service_principal(token)
+    return decode_token(token)
 
 
 def require(role: str):
