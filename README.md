@@ -1,10 +1,10 @@
+![SyncDispatch: the same 3D city split in two, a clear evening on the left and a storm on the right, with riders on their routes](docs/images/banner.jpg)
+
 # SyncDispatch
 
 **Smarter decisions for quick-commerce delivery.** For every grocery order, SyncDispatch decides which store packs it, how the picker walks, which orders share a trip, which rider goes and what arrival time to promise.
 
 Place an order in the demo and watch it go through two systems at once: a **Traditional** rule-based one and **SyncDispatch**.
-
-![SyncDispatch home page: a 3D street with a store and a rider under a sunny sky](docs/images/home.png)
 
 **Contents:** [Results](#results) · [The problem](#the-problem) · [How it works](#how-it-works) · [Take the tour](#take-the-tour) · [When things go wrong](#when-things-go-wrong) · [Plan tomorrow](#plan-tomorrow) · [Run it](#run-it) · [For companies](#for-companies) · [Built with](#built-with)
 
@@ -57,6 +57,8 @@ Both systems get the same orders, stock, riders and roads. Traditional is a simp
 ## Take the tour
 
 The screenshots below were taken without the road data installed, so travel is a straight-line estimate and their numbers differ from the results table.
+
+![SyncDispatch home page: a 3D street with a store and a rider under a sunny sky](docs/images/home.png)
 
 ### The Lab: beat the picker
 
